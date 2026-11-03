@@ -1,0 +1,8 @@
+{
+  "lookahead": false,
+  "worst_diff": 0.0,
+  "tol": 1e-12,
+  "checked_points": 12,
+  "requested_points": 12,
+  "violations": []
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "certalpha.failure-aware-experimental/v1",
+  "status": "exploratory_runnable",
+  "purpose": "Development-only implementation study of trust, failure learning, and diversity in constrained GP",
+  "distinct_from": "factor_lab_validation_protocol_v2 A-E search-strategy comparison",
+  "arms": [
+    "A_vanilla_gp",
+    "B_trust_gp",
+    "C_failure_gp",
+    "D_trust_failure_gp",
+    "E_full"
+  ],
+  "minimum_legality_all_arms": [
+    "restricted DSL static check",
+    "point-in-time/no-lookahead certification",
+    "development feature and label mask alignment"
+  ],
+  "mine_subwindows": {
+    "cheap_fraction": 0.6,
+    "embargo_trading_sessions": 5,
+    "inner_validation": "remaining mine sessions after embargo",
+    "registered_select": "untouched until search budget exhausted",
+    "outer": "never supplied to search or surrogate",
+    "final_holdout": "never supplied to search or surrogate"
+  },
+  "novelty_reference": {
+    "kind": "fixed_expressions_not_validated_incumbent_factors",
+    "expressions": ["close", "volume", "ts_mean(close, 20)", "ts_std(close, 20)"],
+    "claim_boundary": "For exploratory correlation screening only; does not establish portfolio marginal utility"
+  },
+  "surrogates": {
+    "history_scope": ["data_hash", "protocol_sha16", "universe", "date_range", "code_version"],
+    "training": "early historical development batches only",
+    "probability_calibration": "penultimate historical batch Platt mapping",
+    "validation": "last historical batch Brier versus constant baseline",
+    "abstain": "insufficient or failed validation history"
+  },
+  "budgeting": {
+    "candidate_attempts": "same cap for every arm and seed; all rejects counted",
+    "inner_full_evaluations": "same cap for every arm and seed",
+    "exploration_fraction": 0.25,
+    "actual_compute_hours": "measured and reported"
+  },
+  "claim_boundary": "Exploratory development behavior only. No factor-efficacy or out-of-sample claim without separately registered nested temporal evaluation and final holdout."
+}

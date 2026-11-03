@@ -1,0 +1,75 @@
+--- a/certalpha/portfolio_execution.py
++++ b/certalpha/portfolio_execution.py
+@@ -244,8 +244,8 @@
+     policy, friction = _policy(protocol, top_n=top_n, capital_cny=cap,
+                                participation_rate=participation_rate)
+     dates = pd.DatetimeIndex(panel.index)
+-    if dates.has_duplicates or not dates.is_monotonic_increasing or len(dates) < 3:
+-        raise PortfolioExecutionError("面板日期必须唯一、递增且至少 3 日")
++    if dates.has_duplicates or not dates.is_monotonic_increasing or len(dates) < 2:
++        raise PortfolioExecutionError("面板日期必须唯一、递增且至少 2 日（信号日与执行日）")
+     universe = _field(panel, "universe_member").astype(float)
+     from .execution_schema import _encode
+     identity = {
+@@ -414,8 +414,16 @@
+         if len(hi):
+             history = {k:_field(history_panel.tail(20),k).astype(float)
+                        for k in ("close","adjustment_factor","volume","amount")}
++            # A newly listed member may have no pre-listing observations. Keep
++            # those NaNs: rolling ADV/volatility still need real observations.
++            # Missing history of an already listed security remains an error.
++            pre_listing = pd.DataFrame(False,index=history_panel.tail(20).index,columns=codes)
++            for code in codes:
++                known_listing = pd.to_datetime(frames['listing_date'][code].dropna(),errors='coerce').dropna()
++                if len(known_listing):
++                    pre_listing[code] = pre_listing.index < known_listing.min()
+             for name, frame in history.items():
+-                if not frame.columns.equals(codes) or not np.isfinite(frame.to_numpy()).all():
++                if not frame.columns.equals(codes) or np.isinf(frame.to_numpy()).any() or (frame.isna() & ~pre_listing).any().any():
+                     raise PortfolioExecutionError(f"流动性预热历史 {name} 缺口或证券轴不一致")
+                 if (frame<0).any().any() or (name in {"close","adjustment_factor"} and (frame<=0).any().any()):
+                     raise PortfolioExecutionError(f"流动性预热历史 {name} 数值非法")
+--- a/certalpha/production_anomalies.py
++++ b/certalpha/production_anomalies.py
+@@ -44,11 +44,17 @@
+     try:return date.fromisoformat(str(value)).isoformat()
+     except (ValueError,TypeError):return None
+ 
+-def supported_security(value):
++def supported_security(value, observed_date=None):
+     # Supported identifier formats, NOT evidence that a security was listed.
+     text=str(value);match=re.fullmatch(r'(\d{6})(?:\.(SH|SZ|BJ))?',text)
+     if not match:return False
+     code,suffix=match.groups()
++    # 300114 became 302132 on 2025-02-17; never apply this mapping backwards.
++    # SZSE issuer announcement 2025-028, published 2025-02-15:
++    # https://disc.static.szse.cn/download/disc/disk03/finalpage/2025-02-15/cedb693a-f5ee-4463-9682-ea33d406b569.PDF
++    if code=='302132':
++        effective_day=day(observed_date)
++        return effective_day is not None and effective_day>='2025-02-17' and suffix in (None,'SZ')
+     market=('SH' if code.startswith(('600','601','603','605','688','689')) else
+             'SZ' if code.startswith(('000','001','002','003','300','301')) else
+             'BJ' if code.startswith(('4','8','92')) else None)
+@@ -74,7 +80,7 @@
+         if not bound:add('SOURCE_UNBOUND',row)
+         observed=day(row.get('date'))
+         if observed is None or not start<=observed<=end:add('DATE_OUTSIDE_SCOPE',row)
+-        if kind!='coverage' and not supported_security(row.get('instrument')):add('SECURITY_ID_UNRESOLVED',row,['instrument'])
++        if kind!='coverage' and not supported_security(row.get('instrument'),observed):add('SECURITY_ID_UNRESOLVED',row,['instrument'])
+         key=(str(row.get('instrument')),observed)
+         if key in seen:add('CORPORATE_ACTION_CONFLICT' if kind=='corporate_action' else 'DUPLICATE_OBSERVATION',row)
+         seen.add(key)
+--- a/tests/test_production_anomalies.py
++++ b/tests/test_production_anomalies.py
+@@ -47,8 +47,10 @@
+     assert check([])['status']=='BLOCKED'
+     assert check([state(),state()])['status']=='BLOCKED'
+ 
+-def test_supported_shape_is_not_listing_qualification_and_legacy_302132_blocks():
++def test_supported_shape_is_not_listing_qualification_and_legacy_ipo_blocks():
+     row=state();row['instrument']='302132'
++    assert check([row])['status']=='OBSERVED_RULES_PASS'
++    row['instrument']='730001'
+     assert check([row])['reason_counts']['SECURITY_ID_UNRESOLVED']==1
+     row['instrument']='000001.SH'
+     assert check([row])['status']=='BLOCKED'

@@ -1,0 +1,2053 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "anomaly_id": "3214fa5b396685d517cd279f56bbec8b08a1f9d582f9e7f603373c4f2eecfbcf",
+      "code": "600610",
+      "date": "2012-08-28",
+      "original": {
+        "Opnprc": "10.76",
+        "Clsprc": "10.76",
+        "Hiprc": "10.76",
+        "Loprc": "10.76",
+        "PreClosePrice": "10.25",
+        "LimitUp": "10.76",
+        "LimitDown": "9.74",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "5b2450749bbe293cf3dfb4ee2621eda4498f6e0deee62a39c084f939939d2a09",
+      "code": "600610",
+      "date": "2012-08-31",
+      "original": {
+        "Opnprc": "10.27",
+        "Clsprc": "10.84",
+        "Hiprc": "10.84",
+        "Loprc": "10.27",
+        "PreClosePrice": "10.32",
+        "LimitUp": "10.84",
+        "LimitDown": "9.8",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "c3ff7281c832efa26eff1f3c1c2c5444abe2f3f227b672f8f01bbb45df6caa2d",
+      "code": "600610",
+      "date": "2012-09-17",
+      "original": {
+        "Opnprc": "12.46",
+        "Clsprc": "11.84",
+        "Hiprc": "12.46",
+        "Loprc": "11.84",
+        "PreClosePrice": "12.46",
+        "LimitUp": "13.08",
+        "LimitDown": "11.84",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "37ed0b5df6714ae718d6829cf5d8a3d00a69791660e891ac55df90e477fe5e67",
+      "code": "600610",
+      "date": "2012-10-26",
+      "original": {
+        "Opnprc": "11.44",
+        "Clsprc": "10.95",
+        "Hiprc": "11.45",
+        "Loprc": "10.95",
+        "PreClosePrice": "11.53",
+        "LimitUp": "12.11",
+        "LimitDown": "10.95",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "b6feef144e3558e6bd12fcb091aa70367d34e6988c8c3189c2f409af73b22ec3",
+      "code": "600610",
+      "date": "2012-12-06",
+      "original": {
+        "Opnprc": "10.44",
+        "Clsprc": "10.96",
+        "Hiprc": "10.96",
+        "Loprc": "10.37",
+        "PreClosePrice": "10.44",
+        "LimitUp": "10.96",
+        "LimitDown": "9.92",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "a21fa3debafa608e8dafb3882eb2ad59aa456c3e5f3ef2ad19aca5b3d5af0426",
+      "code": "600610",
+      "date": "2012-12-10",
+      "original": {
+        "Opnprc": "11.33",
+        "Clsprc": "11.79",
+        "Hiprc": "11.79",
+        "Loprc": "11.3",
+        "PreClosePrice": "11.23",
+        "LimitUp": "11.79",
+        "LimitDown": "10.67",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "94b534749eb3672bb58c6fac815b11a073105a613b0b6eaf8d5b9624b746e16d",
+      "code": "600610",
+      "date": "2012-12-31",
+      "original": {
+        "Opnprc": "12.79",
+        "Clsprc": "13.31",
+        "Hiprc": "13.31",
+        "Loprc": "12.7",
+        "PreClosePrice": "12.68",
+        "LimitUp": "13.31",
+        "LimitDown": "12.05",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2012.json",
+          "sha256": "e9063ca764fdc851b7b4ccc99c5f2421ede224a4123769e9045fcb448a6c2eaf"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2012_p000.parquet",
+          "sha256": "43d82810dfeba8bf8331c5268245fcdc6067cf09ca07ef186225e517715438ec"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "68a4fed5dca1b8aa6464a8ae36afb500841636723c4c35089208ead5cec4e69b",
+      "code": "600610",
+      "date": "2013-03-05",
+      "original": {
+        "Opnprc": "13.36",
+        "Clsprc": "13.82",
+        "Hiprc": "13.82",
+        "Loprc": "13.15",
+        "PreClosePrice": "13.16",
+        "LimitUp": "13.82",
+        "LimitDown": "12.5",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "6cbab8f73e1335553e21344b0cad0349525801610c4a4a54c0ecb138750fac9d",
+      "code": "600610",
+      "date": "2013-03-06",
+      "original": {
+        "Opnprc": "13.91",
+        "Clsprc": "14.51",
+        "Hiprc": "14.51",
+        "Loprc": "13.68",
+        "PreClosePrice": "13.82",
+        "LimitUp": "14.51",
+        "LimitDown": "13.13",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "ceeb575424e525ee8f0b528dbaa6d7a81832006cdf1569564f43e594b49fe9e8",
+      "code": "600610",
+      "date": "2013-03-11",
+      "original": {
+        "Opnprc": "14.37",
+        "Clsprc": "15.02",
+        "Hiprc": "15.02",
+        "Loprc": "14.35",
+        "PreClosePrice": "14.3",
+        "LimitUp": "15.02",
+        "LimitDown": "13.59",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "350b6468de751489f5b75b4d41690661f4bed7365a5cebbd6820c4493fd877c1",
+      "code": "600610",
+      "date": "2013-03-21",
+      "original": {
+        "Opnprc": "15.4",
+        "Clsprc": "16.03",
+        "Hiprc": "16.03",
+        "Loprc": "15.29",
+        "PreClosePrice": "15.27",
+        "LimitUp": "16.03",
+        "LimitDown": "14.51",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "fe356740e66994960980251158a845e0a3569e71cdc79635789657d4e922b019",
+      "code": "600610",
+      "date": "2013-03-28",
+      "original": {
+        "Opnprc": "15.88",
+        "Clsprc": "15.3",
+        "Hiprc": "16.02",
+        "Loprc": "15.3",
+        "PreClosePrice": "16.11",
+        "LimitUp": "16.92",
+        "LimitDown": "15.3",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "42066e7724d14b294ff5438ce28b7de5926a44434b31cd7ae1f7fe64ee094984",
+      "code": "600610",
+      "date": "2013-04-24",
+      "original": {
+        "Opnprc": "15.2",
+        "Clsprc": "15.9",
+        "Hiprc": "15.9",
+        "Loprc": "15.09",
+        "PreClosePrice": "15.14",
+        "LimitUp": "15.9",
+        "LimitDown": "14.38",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "69ea337d39b14e38193422e79eff97641a68aa9f8da665e65819b5d31d7781f2",
+      "code": "600610",
+      "date": "2013-05-30",
+      "original": {
+        "Opnprc": "16.75",
+        "Clsprc": "17.58",
+        "Hiprc": "17.58",
+        "Loprc": "16.75",
+        "PreClosePrice": "16.74",
+        "LimitUp": "17.58",
+        "LimitDown": "15.9",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "64db2f9b0c4717d72a376ae47a230826e257d38e1b0cb2d6bfad1b4e575d5cc2",
+      "code": "600610",
+      "date": "2013-09-23",
+      "original": {
+        "Opnprc": "17.53",
+        "Clsprc": "17.53",
+        "Hiprc": "18.3",
+        "Loprc": "17.53",
+        "PreClosePrice": "18.45",
+        "LimitUp": "19.37",
+        "LimitDown": "17.53",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "3573d7d9cc0b5db332f60c505323b987ef60ad35ea56c6e2d040556eefc4ed6b",
+      "code": "600610",
+      "date": "2013-09-24",
+      "original": {
+        "Opnprc": "17.0",
+        "Clsprc": "16.65",
+        "Hiprc": "17.0",
+        "Loprc": "16.65",
+        "PreClosePrice": "17.53",
+        "LimitUp": "18.41",
+        "LimitDown": "16.65",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "d3d95c4285c6d510a4e42e65b87e3261ccace7a1789bb13ed2568802ea14a240",
+      "code": "600610",
+      "date": "2013-10-11",
+      "original": {
+        "Opnprc": "17.2",
+        "Clsprc": "17.76",
+        "Hiprc": "17.76",
+        "Loprc": "17.2",
+        "PreClosePrice": "16.91",
+        "LimitUp": "17.76",
+        "LimitDown": "16.06",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "15d84e4f6110911bdd2c7872d415cd550faa6138f26a35ab82233fc797c01f4f",
+      "code": "600610",
+      "date": "2013-10-18",
+      "original": {
+        "Opnprc": "18.55",
+        "Clsprc": "19.36",
+        "Hiprc": "19.36",
+        "Loprc": "18.5",
+        "PreClosePrice": "18.44",
+        "LimitUp": "19.36",
+        "LimitDown": "17.52",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "84e46850b44ddc7f0c0a74c8d650eec7fce40899be553e9efb3027cdaa3bd704",
+      "code": "600610",
+      "date": "2013-10-21",
+      "original": {
+        "Opnprc": "20.32",
+        "Clsprc": "20.33",
+        "Hiprc": "20.33",
+        "Loprc": "20.03",
+        "PreClosePrice": "19.36",
+        "LimitUp": "20.33",
+        "LimitDown": "18.39",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "c447bb1a801bc3a607ba6cdbbb81eb5a1a0fe6049b19df9d92e4c0f8954cd91c",
+      "code": "600610",
+      "date": "2013-10-23",
+      "original": {
+        "Opnprc": "20.51",
+        "Clsprc": "21.34",
+        "Hiprc": "21.34",
+        "Loprc": "20.3",
+        "PreClosePrice": "20.32",
+        "LimitUp": "21.34",
+        "LimitDown": "19.3",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "5469ed03019a9371f5950ce8c13ad4a7b059e8aec8304347dc37670df942b44c",
+      "code": "600610",
+      "date": "2013-10-28",
+      "original": {
+        "Opnprc": "21.66",
+        "Clsprc": "22.8",
+        "Hiprc": "22.8",
+        "Loprc": "21.66",
+        "PreClosePrice": "21.71",
+        "LimitUp": "22.8",
+        "LimitDown": "20.62",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "6928c82fb4ace0b0970a3082afddf62f42ed5bb226eab7104e3bfdaebdb6ebb0",
+      "code": "600610",
+      "date": "2013-11-04",
+      "original": {
+        "Opnprc": "22.04",
+        "Clsprc": "20.87",
+        "Hiprc": "22.04",
+        "Loprc": "20.87",
+        "PreClosePrice": "21.97",
+        "LimitUp": "23.07",
+        "LimitDown": "20.87",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "e50e6ae03eb694bf93736d2e32b23b3e8ad532f51712eb3eb68640452462ae76",
+      "code": "600610",
+      "date": "2013-12-11",
+      "original": {
+        "Opnprc": "23.04",
+        "Clsprc": "24.34",
+        "Hiprc": "24.34",
+        "Loprc": "23.04",
+        "PreClosePrice": "23.18",
+        "LimitUp": "24.34",
+        "LimitDown": "22.02",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "6839ff45360a4dcdd73a643d940235526f5c3eb90330d7dcf5a8d4cc58b9f2cc",
+      "code": "600610",
+      "date": "2013-12-16",
+      "original": {
+        "Opnprc": "25.18",
+        "Clsprc": "24.41",
+        "Hiprc": "25.68",
+        "Loprc": "24.41",
+        "PreClosePrice": "25.69",
+        "LimitUp": "26.97",
+        "LimitDown": "24.41",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2013.json",
+          "sha256": "b3b2aa21f7c311cafc5023b7ea2181a35c96fd5706369d9f893f5b7183be0d3b"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "11faae4896f445387c5e52ac75475fae9db1ca3f0c62802637df782b46f7ff67",
+      "code": "600688",
+      "date": "2013-02-07",
+      "original": {
+        "Opnprc": "5.4",
+        "Clsprc": "5.65",
+        "Hiprc": "5.65",
+        "Loprc": "5.38",
+        "PreClosePrice": "5.38",
+        "LimitUp": "5.65",
+        "LimitDown": "5.11",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "5dcb68672a3a21bc2f9d45fa16c8941b28bf2859cb771ac3fc2eb4559633f083",
+      "code": "600688",
+      "date": "2013-02-27",
+      "original": {
+        "Opnprc": "5.5",
+        "Clsprc": "5.78",
+        "Hiprc": "5.78",
+        "Loprc": "5.5",
+        "PreClosePrice": "5.5",
+        "LimitUp": "5.78",
+        "LimitDown": "5.23",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "f88a7fe30b5056f36431d49a02a13b248c36f44133fc084912c51b5d0c2779a2",
+      "code": "600688",
+      "date": "2013-02-28",
+      "original": {
+        "Opnprc": "6.07",
+        "Clsprc": "6.07",
+        "Hiprc": "6.07",
+        "Loprc": "5.95",
+        "PreClosePrice": "5.78",
+        "LimitUp": "6.07",
+        "LimitDown": "5.49",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "c02e70a599c2cf651b6c77ebe7a055c376bba2a6386cc7a229c885114e427ced",
+      "code": "600688",
+      "date": "2013-03-05",
+      "original": {
+        "Opnprc": "6.12",
+        "Clsprc": "6.42",
+        "Hiprc": "6.42",
+        "Loprc": "6.12",
+        "PreClosePrice": "6.11",
+        "LimitUp": "6.42",
+        "LimitDown": "5.8",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "8bc49dde8ea65e27529d97ec8ab0f48e43831d8dff3740d22d4138aab634d58a",
+      "code": "600688",
+      "date": "2013-03-18",
+      "original": {
+        "Opnprc": "6.05",
+        "Clsprc": "6.34",
+        "Hiprc": "6.34",
+        "Loprc": "6.01",
+        "PreClosePrice": "6.04",
+        "LimitUp": "6.34",
+        "LimitDown": "5.74",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "3eebac7b0329826eb4830d30e445967bbfe104022904e2c4ae470973f2b2b3ae",
+      "code": "600688",
+      "date": "2013-06-21",
+      "original": {
+        "Opnprc": "6.75",
+        "Clsprc": "6.75",
+        "Hiprc": "6.75",
+        "Loprc": "6.75",
+        "PreClosePrice": "6.43",
+        "LimitUp": "6.75",
+        "LimitDown": "6.11",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "91d3b5430d4b69f091388ca82e82a4072fedf7814102444ba013784fe7d230d8",
+      "code": "600688",
+      "date": "2013-06-24",
+      "original": {
+        "Opnprc": "7.09",
+        "Clsprc": "7.09",
+        "Hiprc": "7.09",
+        "Loprc": "7.09",
+        "PreClosePrice": "6.75",
+        "LimitUp": "7.09",
+        "LimitDown": "6.41",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "bd32d315092f444086344f95d192446ca6d99d5ad5f83429eb8e6687d4b3b4d9",
+      "code": "600688",
+      "date": "2013-06-25",
+      "original": {
+        "Opnprc": "7.44",
+        "Clsprc": "7.44",
+        "Hiprc": "7.44",
+        "Loprc": "7.2",
+        "PreClosePrice": "7.09",
+        "LimitUp": "7.44",
+        "LimitDown": "6.74",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "b7c553ab498f44138310a5eed2e89dc42599240c43ad3396dcb6b8307d9b80d4",
+      "code": "600688",
+      "date": "2013-06-26",
+      "original": {
+        "Opnprc": "7.4",
+        "Clsprc": "7.81",
+        "Hiprc": "7.81",
+        "Loprc": "7.33",
+        "PreClosePrice": "7.44",
+        "LimitUp": "7.81",
+        "LimitDown": "7.07",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600688_2013.json",
+          "sha256": "59fc9b5fe0abfd0cd0c5239d937cd5d6b823b5023f5b2a09d758f32f9c5d5ce8"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "97b9dd7f3185705acd0b4bdc1e8865366e7c6ab9d81abb261690f7f448299f1d",
+      "code": "600871",
+      "date": "2013-02-27",
+      "original": {
+        "Opnprc": "6.02",
+        "Clsprc": "6.31",
+        "Hiprc": "6.31",
+        "Loprc": "6.02",
+        "PreClosePrice": "6.01",
+        "LimitUp": "6.31",
+        "LimitDown": "5.71",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "17974464978025c9f54086ae43c9d2a87c136e3af93407e0d6516ebbf2548547",
+      "code": "600871",
+      "date": "2013-02-28",
+      "original": {
+        "Opnprc": "6.41",
+        "Clsprc": "6.63",
+        "Hiprc": "6.63",
+        "Loprc": "6.41",
+        "PreClosePrice": "6.31",
+        "LimitUp": "6.63",
+        "LimitDown": "5.99",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "8294a4b8924876803bfb8c3e54fa88ff15929a40256d5ebf2f23676903738fa8",
+      "code": "600871",
+      "date": "2013-03-05",
+      "original": {
+        "Opnprc": "6.49",
+        "Clsprc": "6.81",
+        "Hiprc": "6.81",
+        "Loprc": "6.49",
+        "PreClosePrice": "6.49",
+        "LimitUp": "6.81",
+        "LimitDown": "6.17",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "ad1e2f6ad08668f745e566011cd6e181c700e75cefd3822a3737e28b4c9fb380",
+      "code": "600871",
+      "date": "2013-03-18",
+      "original": {
+        "Opnprc": "6.25",
+        "Clsprc": "6.55",
+        "Hiprc": "6.55",
+        "Loprc": "6.22",
+        "PreClosePrice": "6.24",
+        "LimitUp": "6.55",
+        "LimitDown": "5.93",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "5ce9468230b3e3df87316276cc94d329fa3112f67a435292085d46b73a324901",
+      "code": "600871",
+      "date": "2013-06-21",
+      "original": {
+        "Opnprc": "6.97",
+        "Clsprc": "6.97",
+        "Hiprc": "6.97",
+        "Loprc": "6.97",
+        "PreClosePrice": "6.64",
+        "LimitUp": "6.97",
+        "LimitDown": "6.31",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "bf90b5557462db0ff1fcc6666e671254598e8d2a33a09d2ea13eb9ea98a50308",
+      "code": "600871",
+      "date": "2013-06-24",
+      "original": {
+        "Opnprc": "7.32",
+        "Clsprc": "7.32",
+        "Hiprc": "7.32",
+        "Loprc": "7.32",
+        "PreClosePrice": "6.97",
+        "LimitUp": "7.32",
+        "LimitDown": "6.62",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "efa17545b59326f75074f55aac4d9307fc9f247d79cf64cdef075ab0ee3655a4",
+      "code": "600871",
+      "date": "2013-06-25",
+      "original": {
+        "Opnprc": "7.69",
+        "Clsprc": "7.69",
+        "Hiprc": "7.69",
+        "Loprc": "7.69",
+        "PreClosePrice": "7.32",
+        "LimitUp": "7.69",
+        "LimitDown": "6.95",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "9eb1bfb4dc6a2298d1b4e3dc6bea5a77d04f26e82609e58d035c81a2b1a06450",
+      "code": "600871",
+      "date": "2013-06-26",
+      "original": {
+        "Opnprc": "8.07",
+        "Clsprc": "8.07",
+        "Hiprc": "8.07",
+        "Loprc": "8.07",
+        "PreClosePrice": "7.69",
+        "LimitUp": "8.07",
+        "LimitDown": "7.31",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "9b25ec9f4bd42d8744b2bc47206153917a6353fed0829cde844244f822df6dce",
+      "code": "600871",
+      "date": "2013-06-27",
+      "original": {
+        "Opnprc": "8.47",
+        "Clsprc": "8.47",
+        "Hiprc": "8.47",
+        "Loprc": "8.47",
+        "PreClosePrice": "8.07",
+        "LimitUp": "8.47",
+        "LimitDown": "7.67",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600871_2013.json",
+          "sha256": "602d0af5842f5dc6e1d1c0348fca80907869641d446ed831ffaf3e5b00b06c06"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "38816665d86954549f98e06134db92f2f110ef58de516c5ebee650a43becaab8",
+      "code": "000670",
+      "date": "2013-05-31",
+      "original": {
+        "Opnprc": "14.24",
+        "Clsprc": "14.24",
+        "Hiprc": "14.24",
+        "Loprc": "14.0",
+        "PreClosePrice": "13.56",
+        "LimitUp": "14.24",
+        "LimitDown": "12.88",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "bc2be8ecb74704cdcce7c5ac779d6b6ecdf5e2ad8b48599bbfccfd66cf058035",
+      "code": "000670",
+      "date": "2013-06-14",
+      "original": {
+        "Opnprc": "13.66",
+        "Clsprc": "14.31",
+        "Hiprc": "14.31",
+        "Loprc": "13.66",
+        "PreClosePrice": "13.63",
+        "LimitUp": "14.31",
+        "LimitDown": "12.95",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "39f8df3a2f0a44839287cda81f8f52d7c903b9f436d0794bfbd2a012aeec8688",
+      "code": "000670",
+      "date": "2013-06-21",
+      "original": {
+        "Opnprc": "14.6",
+        "Clsprc": "14.04",
+        "Hiprc": "14.6",
+        "Loprc": "14.04",
+        "PreClosePrice": "14.78",
+        "LimitUp": "15.52",
+        "LimitDown": "14.04",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "479f1447fea3bf654c8ed12d237f4d764df102b9346d24bd734dc1cd9d853b0f",
+      "code": "000670",
+      "date": "2013-06-24",
+      "original": {
+        "Opnprc": "14.25",
+        "Clsprc": "13.34",
+        "Hiprc": "14.25",
+        "Loprc": "13.34",
+        "PreClosePrice": "14.04",
+        "LimitUp": "14.74",
+        "LimitDown": "13.34",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "39513f18b63da6cb9bee812aa153a5f68bea542bf81d76a0ffa301eb4cf0183b",
+      "code": "000670",
+      "date": "2013-06-25",
+      "original": {
+        "Opnprc": "12.8",
+        "Clsprc": "12.67",
+        "Hiprc": "13.19",
+        "Loprc": "12.67",
+        "PreClosePrice": "13.34",
+        "LimitUp": "14.01",
+        "LimitDown": "12.67",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "f9b024441200704b0493e71b8e3adad61014244c3c0be6a7e5cd52dad5206987",
+      "code": "000670",
+      "date": "2013-07-08",
+      "original": {
+        "Opnprc": "12.1",
+        "Clsprc": "11.76",
+        "Hiprc": "12.1",
+        "Loprc": "11.76",
+        "PreClosePrice": "12.38",
+        "LimitUp": "13.0",
+        "LimitDown": "11.76",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "afc527164aecfd7789d5115c57f9bf55a6fd233e2a8f3444789df583d7b7a616",
+      "code": "000670",
+      "date": "2013-07-10",
+      "original": {
+        "Opnprc": "11.23",
+        "Clsprc": "11.75",
+        "Hiprc": "11.75",
+        "Loprc": "11.14",
+        "PreClosePrice": "11.19",
+        "LimitUp": "11.75",
+        "LimitDown": "10.63",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "c039447b7865ec69527c28c8fc99c9cc85f3ea14f3fd1638ae611d134043f960",
+      "code": "000670",
+      "date": "2013-07-19",
+      "original": {
+        "Opnprc": "13.18",
+        "Clsprc": "12.52",
+        "Hiprc": "13.48",
+        "Loprc": "12.52",
+        "PreClosePrice": "13.18",
+        "LimitUp": "13.84",
+        "LimitDown": "12.52",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "b141fb7863647c7f1b7a27c879876df6f251397a12080ad3caf9a00f665999b7",
+      "code": "000670",
+      "date": "2013-09-06",
+      "original": {
+        "Opnprc": "13.41",
+        "Clsprc": "14.11",
+        "Hiprc": "14.11",
+        "Loprc": "13.4",
+        "PreClosePrice": "13.44",
+        "LimitUp": "14.11",
+        "LimitDown": "12.77",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "8f60ff0051f7bfcaa23e081d78424f72a2d41249f55b41f56ca5e2f5084f79dc",
+      "code": "000670",
+      "date": "2013-09-13",
+      "original": {
+        "Opnprc": "13.66",
+        "Clsprc": "14.33",
+        "Hiprc": "14.33",
+        "Loprc": "13.55",
+        "PreClosePrice": "13.65",
+        "LimitUp": "14.33",
+        "LimitDown": "12.97",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "9903bb67b0f11069563add4562477dca24eb30d455fc0cbbf715c8ec41242541",
+      "code": "000670",
+      "date": "2013-09-18",
+      "original": {
+        "Opnprc": "14.67",
+        "Clsprc": "15.42",
+        "Hiprc": "15.42",
+        "Loprc": "14.58",
+        "PreClosePrice": "14.69",
+        "LimitUp": "15.42",
+        "LimitDown": "13.96",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "7783c7e2b0fbfbf100ee8aa0c8f8b61de2333760c7feb216a086ac23d59d11b7",
+      "code": "000670",
+      "date": "2013-09-25",
+      "original": {
+        "Opnprc": "16.01",
+        "Clsprc": "15.47",
+        "Hiprc": "16.23",
+        "Loprc": "15.47",
+        "PreClosePrice": "16.28",
+        "LimitUp": "17.09",
+        "LimitDown": "15.47",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "1b824253c728fbfc6de21b5d7d3551b20a532b792726bcbbe8ef2e668fb1ca30",
+      "code": "000670",
+      "date": "2013-10-16",
+      "original": {
+        "Opnprc": "15.9",
+        "Clsprc": "15.11",
+        "Hiprc": "15.93",
+        "Loprc": "15.11",
+        "PreClosePrice": "15.9",
+        "LimitUp": "16.7",
+        "LimitDown": "15.11",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "4104bd9e1a2f71eefb09e30c0c90ba4079cc5b56a0980347fa8220018859a1b5",
+      "code": "000670",
+      "date": "2013-11-18",
+      "original": {
+        "Opnprc": "15.27",
+        "Clsprc": "14.53",
+        "Hiprc": "15.27",
+        "Loprc": "14.53",
+        "PreClosePrice": "15.29",
+        "LimitUp": "16.05",
+        "LimitDown": "14.53",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "f4a47dd7663ae3747edea86c984180a0f6b3ed510d46bc92b19e16af40ba6144",
+      "code": "000670",
+      "date": "2013-12-02",
+      "original": {
+        "Opnprc": "13.63",
+        "Clsprc": "13.63",
+        "Hiprc": "13.97",
+        "Loprc": "13.63",
+        "PreClosePrice": "14.35",
+        "LimitUp": "15.07",
+        "LimitDown": "13.63",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": -1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2013.json",
+          "sha256": "db75f917cdb1ba75b8b5a5015ee4abd384d0e495af3a503dce05731a4c16affc"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2013_p000.parquet",
+          "sha256": "cf8243889d72f153f17281da7136993010f99cb7487948fab4ad2a13ee4f1393"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "08410831bc81f9297c83373865238e86335967b28a686a6e6f6d409aa396e3fa",
+      "code": "600610",
+      "date": "2014-01-14",
+      "original": {
+        "Opnprc": "22.21",
+        "Clsprc": "23.31",
+        "Hiprc": "23.31",
+        "Loprc": "22.21",
+        "PreClosePrice": "22.2",
+        "LimitUp": "23.31",
+        "LimitDown": "21.09",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2014.json",
+          "sha256": "7a0b32e810d7c86ce428c37cc85f2b38739268f85376deb9e9442ae5578bb659"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "48a494ece60991194b0becfc973cf115a417ce357ecddfebc52637a5c20471ea",
+      "code": "600610",
+      "date": "2014-01-16",
+      "original": {
+        "Opnprc": "23.86",
+        "Clsprc": "25.18",
+        "Hiprc": "25.18",
+        "Loprc": "23.8",
+        "PreClosePrice": "23.98",
+        "LimitUp": "25.18",
+        "LimitDown": "22.78",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2014.json",
+          "sha256": "7a0b32e810d7c86ce428c37cc85f2b38739268f85376deb9e9442ae5578bb659"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "4218a16374636913e38ab0703a4079cfeee1584534dd0e80c7364eb07f58a49d",
+      "code": "600610",
+      "date": "2014-01-17",
+      "original": {
+        "Opnprc": "25.24",
+        "Clsprc": "26.44",
+        "Hiprc": "26.44",
+        "Loprc": "25.18",
+        "PreClosePrice": "25.18",
+        "LimitUp": "26.44",
+        "LimitDown": "23.92",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\600610_2014.json",
+          "sha256": "7a0b32e810d7c86ce428c37cc85f2b38739268f85376deb9e9442ae5578bb659"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "61e54fa79a63d3f34301fd537963089735f0a48a2eaede42d0e3ee98ee130784",
+      "code": "000670",
+      "date": "2014-05-19",
+      "original": {
+        "Opnprc": "15.63",
+        "Clsprc": "15.98",
+        "Hiprc": "15.98",
+        "Loprc": "14.51",
+        "PreClosePrice": "15.22",
+        "LimitUp": "15.98",
+        "LimitDown": "14.46",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2014.json",
+          "sha256": "cbd944f68ce55234f5ba04489295dfbcface90f71df8094a4afb54bd1a6b8e9c"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "37cd404c7720e9171c4d57102ccde9c48cafd17127a0d07e83e228564ff0179c",
+      "code": "000670",
+      "date": "2014-05-20",
+      "original": {
+        "Opnprc": "16.78",
+        "Clsprc": "16.78",
+        "Hiprc": "16.78",
+        "Loprc": "16.6",
+        "PreClosePrice": "15.98",
+        "LimitUp": "16.78",
+        "LimitDown": "15.18",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2014.json",
+          "sha256": "cbd944f68ce55234f5ba04489295dfbcface90f71df8094a4afb54bd1a6b8e9c"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "908fa8dbd65abbe3367eb5fbcfa9d8e8eaff1f2a429f664ad5a13f5f4c618337",
+      "code": "000670",
+      "date": "2014-05-21",
+      "original": {
+        "Opnprc": "17.62",
+        "Clsprc": "17.62",
+        "Hiprc": "17.62",
+        "Loprc": "17.62",
+        "PreClosePrice": "16.78",
+        "LimitUp": "17.62",
+        "LimitDown": "15.94",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2014.json",
+          "sha256": "cbd944f68ce55234f5ba04489295dfbcface90f71df8094a4afb54bd1a6b8e9c"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    },
+    {
+      "anomaly_id": "247ca6bd51c6037f03a2bf88f711e76536e01a9e06abc2150181a0a4b520f183",
+      "code": "000670",
+      "date": "2014-05-23",
+      "original": {
+        "Opnprc": "17.77",
+        "Clsprc": "18.41",
+        "Hiprc": "18.41",
+        "Loprc": "17.55",
+        "PreClosePrice": "17.53",
+        "LimitUp": "18.41",
+        "LimitDown": "16.65",
+        "LimitStatus": "0.0"
+      },
+      "corrected_status": 1,
+      "sources": [
+        {
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\tencent\\000670_2014.json",
+          "sha256": "cbd944f68ce55234f5ba04489295dfbcface90f71df8094a4afb54bd1a6b8e9c"
+        },
+        {
+          "path": "data_csmar\\TRD_Dalyr\\2014_p000.parquet",
+          "sha256": "77ad004b393ecb8e674bf1da8e2248a0451f93ecfaf11a811bac8e5df3c24a4f"
+        },
+        {
+          "path": "data\\shufe_raw\\_dicts\\TRD_Dalyr.txt",
+          "sha256": "7def1eab443ebd40fabfd8f74367ab7a7b967f65591436a9e3fdc5ec8f6c2d4e"
+        }
+      ],
+      "basis": "Unchanged original upper/lower bounds; exact close equals bound; all OHLC independently match Tencent raw daily; dictionary defines closing limit status.",
+      "scope": "status-only; no price, limit level, ST, adjustment or regime override"
+    }
+  ]
+}

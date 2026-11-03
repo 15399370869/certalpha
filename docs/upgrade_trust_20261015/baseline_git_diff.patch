@@ -1,0 +1,1593 @@
+diff --git a/certalpha.egg-info/PKG-INFO b/certalpha.egg-info/PKG-INFO
+index 9a8adc1..8731c92 100644
+--- a/certalpha.egg-info/PKG-INFO
++++ b/certalpha.egg-info/PKG-INFO
+@@ -1,19 +1,24 @@
+-Metadata-Version: 2.4
+-Name: certalpha
+-Version: 0.1.0
+-Summary: CertAlpha — AI-driven factor mining with provable anti-overfitting discipline (PKU FinAI Agent Contest entry)
+-Requires-Python: >=3.10
+-Requires-Dist: numpy==2.5.2
+-Requires-Dist: pandas==3.0.5
+-Requires-Dist: scipy==1.18.1
+-Requires-Dist: xlrd==2.0.2
+-Provides-Extra: pit
+-Requires-Dist: xlrd==2.0.2; extra == "pit"
+-Provides-Extra: akshare
+-Requires-Dist: akshare==1.18.94; extra == "akshare"
+-Provides-Extra: repro
+-Requires-Dist: torch>=2.0; extra == "repro"
+-Provides-Extra: charts
+-Requires-Dist: matplotlib==3.11.1; extra == "charts"
+-Provides-Extra: dev
+-Requires-Dist: pytest>=8; extra == "dev"
++Metadata-Version: 2.4
++Name: certalpha
++Version: 0.1.0
++Summary: CertAlpha — AI-driven factor mining with provable anti-overfitting discipline (PKU FinAI Agent Contest entry)
++Requires-Python: ==3.12.*
++Requires-Dist: numpy==2.5.2
++Requires-Dist: pandas==3.0.5
++Requires-Dist: scipy==1.18.1
++Requires-Dist: xlrd==2.0.2
++Requires-Dist: pyarrow==25.0.1
++Requires-Dist: scikit-learn==1.9.1
++Requires-Dist: lightgbm==4.7.0
++Requires-Dist: catboost==1.2.10
++Requires-Dist: matplotlib==3.11.1
++Requires-Dist: openpyxl==3.1.5
++Requires-Dist: loguru==0.7.3
++Provides-Extra: pit
++Requires-Dist: xlrd==2.0.2; extra == "pit"
++Provides-Extra: repro
++Requires-Dist: torch>=2.0; extra == "repro"
++Provides-Extra: charts
++Requires-Dist: matplotlib==3.11.1; extra == "charts"
++Provides-Extra: dev
++Requires-Dist: pytest==9.1.1; extra == "dev"
+diff --git a/certalpha.egg-info/SOURCES.txt b/certalpha.egg-info/SOURCES.txt
+index 8ca74b7..28ac83b 100644
+--- a/certalpha.egg-info/SOURCES.txt
++++ b/certalpha.egg-info/SOURCES.txt
+@@ -1,35 +1,60 @@
++README.md
+ pyproject.toml
+ certalpha/__init__.py
+ certalpha/_paths.py
+-certalpha/akshare_loader.py
+ certalpha/alt_factor.py
+ certalpha/autoreport.py
++certalpha/auxiliary_metrics.py
+ certalpha/barra.py
+ certalpha/combination.py
+ certalpha/cost.py
++certalpha/evaluate_official.py
++certalpha/evidence_ttl.py
++certalpha/evidence_units.py
++certalpha/execution_adapter.py
++certalpha/execution_authorization.py
++certalpha/execution_core.py
++certalpha/execution_evidence.py
++certalpha/execution_fold_runner.py
++certalpha/execution_metrics.py
++certalpha/execution_production_io.py
++certalpha/execution_rates.py
++certalpha/execution_scenarios.py
++certalpha/execution_schema.py
++certalpha/execution_world_builder.py
+ certalpha/experiment_protocol.py
+ certalpha/export_jq.py
++certalpha/factor_contract.py
+ certalpha/factor_library.py
+ certalpha/fast_ops.py
++certalpha/field_semantics.py
+ certalpha/fullcheck.py
+ certalpha/fund_loader.py
++certalpha/fusion_core.py
++certalpha/fusion_sidecar.py
++certalpha/fusion_splits.py
+ certalpha/hermes_bridge.py
+ certalpha/holdout.py
+ certalpha/ht_methods.py
+ certalpha/hybrid_miner.py
++certalpha/hypothesis_evidence_gate.py
+ certalpha/incident.py
++certalpha/industry_pit.py
+ certalpha/kb_indexer.py
+ certalpha/kb_rag.py
+ certalpha/kronos_bridge.py
++certalpha/label_guard.py
+ certalpha/liquidity.py
+ certalpha/listing_master.py
+ certalpha/live_feed.py
+ certalpha/llm_adapter.py
+ certalpha/llm_evolve.py
+-certalpha/longhubang.py
+ certalpha/lookahead.py
++certalpha/lookahead_v2.py
+ certalpha/manifests.py
++certalpha/market_state.py
+ certalpha/neutralize.py
++certalpha/official_metric.py
+ certalpha/orchestrator.py
+ certalpha/panel_loader.py
+ certalpha/paper_miner.py
+@@ -40,21 +65,43 @@ certalpha/pool.py
+ certalpha/prescreen.py
+ certalpha/pricing_power.py
+ certalpha/principles.py
++certalpha/replay_evidence.py
++certalpha/replay_package.py
++certalpha/replay_publish.py
++certalpha/replay_return.py
+ certalpha/report.py
+ certalpha/research_chat.py
++certalpha/run_identity.py
+ certalpha/spec.py
+ certalpha/spec_grid_report.py
+ certalpha/state_machine.py
++certalpha/state_schema.py
++certalpha/retired_source_determinism.py
++certalpha/retired_source_masks.py
++certalpha/test_manifest.py
+ certalpha/tradability.py
+ certalpha/trial_ledger.py
+ certalpha/value_loader.py
+ certalpha/verify.py
++certalpha/wind_loader.py
+ certalpha.egg-info/PKG-INFO
+ certalpha.egg-info/SOURCES.txt
+ certalpha.egg-info/dependency_links.txt
+ certalpha.egg-info/requires.txt
+ certalpha.egg-info/top_level.txt
+-certalpha_runs/_refetch.py
++certalpha/factor_search/__init__.py
++certalpha/factor_search/bandit.py
++certalpha/factor_search/canonicalize.py
++certalpha/factor_search/dsl.py
++certalpha/factor_search/gp_ast.py
++certalpha/factor_search/ledger.py
++certalpha/factor_search/llm_bounds.py
++certalpha/factor_search/reward.py
++certalpha/factor_search/static_checks.py
++certalpha/factor_search/theory_policy.py
++certalpha/factor_search/tpe.py
++certalpha/factor_search/v2_arms.py
++certalpha/factor_search/v2_runner.py
+ certalpha_runs/exported_strategy.py
+ certalpha_runs/hybrid_synth/function_library/f_rev5_voladj.py
+ certalpha_runs/hybrid_synth/function_library/f_rev5_volz_vspk.py
+@@ -64,43 +111,111 @@ certalpha_runs/workspace/strategies/优化策略.py
+ certalpha_runs/workspace/strategies/导出策略_2026-09-01.py
+ certalpha_runs/workspace/strategies/新测试.py
+ tests/test_alt_factor.py
++tests/test_audit10_p2_fixes.py
++tests/test_audit3_fixes.py
++tests/test_auxiliary_metrics.py
+ tests/test_barra_ht_methods.py
++tests/test_chat_cancel.py
++tests/test_chat_mine_turn_guard.py
+ tests/test_chat_router.py
++tests/test_closeout_audit_fixes.py
++tests/test_closeout_evidence_index.py
++tests/test_closeout_portable_pack_gates.py
+ tests/test_combination.py
+ tests/test_combination_optimizations.py
+ tests/test_combination_rl_papers.py
++tests/test_evidence_binding_contract.py
++tests/test_evidence_ttl.py
++tests/test_execution_accounting_v3.py
++tests/test_execution_adapter_gates.py
++tests/test_execution_c2_gates.py
++tests/test_execution_c3_gates.py
++tests/test_execution_candidate_pack_gates.py
++tests/test_execution_candidate_pack_v3_gates.py
++tests/test_execution_core.py
++tests/test_execution_fold_runner_gates.py
++tests/test_execution_joint_preflight_gates.py
++tests/test_execution_ledger_concurrency_gates.py
++tests/test_execution_outer_path_gates.py
++tests/test_execution_output_path_gates.py
++tests/test_execution_p1_gates.py
++tests/test_execution_production_world_gates.py
++tests/test_execution_scenario_manifest_gates.py
+ tests/test_export_jq.py
+ tests/test_export_jq_semantics.py
+ tests/test_f4_seal_registry.py
+ tests/test_f5_num_trials.py
++tests/test_factor_contract.py
++tests/test_field_semantics.py
++tests/test_final_determinism_contract.py
+ tests/test_fund_loader.py
+-tests/test_gap_guard.py
++tests/test_fusion_inner_folds_v2.py
++tests/test_fusion_inner_folds_v3.py
++tests/test_fusion_selection_core.py
+ tests/test_governance_adversarial.py
+ tests/test_holdout.py
+ tests/test_holdout_dashboard.py
+ tests/test_hybrid_miner.py
++tests/test_inner_adapter_v1.py
++tests/test_inner_arms_contracts.py
+ tests/test_integration.py
+ tests/test_kb_rag.py
+ tests/test_kronos_bridge.py
++tests/test_label_guard_runtime.py
+ tests/test_live_report.py
+ tests/test_llm_evolve.py
+-tests/test_longhubang.py
+ tests/test_manifests.py
++tests/test_market_state_pit.py
++tests/test_ml_rank_semantics.py
++tests/test_ml_rank_semantics_prod.py
++tests/test_nested_purge_boundaries.py
++tests/test_neutralize_industry.py
++tests/test_official_metric.py
+ tests/test_ops_pack.py
++tests/test_outer_input_manifest_contract.py
+ tests/test_panel_loader.py
+ tests/test_paper_miner.py
+ tests/test_pipeline_fourstep.py
+ tests/test_pit_cache.py
++tests/test_pit_version_chain.py
++tests/test_pooled_official_caliber.py
++tests/test_preflight_lock_gates.py
+ tests/test_preprocess.py
+ tests/test_pricing_power.py
+ tests/test_principles_chat.py
++tests/test_r14_audit_fixes.py
++tests/test_r15_governance_fixes.py
++tests/test_r16_governance_fixes.py
++tests/test_r18_evidence_chain.py
++tests/test_r19_preflight_gate.py
+ tests/test_readings_upgrade.py
++tests/test_replay_evidence_gate.py
++tests/test_replay_legacy_migration_v1.py
++tests/test_replay_package_security.py
++tests/test_replay_publication.py
++tests/test_replay_return_security.py
++tests/test_replay_run_identity.py
+ tests/test_sandbox.py
+ tests/test_sandbox_escape.py
+ tests/test_smoke.py
++tests/test_smoke_nested_synthetic.py
+ tests/test_spec_grid_report.py
+ tests/test_spec_grid_wiring.py
+ tests/test_state_llm.py
++tests/test_state_schema.py
++tests/test_submission_row_alignment.py
++tests/test_retired_source_features.py
++tests/test_retired_source_governance.py
++tests/test_retired_source_lookahead_v2.py
++tests/test_retired_source_masks.py
++tests/test_retired_source_nested_core.py
++tests/test_retired_source_p0_governance.py
++tests/test_retired_source_seal_production.py
++tests/test_test_manifest_isolation.py
++tests/test_timeline2015.py
+ tests/test_trial_ledger.py
+ tests/test_turnover.py
+-tests/test_value_loader.py
+\ No newline at end of file
++tests/test_value_loader.py
++tests/test_wind_loader.py
++tests/test_workspace_lifecycle.py
++tests/test_workspace_security.py
+\ No newline at end of file
+diff --git a/certalpha.egg-info/requires.txt b/certalpha.egg-info/requires.txt
+index c443150..9a4b70c 100644
+--- a/certalpha.egg-info/requires.txt
++++ b/certalpha.egg-info/requires.txt
+@@ -2,15 +2,19 @@ numpy==2.5.2
+ pandas==3.0.5
+ scipy==1.18.1
+ xlrd==2.0.2
+-
+-[akshare]
+-akshare==1.18.94
++pyarrow==25.0.1
++scikit-learn==1.9.1
++lightgbm==4.7.0
++catboost==1.2.10
++matplotlib==3.11.1
++openpyxl==3.1.5
++loguru==0.7.3
+ 
+ [charts]
+ matplotlib==3.11.1
+ 
+ [dev]
+-pytest>=8
++pytest==9.1.1
+ 
+ [pit]
+ xlrd==2.0.2
+diff --git a/certalpha/research_chat.py b/certalpha/research_chat.py
+index 64c89f9..829045b 100644
+--- a/certalpha/research_chat.py
++++ b/certalpha/research_chat.py
+@@ -32,9 +32,31 @@ from .hermes_bridge import HermesBridge
+ from .llm_adapter import _extract_json
+ 
+ MAX_TURNS = 8                 # 一次用户输入内最多工具往返
++# 真实预筛会写入研究台账并消耗计算预算，不能让模型在同一用户回合内试错搜索。
++# 批量探索必须另走显式、预注册且用户确认的工作流，不能借对话工具循环隐式发生。
++MAX_MINE_CALLS_PER_TURN = 1
+ FETCH_CHARS = 14000           # 回喂给模型的单页正文上限
+ 
+ 
++_USER_FACTOR_NAME_RE = re.compile(
++    r"(?:名称|名字|命名|name)\s*(?:为|是)?\s*[:：=]?\s*[「“\"']?"
++    r"([^\n，,。；;！!？?「」“”\"']{1,80})",
++    flags=re.IGNORECASE,
++)
++_USER_CONFIRM_RE = re.compile(r"(?:严格\s*确认|确认检验|运行确认|进入\s*confirm|确认\s*回测)", re.I)
++
++
++def _user_approved_factor_name(text: str) -> str:
++    """只接受本轮用户显式写出的因子名称，不能由模型替用户命名。"""
++    m = _USER_FACTOR_NAME_RE.search(str(text or ""))
++    return m.group(1).strip() if m else ""
++
++
++def _user_approved_confirmation(text: str) -> bool:
++    """严格确认必须是当前消息里的明确授权，不能从预筛成功或旧消息推断。"""
++    return bool(_USER_CONFIRM_RE.search(str(text or "")))
++
++
+ # ---------------------------------------------------------------------------
+ # 网页抓取(标准库, 无三方依赖)
+ # ---------------------------------------------------------------------------
+@@ -144,7 +166,8 @@ class _Tools:
+                  notes_dir: str = ""):
+         self.bridge = bridge or HermesBridge().load()
+         self.notes_dir = Path(notes_dir)
+-        self.sources: list[dict] = []   # 本轮来源账本 [{n, id, url, title}]
++        # evidence_level 描述来源可支持的范围；不把摘要检索误作已验证结论。
++        self.sources: list[dict] = []   # [{n, id, url, title, excerpt, evidence_level}]
+         self.last_results: list[dict] = []
+         # 无行情缓存 → mine_factor 自动走合成面板演示回退(与网页端同口径)
+         try:
+@@ -166,7 +189,12 @@ class _Tools:
+             im = _re.search(r"ID:\s*([\w.\-/:]+?)(?:v\d+)?\s*\|", blk)
+             if tm and im:
+                 aid, title = im.group(1), tm.group(1).strip()
+-                self._register_source(aid, f"https://arxiv.org/abs/{aid}", title)
++                sm = _re.search(r"(?:摘要|Abstract)\s*[:：]\s*(.+)", blk,
++                                flags=_re.I | _re.S)
++                excerpt = _re.sub(r"\s+", " ", sm.group(1)).strip()[:360] if sm else ""
++                self._register_source(
++                    aid, f"https://arxiv.org/abs/{aid}", title, excerpt=excerpt,
++                    evidence_level="论文摘要检索线索（未完成原文核验）")
+ 
+     def search_papers(self, query: str, max_results: int = 5) -> str:
+         try:
+@@ -196,7 +224,9 @@ class _Tools:
+             aid = (e.findtext("a:id", "", ns) or "").split("/abs/")[-1]
+             summ = (e.findtext("a:summary", "", ns) or "").strip()[:300]
+             url = f"https://arxiv.org/abs/{aid}"
+-            self._register_source(aid, url, title)
++            self._register_source(
++                aid, url, title, excerpt=summ,
++                evidence_level="论文摘要检索线索（未完成原文核验）")
+             results.append({"id": aid, "url": url, "title": title})
+             lines.append(f"[{aid}] {title}\n  摘要: {summ}\n  全文: {url}")
+         self.last_results = results or self.last_results
+@@ -242,17 +272,27 @@ class _Tools:
+         title = (e.findtext("a:title", "", ns) or "").strip().replace("\n", " ")
+         aid = (e.findtext("a:id", "", ns) or "").split("/abs/")[-1]
+         summ = (e.findtext("a:summary", "", ns) or "").strip()[:400]
+-        self._register_source(aid, f"https://arxiv.org/abs/{aid}", title)
++        self._register_source(
++            aid, f"https://arxiv.org/abs/{aid}", title, excerpt=summ,
++            evidence_level="论文摘要检索线索（未完成原文核验）")
+         return (f"(随机分类 {cat})\n[{aid}] {title}\n摘要: {summ}\n"
+                 f"全文: https://arxiv.org/abs/{aid}")
+ 
+     # ------------------------------------------------------------------
+-    def _register_source(self, sid: str, url: str, title: str) -> int:
++    def _register_source(self, sid: str, url: str, title: str, *,
++                         excerpt: str = "",
++                         evidence_level: str = "来源链接（待核验）") -> int:
+         for s in self.sources:
+             if s["id"] == sid:
++                if excerpt and not s.get("excerpt"):
++                    s["excerpt"] = excerpt[:500]
++                if evidence_level.startswith("网页原文"):
++                    s["evidence_level"] = evidence_level
+                 return s["n"]
+         n = len(self.sources) + 1
+-        self.sources.append({"n": n, "id": sid, "url": url, "title": title})
++        self.sources.append({"n": n, "id": sid, "url": url, "title": title,
++                             "excerpt": excerpt[:500],
++                             "evidence_level": evidence_level})
+         return n
+ 
+     # ------------------------------------------------------------------
+@@ -675,10 +715,12 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
+    三态行情适配/涨跌停停牌ST守卫/T+1成交), 并自动存入策略库。
+    **name 必须使用用户亲自命名的名字**——生成代码前先问用户"这个策略叫什么名字?",
+    用户没给名字之前不得调用本动作(不得替用户起名)。
+-- **严格确认纪律(必须遵守)**: 每次 mine_factor(mode=prescreen) 结果为 success
+-  (预筛通过)后, 必须紧接着再调用一次 mine_factor(mode=confirm, 同表达式同名)
+-  完成严格验证(前视/DSR/PBO/holdout 全链), 不得停在预筛就汇报。预筛被拒则如实
+-  汇报拒绝原因并换假设继续。历史结果页必须能看到 confirm 记录。
++- **真实预筛授权与停止纪律(必须遵守)**: `mine_factor` 只可在当前用户消息显式写出
++  `名称：<因子名>` 或“命名为 <因子名>”时调用，且 JSON 的 `name` 必须逐字匹配该名称；
++  用户未显式命名时只能提出候选和请求确认，禁止替用户起名或启动真实预筛。每个用户回合
++  最多调用一次 `mine_factor`；无论预筛成功、拒绝、重复还是失败，都必须立刻 `reply` 汇报，
++  不得自动换候选、重复试错或自动进入 `confirm`。严格确认和下一候选均需用户在下一条消息
++  明确授权并重新写出名称。历史结果页仍须如实保留每次已获授权的运行。
+ - {"action":"save_digest","title":"...","problem":"...","method":"...",
+    "evidence":"...","conclusion":"...","factor_ideas":"...",
+    "citations":[编号或URL]}     精读概要落盘(结构: 问题/方法/数据与实证/
+@@ -689,6 +731,14 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
+ 正文只基于已抓取文本; 精读概要的"可挖掘因子方向"须说明经济机制与数学形式。
+ **引用来源必须来自本轮 search_papers/fetch_url 爬取到的真实网页, 格式:
+ "标题 | https://…" 并给出可点击链接; 禁止引用本地知识库文档, 禁止编造链接。**
++**经济理论假设生成契约（必须逐项输出，不得跳项或先给公式）**：当用户要求提出、改写或
++评估因子假设时，先检索至少一条相关来源；随后在最终 reply 中固定使用以下七个小节：
++1. 市场异常或经济机制；2. 可证伪假设；3. 可观测变量；4. 因子表达式；5. 已知失效场景；
++6. 所需验证口径；7. 证据来源与可信等级。第 7 节每条来源都必须给出“论文标题、完整链接、
++不超过 60 字的原文/摘要摘录、证据等级”。证据等级只能使用：
++“网页原文摘录（须人工核验）”“论文摘要检索线索（未完成原文核验）”或“无直接证据”；
++不得把摘要检索称为因果证明、不得编造摘录。若无可核验来源，明确写“无直接证据”，并停止
++把该假设描述为有理论支持。
+ **链接回显纪律: 凡本轮调用过 search_papers / random_paper / fetch_url, 结束前的
+ 最后一次 reply 必须包含「📎 文章链接」小节, 逐条列出本轮爬取到的每篇文章
+ (标题 | 完整 URL, 一行一条, URL 从工具结果原样复制, 不得省略或缩写);
+@@ -710,7 +760,11 @@ ts_count/ema/sign/ts_rank/idx_max/idx_min/resi/rsquare/wma/clip; 禁止任何其
+ - 成功项标 [OK], 失败项标 🚫 或 [X]; 段落间空一行; 中英文之间加空格。
+ - 多因子对比一律用 Markdown 表格: 表头分隔线, 数值列保留 3 位小数, 判定列用 🚫/[OK]。
+ - 专业术语首次出现附中文全称, 如 ICIR(信息系数信息比率)、PBO(回撤缓冲区)。
+-- 报告末尾附「Word 样式映射建议」小段(字体/字号/行距), 便于用户复制进 Word。
++- 内部 Word 排版契约（不得在对话中提及、复述、附录或生成「样式映射建议」）：
++  标题对应 Word 微软雅黑加粗：一级 16pt、二级 14pt、三级 12pt；正文对应宋体/Times New Roman
++  11pt、1.5 倍行距、段前段后 6pt；独立公式对应 Cambria Math 11pt 且居中；表格 9pt、
++  表头加粗浅灰底纹（RGB 240,240,240）、0.5pt 边框；关键数值加粗并以深蓝
++  （RGB 0,70,150）强调。网页对话只输出内容语义与 Markdown 结构，不输出任何上述样式说明。
+ - 格式化不得改变事实与数值本身, 只重排呈现。"""
+ 
+ 
+@@ -735,6 +789,11 @@ class ChatSession:
+         # 由 ChatManager 每轮刷新; CLI 不传 → 永不中断(原行为)。
+         self.cancel_check = cancel_check
+         self.history: list[dict] = []   # 跨输入的对话记忆(用户/助手摘要级)
++        # 下列字段只覆盖当前 user turn；每次 send() 起始处会重置。
++        self._turn_mine_calls = 0
++        self._turn_approved_name = ""
++        self._turn_confirm_authorized = False
++        self._turn_terminal_reply = ""
+ 
+     def _emit(self, ev: dict):
+         if self.on_event:
+@@ -754,7 +813,9 @@ class ChatSession:
+             elif act == "fetch_url":
+                 url = str(cmd.get("url", ""))
+                 text = fetch_url_text(url)
+-                self.tools._register_source(url, url, url)
++                self.tools._register_source(
++                    url, url, url, excerpt=" ".join(text.split())[:500],
++                    evidence_level="网页原文摘录（须人工核验其与假设的对应关系）")
+                 out = f"(已抓取 {url}, 正文 {len(text)} 字符)\n{text}"
+             elif act == "random_paper":
+                 out = self.tools.random_paper(str(cmd.get("topic", "")))
+@@ -773,15 +834,53 @@ class ChatSession:
+                     str(cmd.get("factor_ideas", "")),
+                     list(cmd.get("citations") or []))
+             elif act == "mine_factor":
+-                out = self.tools.mine_factor(
+-                    str(cmd.get("expression", "")),
+-                    name=str(cmd.get("name", "")),
+-                    hypothesis=str(cmd.get("hypothesis", "")),
+-                    family=str(cmd.get("family", "price_volume")),
+-                    mode=str(cmd.get("mode", "prescreen")),
+-                    data_source=str(cmd.get("data_source", "static")),
+-                    universe=str(cmd.get("universe", "zz1000")),
+-                    timeout_s=int(cmd.get("timeout_s") or 600))
++                requested_name = str(cmd.get("name", "")).strip()
++                requested_mode = str(cmd.get("mode", "prescreen")).strip()
++                if not self._turn_approved_name:
++                    out = ("[挖掘未执行] 本轮用户未用“名称：因子名”或“命名为因子名”"
++                           "明确授权。请先给候选命名，得到用户确认后才能启动真实预筛。")
++                    self._turn_terminal_reply = (
++                        "本轮未启动预筛：尚未获得你明确指定的因子名称。\n\n"
++                        "请回复 `名称：<因子名>`，并说明要测试的候选；收到后我最多执行一次预筛，"
++                        "再向你报告结果。")
++                elif requested_name != self._turn_approved_name:
++                    out = (f"[挖掘未执行] 模型提交的名称“{requested_name or '（空）'}”与本轮用户"
++                           f"明确名称“{self._turn_approved_name}”不一致。")
++                    self._turn_terminal_reply = (
++                        "本轮未启动预筛：候选名称没有匹配你明确给出的名称。\n\n"
++                        f"如要测试，请在下一条消息明确写 `名称：{self._turn_approved_name}`，"
++                        "并附上要运行的表达式或确认使用当前候选。")
++                elif requested_mode == "confirm" and not self._turn_confirm_authorized:
++                    out = "[挖掘未执行] 严格确认需要当前消息中的明确确认授权。"
++                    self._turn_terminal_reply = (
++                        "本轮未启动严格确认：预筛通过不等于已获确认授权。\n\n"
++                        f"如需继续，请在下一条消息明确写 `名称：{self._turn_approved_name}`，"
++                        "并写明“运行严格确认”。")
++                elif self._turn_mine_calls >= MAX_MINE_CALLS_PER_TURN:
++                    out = (f"[挖掘未执行] 本轮真实预筛额度已用完 "
++                           f"({self._turn_mine_calls}/{MAX_MINE_CALLS_PER_TURN})。")
++                    self._turn_terminal_reply = (
++                        "本轮自动挖掘已停止：每个用户回合最多执行一次真实预筛。\n\n"
++                        "如需测试另一个候选，请在下一条消息明确确认并重新给出名称。")
++                else:
++                    self._turn_mine_calls += 1
++                    out = self.tools.mine_factor(
++                        str(cmd.get("expression", "")),
++                        name=requested_name,
++                        hypothesis=str(cmd.get("hypothesis", "")),
++                        family=str(cmd.get("family", "price_volume")),
++                        mode=requested_mode,
++                        data_source=str(cmd.get("data_source", "static")),
++                        universe=str(cmd.get("universe", "zz1000")),
++                        timeout_s=int(cmd.get("timeout_s") or 600))
++                    status_m = re.search(r"\[挖掘结果\]\s*status=([a-z_]+)", out)
++                    status = status_m.group(1) if status_m else "completed"
++                    self._turn_terminal_reply = (
++                        f"本轮真实预筛已完成（{self._turn_mine_calls}/"
++                        f"{MAX_MINE_CALLS_PER_TURN}，状态：{status}）。\n\n"
++                        "为避免 AI 在同一轮自动试错或扩大搜索自由度，本轮不会继续测试其他候选，"
++                        "也不会自动进入严格确认。请先查看上述结果；若要继续，请在下一条消息"
++                        "明确给出 `名称：<因子名>` 并确认要测试的候选。")
+             elif act == "list_factor_history":
+                 out = self.tools.list_factor_history(
+                     str(cmd.get("expression", "")),
+@@ -799,22 +898,33 @@ class ChatSession:
+         except Exception as e:  # noqa: BLE001 — 工具失败回喂模型, 不炸会话
+             out = (f"(工具执行失败 {type(e).__name__}: {e}; "
+                    f"请如实告知用户或改用其他动作)")
+-        ok = not out.startswith("(工具执行失败")
++        ok = not (out.startswith("(工具执行失败") or out.startswith("[挖掘未执行]"))
+         self._emit({"type": "tool", "action": act,
+                     "ok": ok,
+                     "dur_ms": int((time.perf_counter() - t0) * 1000),
+-                    "preview": out[:240]})
++                    "preview": out[:240],
++                    "mine_budget_used": self._turn_mine_calls if act == "mine_factor" else None,
++                    "mine_budget_limit": MAX_MINE_CALLS_PER_TURN if act == "mine_factor" else None})
+         # 爬取类工具成功后: 把来源账本快照作为事件回显(确定性, 不依赖模型自觉)
+         if ok and act in ("search_papers", "random_paper", "fetch_url") \
+                 and self.tools.sources:
+             self._emit({"type": "sources",
+                         "items": [{"n": s["n"], "title": s["title"] or s["id"],
+-                                   "url": s["url"]} for s in self.tools.sources]})
++                                   "url": s["url"],
++                                   "excerpt": s.get("excerpt", ""),
++                                   "evidence_level": s.get("evidence_level", "来源链接（待核验）")}
++                                  for s in self.tools.sources]})
+         return out
+ 
+     # ------------------------------------------------------------------
+     def send(self, user_text: str) -> str:
+         """处理一次用户输入, 返回面向用户的回复文本。"""
++        # 仅认可当前这条用户输入中的显式命名；不沿用旧名称，防止陈旧授权在后续轮次
++        # 被模型拿来触发真实预筛。
++        self._turn_mine_calls = 0
++        self._turn_approved_name = _user_approved_factor_name(user_text)
++        self._turn_confirm_authorized = _user_approved_confirmation(user_text)
++        self._turn_terminal_reply = ""
+         convo = [
+             {"role": "system", "content": CHAT_SYSTEM},
+             {"role": "system", "content":
+@@ -858,6 +968,10 @@ class ChatSession:
+                 reply_text = out[len("__REPLY__"):]
+                 self._emit({"type": "reply", "text": reply_text})
+                 break
++            if self._turn_terminal_reply:
++                reply_text = self._turn_terminal_reply
++                self._emit({"type": "reply", "text": reply_text})
++                break
+             if self.verbose:
+                 print(f"  [tool] {cmd.get('action')} → {out[:120]}...")
+             convo.append({"role": "assistant", "content": raw})
+diff --git a/certalpha_runs/experiment_protocol.json b/certalpha_runs/experiment_protocol.json
+index c11fbc7..c7bceb6 100644
+--- a/certalpha_runs/experiment_protocol.json
++++ b/certalpha_runs/experiment_protocol.json
+@@ -44,6 +44,83 @@
+   "updated_at": "2026-09-05 13:18:29"
+  },
+  "notes": [
++  {
++   "run_id": "ws_20261012_194633_58cb5c",
++   "timestamp": "2026-10-12 19:47:01",
++   "operation": "自动",
++   "hypothesis": "t 日收益越高且相对成交量越大, 未来 1-5 交易日横截面收益越低; 反之越高。证伪条件: RankIC 均值不显著异于 0 或分组单调性不成立。",
++   "changes": [],
++   "expected": "",
++   "actual": "已拒绝: |RankIC|=0.0116 < 0.02; ICIR=0.071 < 0.3",
++   "status": "rejected",
++   "icir": 0.0707
++  },
++  {
++   "run_id": "ws_20261012_194529_6a8068",
++   "timestamp": "2026-10-12 19:46:18",
++   "operation": "自动",
++   "hypothesis": "t 日收益越高且相对成交量越大, 未来 1-5 交易日横截面收益越低; 反之越高。证伪条件: RankIC 均值不显著异于 0 或分组单调性不成立。",
++   "changes": [],
++   "expected": "",
++   "actual": "预筛拒绝: |RankIC|=0.0107 < 0.02; ICIR=0.062 < 0.3",
++   "status": "rejected",
++   "icir": 0.0622
++  },
++  {
++   "run_id": "ws_20261012_130608_e7bf36",
++   "timestamp": "2026-10-12 13:07:32",
++   "operation": "自动",
++   "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以60日平滑的日收益动量捕捉事件后缓慢消化，可获得正向预测力",
++   "changes": [],
++   "expected": "",
++   "actual": "预筛拒绝: |RankIC|=0.0139 < 0.02; ICIR=-0.064 < 0.3",
++   "status": "rejected",
++   "icir": -0.0638
++  },
++  {
++   "run_id": "ws_20261012_105730_a11d2d",
++   "timestamp": "2026-10-12 13:05:55",
++   "operation": "自动",
++   "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以60日平滑的日收益动量捕捉事件后缓慢消化，可获得正向预测力",
++   "changes": [],
++   "expected": "",
++   "actual": "修订建议#1(待人工确认): 将20日平滑窗口调整为60日，保留事件后收益漂移机制",
++   "status": "",
++   "icir": -999.0
++  },
++  {
++   "run_id": "ws_20261012_105540_e4b80d",
++   "timestamp": "2026-10-12 10:55:53",
++   "operation": "自动",
++   "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力",
++   "changes": [],
++   "expected": "",
++   "actual": "修订建议生成失败: RuntimeError: LLM 调用失败(3次): HTTP Error 404: Not Found",
++   "status": "",
++   "icir": -999.0
++  },
++  {
++   "run_id": "ws_20261012_105446_8da2ff",
++   "timestamp": "2026-10-12 10:54:59",
++   "operation": "自动",
++   "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力",
++   "changes": [],
++   "expected": "",
++   "actual": "修订建议生成失败: RuntimeError: LLM 调用失败(3次): <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>",
++   "status": "",
++   "icir": -999.0
++  },
++  {
++   "run_id": "ws_20261012_100716_6401df",
++   "timestamp": "2026-10-12 10:07:16",
++   "operation": "自动",
++   "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力",
++   "changes": [],
++   "expected": "",
++   "actual": "修订建议生成失败: ModuleNotFoundError: No module named 'numpy'",
++   "status": "",
++   "icir": -999.0
++  },
+   {
+    "run_id": "ws_20261006_185322_7e6687",
+    "timestamp": "2026-10-06 18:56:16",
+diff --git a/certalpha_runs/workspace/history.jsonl b/certalpha_runs/workspace/history.jsonl
+index 7a9cf1b..089fad4 100644
+--- a/certalpha_runs/workspace/history.jsonl
++++ b/certalpha_runs/workspace/history.jsonl
+@@ -229,3 +229,19 @@
+ {"runId": "ws_20261006_164550_7ee860", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-06 16:45:50", "finishedAt": "2026-10-06 16:46:03", "executionMode": "既有 Python 脚本", "demo": false, "factor": {"id": "chat_roe_static", "name": "对话产出-rank(roe)", "expression": "rank(roe)", "family": "fundamental", "hypothesis": "ROE越高预期收益越高", "mechanism": "盈利质量"}, "reason": "预筛拒绝: ICIR=0.159 < 0.3; 覆盖率=27.92% < 80%", "data_universe": "hs300_snapshot", "data_stocks": 297, "metrics": {"rankic": 0.02577, "icir": 0.159, "coverage": 0.2792, "dsr": null, "pbo": null, "turnover": 0.0043, "monotonicity_pvalue": 0.467, "signal_halflife_days": null, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": 0.7157, "plat_ann_ret": 0.1066, "plat_sharpe": 0.922, "plat_max_dd": -0.1525, "plat_win_rate": 0.545, "sharpe": 1.261, "max_dd": -0.2118}, "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": "", "protocol_check": {"best_updated": false, "needs_rollback": true}}
+ {"runId": "ws_20261006_164636_2146e1", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-06 16:46:36", "finishedAt": "2026-10-06 16:49:32", "executionMode": "既有 Python 脚本", "demo": false, "factor": {"id": "chat_roe_wind", "name": "对话产出-rank(roe)@wind", "expression": "rank(roe)", "family": "fundamental", "hypothesis": "ROE越高预期收益越高", "mechanism": "盈利质量"}, "reason": "预筛拒绝: |RankIC|=0.0036 < 0.02; ICIR=0.033 < 0.3", "data_universe": "zz1000", "data_stocks": 2797, "metrics": {"rankic": 0.00362, "icir": 0.0334, "coverage": 0.8027, "dsr": null, "pbo": null, "turnover": 0.0096, "monotonicity_pvalue": 0.04, "signal_halflife_days": 256.49, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": -0.0978, "plat_ann_ret": -0.0118, "plat_sharpe": 0.103, "plat_max_dd": -0.6516, "plat_win_rate": 0.535, "sharpe": 0.464, "max_dd": -0.5668}, "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen_wind", "protocol_version": "v2.4", "stderr_tail": "", "protocol_check": {"best_updated": false, "needs_rollback": true}}
+ {"runId": "ws_20261006_185322_7e6687", "kind": "ai_generate", "status": "success", "startedAt": "2026-10-06 18:53:22", "finishedAt": "2026-10-06 18:56:16", "executionMode": "真实 LLM API（bai-glm-5.3-flash · qwen3.8-flash）", "demo": false, "factor": {"id": "f_20261006_001", "name": "AI候选 · fundamental", "expression": "rank(ts_rank(roe, 60) + ts_rank(net_profit, 60))", "family": "fundamental", "hypothesis": "ROE与净利润处于自身近60个交易日历史高分位的股票，未来截面收益更高。", "mechanism": "基本面定价", "economic_rationale": "机制为基本面定价：ROE与净利润同步处于自身历史高位，说明公司盈利能力和利润规模在近期经营中改善；A股财报与盈利信息扩散较慢，价格未必立即反映质量提升，因此高盈利质量股票后续存在正向收益溢价。", "kb_docs": ["reading_notes_chat_20260830_123431.md::精读概要", "reading_notes_chat_20260830_123431.md::结论"], "principle": {"math_issues": [], "mechanism": "基本面定价", "alignment": 4, "math_sanity": 3, "verdict": "pass", "issues": ["加法仅表示平均高分位，未严格保证ROE与净利润同步高，可用min(ts_rank(roe,60),ts_rank(net_profit,60))或乘积强化同步", "若roe/net_profit为低频财报字段，60日ts_rank可能无变化导致因子退化，需确认字段日频滚动口径或改用财报更新后事件窗口/同比环比", "净利润绝对值受公司规模、一次性损益影响，建议用扣非净利润、净利润TTM或同比增速并控制规模/行业"], "critic_used": true}, "explain": {"math": "因子对ROE与净利润分别做60日历史分位，映射为\\(0\\)到\\(1\\)的无量纲值，再相加并截面rank。信号为\\(s_i=\\mathrm{rank}_i(R_i^{ROE}+R_i^{NP})\\)，其中\\(R_i\\)衡量当前值在窗口内的相对位置，保证截面可比。", "econ": "ROE与净利润同时处于自身高分位，说明盈利能力与利润规模近期改善，并非单一指标噪声。财报信息扩散慢、投资者注意力有限，使市场未能立即完全定价；资金随后沿基本面变化修正预期，形成可预测的截面收益差。该机制属于基本面信息反应不足，而非单纯流动性冲击。", "finance": "定价上，该信号捕捉盈利动量与质量溢价，可构建多头高\\(s_i\\)、空头低\\(s_i\\)的截面组合，并控制行业、市值与波动暴露。收益来源可能是错误定价，也可能包含财报滞后与周期反转风险；信号换手较高，需扣除交易成本，避免把短期均值回复误判为稳定\\(\\alpha\\)。", "source": "llm"}, "model": "OpenAICompatClient/qwen3.8-flash", "prompt_hash": "499187282e717fdd", "data_source": "static", "universe": "hs300", "target_family": "fundamental", "subfamily": "quality", "allowed_fields_hash": "4bacdfb6017f49a9"}, "reason": "AI 候选生成成功(未经回测, 须运行预筛/严格确认)", "data_universe": "", "data_stocks": null, "metrics": {"rankic": null, "icir": null, "coverage": null, "dsr": null, "pbo": null, "turnover": null, "monotonicity_pvalue": null, "signal_halflife_days": null, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": null, "plat_ann_ret": null, "plat_sharpe": null, "plat_max_dd": null, "plat_win_rate": null, "sharpe": null, "max_dd": null}, "protocol_hash": "", "protocol_name": "", "protocol_version": "", "stderr_tail": "", "protocol_check": {"best_updated": false, "needs_rollback": true}}
++{"runId": "chat_8ac5242c", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 17:05:14", "finishedAt": "2026-10-11 17:06:10", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_8ac5242c", "name": "量价背离20日", "expression": "rank(-corr(volume, close, 20))", "family": "price_volume", "hypothesis": "20日窗口内成交量与收盘价的相关性越低(量价背离), 未来截面收益越高, 源于临时流动性失衡与噪声交易者承载", "mechanism": ""}, "reason": "预筛拒绝: ICIR=0.172 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_640d354c", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 17:06:29", "finishedAt": "2026-10-11 17:07:03", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_640d354c", "name": "量价背离60日", "expression": "rank(-corr(volume, close, 60))", "family": "price_volume", "hypothesis": "60日窗口内成交量与收盘价相关性越低(长周期量价背离), 未来截面收益越高, 源于长期噪声交易者承载与流动性失衡", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0121 < 0.02; ICIR=0.074 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_431301e0", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 17:07:10", "finishedAt": "2026-10-11 17:07:38", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_431301e0", "name": "量价背离30日", "expression": "rank(-corr(volume, close, 30))", "family": "price_volume", "hypothesis": "30日窗口内成交量与收盘价相关性越低(中周期量价背离), 未来截面收益越高, 源于噪声交易者承载能力饱和与流动性失衡修复", "mechanism": ""}, "reason": "预筛拒绝: ICIR=0.205 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_3507e72e", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 17:07:46", "finishedAt": "2026-10-11 17:08:20", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_3507e72e", "name": "量价背离量能平稳复合", "expression": "rank(-corr(volume, close, 30)) + rank(-ts_std(volume / ts_mean(volume, 20), 20))", "family": "price_volume", "hypothesis": "30日量价背离与20日量能平稳两个历史已验证形态叠加, 提升信号稳定性以突破ICIR=0.3门槛", "mechanism": ""}, "reason": "预筛拒绝: ICIR=0.176 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_a71c2e10", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 17:08:33", "finishedAt": "2026-10-11 17:09:08", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_a71c2e10", "name": "量价背离量能平稳平滑复合", "expression": "rank(ts_mean(rank(-corr(volume, close, 20)) + rank(-ts_std(volume / ts_mean(volume, 20), 20)), 20))", "family": "price_volume", "hypothesis": "将20日量价背离与20日量能平稳先各自截面秩标准化再叠加, 并用20日时序均值平滑以降噪提升ICIR, 突破0.3门槛", "mechanism": ""}, "reason": "预筛拒绝: ICIR=0.179 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_5bbcedd7", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 17:09:16", "finishedAt": "2026-10-11 17:09:46", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_5bbcedd7", "name": "波动率结构比20", "expression": "rank(-ts_std(ts_delta(close,1),20)/ts_std(close,20))", "family": "lowvol", "hypothesis": "20日日内收益波动占比越低(波动结构稳定), 未来截面收益越高, 对应低波动异象与噪声交易者承载, 是历史已验证形态", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0116 < 0.02; ICIR=0.094 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_e20a02c0", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 19:02:17", "finishedAt": "2026-10-11 19:02:50", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_e20a02c0", "name": "量偏离20日", "expression": "rank(volume / ts_mean(volume, 20) - 1)", "family": "price_volume", "hypothesis": "x", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0092 < 0.02; ICIR=0.069 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_9822a492", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 19:02:50", "finishedAt": "2026-10-11 19:03:17", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_9822a492", "name": "量偏离20日", "expression": "rank(volume / ts_mean(volume, 20) - 1)", "family": "price_volume", "hypothesis": "x", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0092 < 0.02; ICIR=0.069 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_bcd9b683", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 19:05:58", "finishedAt": "2026-10-11 19:06:28", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_bcd9b683", "name": "量偏离20日", "expression": "rank(volume / ts_mean(volume, 20) - 1)", "family": "price_volume", "hypothesis": "x", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0092 < 0.02; ICIR=0.069 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_fd339cc9", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-11 19:06:28", "finishedAt": "2026-10-11 19:06:58", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_fd339cc9", "name": "量偏离20日", "expression": "rank(volume / ts_mean(volume, 20) - 1)", "family": "price_volume", "hypothesis": "x", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0092 < 0.02; ICIR=0.069 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "chat_a6790f8a", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-12 00:27:56", "finishedAt": "2026-10-12 00:29:10", "executionMode": "对话式挖掘（AI 对话 mine_factor）", "demo": false, "factor": {"id": "chat_a6790f8a", "name": "公告后漂移平滑", "expression": "rank(ts_mean(close/delay(close,1)-1,20))", "family": "event", "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力", "mechanism": ""}, "reason": "预筛拒绝: |RankIC|=0.0149 < 0.02; ICIR=-0.077 < 0.3", "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": ""}
++{"runId": "ws_20261012_100716_6401df", "kind": "revise", "status": "failed", "startedAt": "2026-10-12 10:07:16", "finishedAt": "2026-10-12 10:07:16", "executionMode": "修订建议 LLM(qwen-3.8-flash), 未经回测 — 须人工授权后重提", "demo": false, "factor": {"id": "chat_a6790f8a", "name": "公告后漂移平滑·修订1", "expression": "", "family": "event", "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力", "mechanism": "", "data_source": "static", "universe": "", "target_family": "", "subfamily": "", "generation_query": ""}, "reason": "修订建议生成失败: ModuleNotFoundError: No module named 'numpy'", "lineage": {"parent_run_id": "chat_a6790f8a", "revise_seq": 1, "chain_root": "chat_a6790f8a", "stage": "propose"}, "data_universe": "", "data_stocks": null, "metrics": {"rankic": null, "icir": null, "coverage": null, "dsr": null, "pbo": null, "turnover": null, "monotonicity_pvalue": null, "signal_halflife_days": null, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": null, "plat_ann_ret": null, "plat_sharpe": null, "plat_max_dd": null, "plat_win_rate": null, "sharpe": null, "max_dd": null}, "protocol_hash": "", "protocol_name": "", "protocol_version": "", "stderr_tail": "ModuleNotFoundError: No module named 'numpy'", "protocol_check": {"best_updated": false, "needs_rollback": true}}
++{"runId": "ws_20261012_105446_8da2ff", "kind": "revise", "status": "failed", "startedAt": "2026-10-12 10:54:59", "finishedAt": "2026-10-12 10:54:59", "executionMode": "修订建议 LLM(qwen-3.8-flash), 未经回测 — 须人工授权后重提", "demo": false, "factor": {"id": "chat_a6790f8a", "name": "公告后漂移平滑·修订1", "expression": "", "family": "event", "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力", "mechanism": "", "data_source": "static", "universe": "", "target_family": "", "subfamily": "", "generation_query": ""}, "reason": "修订建议生成失败: RuntimeError: LLM 调用失败(3次): <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>", "lineage": {"parent_run_id": "chat_a6790f8a", "revise_seq": 1, "chain_root": "chat_a6790f8a", "stage": "propose"}, "data_universe": "", "data_stocks": null, "metrics": {"rankic": null, "icir": null, "coverage": null, "dsr": null, "pbo": null, "turnover": null, "monotonicity_pvalue": null, "signal_halflife_days": null, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": null, "plat_ann_ret": null, "plat_sharpe": null, "plat_max_dd": null, "plat_win_rate": null, "sharpe": null, "max_dd": null}, "protocol_hash": "", "protocol_name": "", "protocol_version": "", "stderr_tail": "RuntimeError: LLM 调用失败(3次): <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>", "protocol_check": {"best_updated": false, "needs_rollback": true}}
++{"runId": "ws_20261012_105540_e4b80d", "kind": "revise", "status": "failed", "startedAt": "2026-10-12 10:55:53", "finishedAt": "2026-10-12 10:55:53", "executionMode": "修订建议 LLM(qwen-3.8-flash), 未经回测 — 须人工授权后重提", "demo": false, "factor": {"id": "chat_a6790f8a", "name": "公告后漂移平滑·修订1", "expression": "", "family": "event", "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以20日平滑的日收益动量捕捉事件后漂移，可获得正向预测力", "mechanism": "", "data_source": "static", "universe": "", "target_family": "", "subfamily": "", "generation_query": ""}, "reason": "修订建议生成失败: RuntimeError: LLM 调用失败(3次): HTTP Error 404: Not Found", "lineage": {"parent_run_id": "chat_a6790f8a", "revise_seq": 1, "chain_root": "chat_a6790f8a", "stage": "propose"}, "data_universe": "", "data_stocks": null, "metrics": {"rankic": null, "icir": null, "coverage": null, "dsr": null, "pbo": null, "turnover": null, "monotonicity_pvalue": null, "signal_halflife_days": null, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": null, "plat_ann_ret": null, "plat_sharpe": null, "plat_max_dd": null, "plat_win_rate": null, "sharpe": null, "max_dd": null}, "protocol_hash": "", "protocol_name": "", "protocol_version": "", "stderr_tail": "RuntimeError: LLM 调用失败(3次): HTTP Error 404: Not Found", "protocol_check": {"best_updated": false, "needs_rollback": true}}
++{"runId": "ws_20261012_105730_a11d2d", "kind": "revise", "status": "proposed", "startedAt": "2026-10-12 13:05:55", "finishedAt": "2026-10-12 13:05:55", "executionMode": "修订建议 LLM(qwen3.8-flash), 未经回测 — 须人工授权后重提", "demo": false, "factor": {"id": "chat_a6790f8a", "name": "公告后漂移平滑·修订1", "expression": "rank(ts_mean(close/delay(close,1)-1,60))", "family": "event", "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以60日平滑的日收益动量捕捉事件后缓慢消化，可获得正向预测力", "mechanism": "公告类信息冲击后的收益漂移具有持续性，通过较长窗口平滑日收益降低短期噪声并捕捉事件后漂移", "data_source": "static", "universe": "", "target_family": "", "subfamily": "", "generation_query": ""}, "reason": "修订建议#1(待人工确认): 将20日平滑窗口调整为60日，保留事件后收益漂移机制", "lineage": {"parent_run_id": "chat_a6790f8a", "revise_seq": 1, "chain_root": "chat_a6790f8a", "stage": "propose"}, "data_universe": "", "data_stocks": null, "metrics": {"rankic": null, "icir": null, "coverage": null, "dsr": null, "pbo": null, "turnover": null, "monotonicity_pvalue": null, "signal_halflife_days": null, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": null, "plat_ann_ret": null, "plat_sharpe": null, "plat_max_dd": null, "plat_win_rate": null, "sharpe": null, "max_dd": null}, "protocol_hash": "", "protocol_name": "", "protocol_version": "", "stderr_tail": "", "protocol_check": {"best_updated": false, "needs_rollback": true}}
++{"runId": "ws_20261012_130608_e7bf36", "kind": "prescreen", "status": "rejected", "startedAt": "2026-10-12 13:06:08", "finishedAt": "2026-10-12 13:07:32", "executionMode": "既有 Python 脚本", "demo": false, "factor": {"id": "chat_a6790f8a", "name": "公告后漂移平滑·修订1", "expression": "rank(ts_mean(close/delay(close,1)-1,60))", "family": "event", "hypothesis": "公告类信息冲击后的收益漂移具有持续性，以60日平滑的日收益动量捕捉事件后缓慢消化，可获得正向预测力", "mechanism": "公告类信息冲击后的收益漂移具有持续性，通过较长窗口平滑日收益降低短期噪声并捕捉事件后漂移", "data_source": "static", "universe": "", "target_family": "", "subfamily": "", "generation_query": ""}, "reason": "预筛拒绝: |RankIC|=0.0139 < 0.02; ICIR=-0.064 < 0.3", "lineage": {"parent_run_id": "ws_20261012_105730_a11d2d", "revise_seq": 1, "chain_root": "chat_a6790f8a", "stage": "re_prescreen"}, "data_universe": "hs300_snapshot", "data_stocks": 297, "metrics": {"rankic": -0.01393, "icir": -0.0638, "coverage": 0.9306, "dsr": null, "pbo": null, "turnover": 0.1044, "monotonicity_pvalue": 0.468, "signal_halflife_days": 31.39, "trial_budget_ratio": null, "frozen_out_of_set_share": null, "plat_total_ret": 0.491, "plat_ann_ret": 0.0766, "plat_sharpe": 0.392, "plat_max_dd": -0.4805, "plat_win_rate": 0.514, "sharpe": 1.028, "max_dd": -0.3931}, "protocol_hash": "856fb563f8d669ba", "protocol_name": "workspace_prescreen", "protocol_version": "v2.4", "stderr_tail": "", "protocol_check": {"best_updated": false, "needs_rollback": true}}
+diff --git a/profiles/pku_certalpha/factor_lab_validation_protocol_v2.json b/profiles/pku_certalpha/factor_lab_validation_protocol_v2.json
+index 326dd56..f4b282c 100644
+--- a/profiles/pku_certalpha/factor_lab_validation_protocol_v2.json
++++ b/profiles/pku_certalpha/factor_lab_validation_protocol_v2.json
+@@ -1,7 +1,7 @@
+ {
+  "protocol": "pku_factor_lab_validation_v2",
+- "version": "2.0-draft",
+- "status": "draft_not_runnable",
++ "version": "2.0",
++  "status": "runnable",
+  "supersedes": "v1 only for the next campaign; v1 remains an immutable pilot record",
+  "rationale": "v1 is not evidence of optimizer effectiveness: its two negative controls exceeded the pre-registered <=6/120 threshold, and 120 trials across 20 arms do not give C (TPE-only) enough per-arm observations after its four uniform warm-up samples.",
+  "decision": {
+diff --git a/scripts/v2_search_compare.py b/scripts/v2_search_compare.py
+index 0128a20..3ec20fc 100644
+--- a/scripts/v2_search_compare.py
++++ b/scripts/v2_search_compare.py
+@@ -35,6 +35,7 @@ import time
+ from pathlib import Path
+ 
+ REPO = Path(__file__).resolve().parent.parent
++CHAIN_P = REPO / "scripts" / "v2_campaign_chain.py"
+ sys.path.insert(0, str(REPO))
+ sys.path.insert(0, str(REPO / "scripts"))
+ from certalpha.factor_search import dsl  # noqa: E402
+@@ -204,9 +205,9 @@ def campaign_v2_gate(cli_overrides: dict) -> int:
+     if missing:
+         reasons.append("frozen_guard 缺件 (missing is fatal): " +
+                        ", ".join(str(p.relative_to(REPO)) for p in missing))
+-    chain_p = REPO / "certalpha" / "factor_search" / "v2_campaign_chain.py"
++    chain_p = REPO / "scripts" / "v2_campaign_chain.py"
+     if not chain_p.exists():
+-        reasons.append("步骤3 全链未实现 (factor_search/v2_campaign_chain.py 缺席): "
++        reasons.append("步骤3 全链未实现 (scripts/v2_campaign_chain.py 缺席): "
+                        "32负对照调度/select/outer/配对统计未接线 — 实现前本入口永拒")
+     if cli_overrides:
+         reasons.append("CLI 覆盖被钉死拒绝 (参数只读自协议): " +
+@@ -225,7 +226,7 @@ def campaign_v2_gate(cli_overrides: dict) -> int:
+ def main() -> None:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--selftest", action="store_true", help="合成评估器自检 (不碰数据)")
+-    ap.add_argument("--smoke", action="store_true", help="真数据冒烟, 预算5%, mode=smoke")
++    ap.add_argument("--smoke", action="store_true", help="真数据冒烟, 预算5%%, mode=smoke")
+     ap.add_argument("--campaign-v2", action="store_true",
+                     help="v2 正式协议入口: 只读钉表, fail-closed (当前 draft_not_runnable 必拒)")
+     # CLI 覆盖哨兵 (None = 未显式传参): campaign 模式据此判定"覆盖被钉死"
+@@ -235,6 +236,7 @@ def main() -> None:
+     ap.add_argument("--neg-control", choices=["none", "input", "label"], default=None)
+     ap.add_argument("--neg-seed", type=int, default=None)
+     ap.add_argument("--out", default=None)
++    ap.add_argument("--workers", type=int, default=None, help="并行 worker (仅 --campaign-v2)")
+     args = ap.parse_args()
+ 
+     overrides = {k: getattr(args, k) for k in
+@@ -243,7 +245,19 @@ def main() -> None:
+     if args.campaign_v2:
+         if args.smoke or args.selftest:
+             overrides["mutual_exclusion"] = "smoke/selftest"
+-        sys.exit(campaign_v2_gate(overrides))
++        rc = campaign_v2_gate(overrides)
++        if rc != 0:
++            sys.exit(rc)
++        # gate 通过 — 分发到 scripts/v2_campaign_chain.py (正式入口)
++        import subprocess
++        cc_ver = "v2-rebuilt-1"
++        chain_argv = [sys.executable, str(CHAIN_P), "--neg-mine"]
++        if args.out:
++            chain_argv += ["--out", args.out]
++        if getattr(args, "workers", None):
++            chain_argv += ["--workers", str(args.workers)]
++        print(f"[v2-campaign] 闸门通过 → 分发至 v2_campaign_chain (版本 {cc_ver})")
++        sys.exit(subprocess.call(chain_argv))
+ 
+     proto = json.loads(PROTOCOL_P.read_text(encoding="utf-8"))
+     p_sha = sha16(PROTOCOL_P)
+diff --git a/scripts/workspace_server.py b/scripts/workspace_server.py
+index cf1b2a1..21fc991 100644
+--- a/scripts/workspace_server.py
++++ b/scripts/workspace_server.py
+@@ -33,7 +33,8 @@ sys.path.insert(0, str(PKG_ROOT))
+ from certalpha._paths import CACHE_DIR, RUNS_DIR  # noqa: E402
+ 
+ WORKDIR = Path(RUNS_DIR) / "workspace"
+-HISTORY_FILE = WORKDIR / "history.jsonl"
++# 测试钩子: CERTALPHA_HISTORY 可指向临时台账(链预算/幂等测试用), 默认不变
++HISTORY_FILE = Path(os.environ.get("CERTALPHA_HISTORY") or (WORKDIR / "history.jsonl"))
+ PENDING_FILE = WORKDIR / "pending_confirm.jsonl"   # 预筛通过 → 待确认队列(ast_hash 去重)
+ DIST_DIR = PKG_ROOT / "webapp-ui" / "dist"
+ PORT_DEFAULT = 8600
+@@ -131,16 +132,66 @@ def _detect_execution_mode() -> str:
+     return "offline_demo"
+ 
+ 
++# ---------------------------------------------------------------------------
++# 拒绝卡修订闭环 (用户裁定 2026-10-12; 台账 docs/裁定台账_拒绝卡修订闭环_20261012.md)
++# 预注册验收: ①修订链100%带parent指针 ②每链K≤3 ③修订后仍拒原样保留
++#   ④无人工授权不执行 ⑤既有台账回读不破 ⑥阈值冻结 ⑦不碰sealed holdout
++REVISE_MAX_CHAIN = 3
++
++
++def _history_rows() -> list[dict]:
++    """全量读取运行台账(内存内), 供修订链预算与去重查询。"""
++    if not HISTORY_FILE.exists():
++        return []
++    out: list[dict] = []
++    for line in HISTORY_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            out.append(json.loads(line))
++        except Exception:  # noqa: BLE001 — 坏行跳过, 不阻塞
++            continue
++    return out
++
++
++_REVISE_SYSTEM = """你是量化因子修订助手。对一个**已被预筛拒绝**的因子候选给出**一个**修订候选。
++只输出一个 JSON 对象, 字段:
++{"expression": "...", "family": "...", "hypothesis": "...", "mechanism": "...",
++ "mechanism_changed": false, "change_summary": "...", "rationale": "..."}
++
++算子白名单: rank/delay/ts_mean/ts_std/ts_delta/corr/slp/ts_sum/ts_max/ts_min/
++ts_quantile/ts_count/ema/wma/ts_rank/idx_max/idx_min/resi/rsquare/sign/clip,
++四则运算与 abs 可用; 窗口用数字字面量(1..250), 嵌套深度<=5, 算子调用<=12。
++
++硬规则(违反即废):
++1. 只允许修改一处(单一变量原则, 便于归因): 窗口档位(3/5/10/20/21/40/60/120)、
++   聚合方向(加减号/rank/ts_rank)、等价表达改写、或加中性化(rank/demean)。
++2. 严禁擦阈值式调参: 不得为刚好通过 |RankIC|/ICIR 阈值而微调参数;
++   不得询问、引用或写入任何阈值数字; 不得在表达式中嵌入条件/筛选/循环。
++3. 必须保留原候选的经济机制; 若确需更换机制, 置 mechanism_changed=true 并在
++   rationale 中明确声明: 更换了什么机制、为什么原机制下该表达式不成立。
++4. 截面可比: 需含 rank/ts_rank/rsquare/sign/idx_*/ts_count、比值或
++   ts_std/ts_delta/corr/slp 等成分; 禁止裸价格水平量(如 close-5)。
++5. 不得引入未来信息/前视, 只用 t 及以前的数据; 字段只能来自允许字段列表。
++6. 研究纪律: 禁止只把窗口从 N 改成 N±1 的同质微调; 若结构完全无法改进,
++   可原样返回并把 change_summary 写成 无实质改进空间。
++7. 这是研究层修订建议: 不预测通过, 不声称会提高收益。
++8. 只输出 JSON, 无任何前后缀文字。"""
++
++
+ class ResearchRunner:
+     """后台执行器: prescreen/confirm 走子进程; ai_generate 进程内线程(真 LLM API)。"""
+ 
++
+     def __init__(self):
+         self.runs: dict[str, dict] = {}
+         self.lock = threading.Lock()
+         self.mode = _detect_execution_mode()
+ 
+     # ------------------------------------------------------------------
+-    def start(self, kind: str, factor: dict, llm: dict | None = None) -> dict:
++    def start(self, kind: str, factor: dict, llm: dict | None = None,
++              lineage: dict | None = None) -> dict:
+         run_id = f"ws_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+         run_dir = WORKDIR / run_id
+         run_dir.mkdir(parents=True, exist_ok=True)
+@@ -183,6 +234,9 @@ class ResearchRunner:
+                 "warnings": _exp_warnings,
+             },
+         }
++        # 拒绝卡修订闭环(用户裁定 2026-10-12): 血缘随 rec 走, 落盘见 _append_history
++        if lineage:
++            rec["lineage"] = lineage
+         with self.lock:
+             self.runs[run_id] = rec
+         if kind == "ai_generate":
+@@ -418,6 +472,10 @@ class ResearchRunner:
+             "exitCode": rec["exitCode"],
+             "startedAt": rec["startedAt"], "finishedAt": rec["finishedAt"],
+         }
++        if rec.get("lineage"):
++            snap["lineage"] = rec["lineage"]
++        if r.get("proposal"):
++            snap["proposal"] = r["proposal"]
+         (run_dir / "report_snapshot.json").write_text(
+             json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
+         md = ["# CertAlpha 报告快照"]
+@@ -444,6 +502,9 @@ class ResearchRunner:
+                  ("runId", "kind", "status", "startedAt", "finishedAt",
+                   "executionMode", "demo", "factor")}
+         entry["reason"] = (rec.get("result") or {}).get("reason", "")
++        # 修订链血缘: parent 指针 + 链序号(预注册验收①: 修订链100%有parent指针)
++        if rec.get("lineage"):
++            entry["lineage"] = rec["lineage"]
+         # O3: 池名实不符警告随行落盘(历史页可见, 报告可审计)
+         _uw = (rec.get("result") or {}).get("universe_warning")
+         if _uw:
+@@ -614,6 +675,103 @@ def _trial_summary() -> dict:
+         return {"nTrials": None, "file": None}
+ 
+ 
++def _factor_lifecycle(expression: str) -> dict:
++    """Return a read-only, evidence-first lifecycle for one factor expression.
++
++    The endpoint never upgrades a prescreen result into a confirmation or a
++    portfolio admission.  It only derives state from the existing workspace
++    ledger and report snapshots, so the UI cannot imply an unrecorded run.
++    """
++    expr = str(expression or "").strip()[:2000]
++    if not expr:
++        return {"expression": "", "canonical": "", "ast_hash": "",
++                "stages": [], "similar": [], "error": "expression 必填"}
++    try:
++        from certalpha.factor_search.canonicalize import canonical_hash, canonicalize
++        canonical = canonicalize(expr)
++        ast_hash = canonical_hash(expr)
++    except Exception as exc:  # a lifecycle can still show the raw expression
++        canonical = ""
++        ast_hash = ""
++        parse_error = f"规范化失败: {type(exc).__name__}: {str(exc)[:120]}"
++    else:
++        parse_error = ""
++
++    rows: list[dict] = []
++    if HISTORY_FILE.exists():
++        for line in HISTORY_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
++            try:
++                item = json.loads(line)
++            except json.JSONDecodeError:
++                continue
++            if isinstance(item, dict):
++                rows.append(item)
++
++    def row_canonical(row: dict) -> str:
++        candidate = str((row.get("factor") or {}).get("expression") or "")
++        try:
++            from certalpha.factor_search.canonicalize import canonicalize
++            return canonicalize(candidate)
++        except Exception:  # malformed legacy expression is not a match
++            return ""
++
++    matches = [row for row in rows if canonical and row_canonical(row) == canonical]
++    matches.sort(key=lambda row: str(row.get("finishedAt") or row.get("startedAt") or ""), reverse=True)
++
++    def latest(kind: str) -> dict | None:
++        return next((row for row in matches if row.get("kind") == kind), None)
++
++    pre, confirm = latest("prescreen"), latest("confirm")
++    confirm_snap = _read_report_snapshot(str(confirm.get("runId"))) if confirm else None
++    cm = (confirm_snap or {}).get("metrics") or {}
++    holdout_done = bool(confirm and ("holdout_passed" in cm or "holdout_mean_ic" in cm))
++
++    def stage(label: str, state: str, detail: str, run: dict | None = None) -> dict:
++        return {"label": label, "state": state, "detail": detail,
++                "runId": (run or {}).get("runId", ""),
++                "status": (run or {}).get("status", "")}
++
++    stages = [
++        stage("假设", "ready", "已提供表达式；经济机制与来源须在对话中逐条核验。"),
++        stage("公式规范化", "ready" if canonical else "blocked",
++              f"canonical: {canonical}" if canonical else parse_error),
++        stage("静态检查", "complete" if pre else "pending",
++              "已进入预筛执行器（编译、字段与前视检查由执行器留痕）。" if pre
++              else "尚未执行；不因网页展示而自动运行。", pre),
++        stage("预筛", "complete" if pre else "pending",
++              (f"{pre.get('status', 'unknown')}：{str(pre.get('reason', ''))[:160]}" if pre
++               else "待用户明确命名并授权预筛。"), pre),
++        stage("严格确认", "complete" if confirm else "pending",
++              (f"{confirm.get('status', 'unknown')}：{str(confirm.get('reason', ''))[:160]}" if confirm
++               else "需用户在新一轮明确授权；预筛通过不会自动进入此步。"), confirm),
++        stage("外样本", "complete" if holdout_done else "pending",
++              ("严格确认报告已记录 holdout 读数。" if holdout_done
++               else "尚无已记录的外样本结论。"), confirm),
++        stage("组合", "blocked", "未自动接入组合；需要独立的组合评估与人工审批。"),
++    ]
++
++    target_ops = set(re.findall(r"([A-Za-z_]\w*)\s*\(", expr))
++    similar: list[dict] = []
++    for row in rows:
++        other_expr = str((row.get("factor") or {}).get("expression") or "")
++        if not other_expr or row in matches:
++            continue
++        other_ops = set(re.findall(r"([A-Za-z_]\w*)\s*\(", other_expr))
++        union = target_ops | other_ops
++        score = len(target_ops & other_ops) / len(union) if union else 0.0
++        if score >= 0.35:
++            similar.append({"runId": row.get("runId", ""),
++                            "name": (row.get("factor") or {}).get("name", ""),
++                            "expression": other_expr, "status": row.get("status", ""),
++                            "similarity": round(score, 3)})
++    similar.sort(key=lambda row: (-float(row["similarity"]), row["runId"]))
++    return {"expression": expr, "canonical": canonical, "ast_hash": ast_hash,
++            "matches": [{"runId": row.get("runId", ""), "kind": row.get("kind", ""),
++                         "status": row.get("status", ""), "reason": row.get("reason", ""),
++                         "finishedAt": row.get("finishedAt", "")} for row in matches[:12]],
++            "stages": stages, "similar": similar[:5], "error": parse_error}
++
++
+ def _read_pending() -> list[dict]:
+     """读待确认队列(最新在前)。损坏行跳过。"""
+     if not PENDING_FILE.exists():
+@@ -1020,6 +1178,7 @@ class Handler(BaseHTTPRequestHandler):
+                           "temperature": None, "has_key": False, "models": [],
+                           "rag_strict": False}   # A3 治理: 证据不足即阻断(接侧栏严格模式)
+     llm_key: str = ""                  # 仅进程内存, 永不序列化/回显
++    ALLOWED_CHAT_MODELS = frozenset(["mimo-v2.6-flash", "qwen3.8-flash"])
+ 
+     # -- 基础 --
+     def log_message(self, fmt, *args):  # noqa: A003 — 静默默认访问日志
+@@ -1152,6 +1311,210 @@ class Handler(BaseHTTPRequestHandler):
+             rec = self.runner.start(kind, factor)
+             rec["evidenceGate"] = _eg
+             self._json(rec, 200)
++        elif path == "/api/workspace/revise/propose":
++            # 拒绝卡闭环(用户裁定 2026-10-12): 只生成修订建议, 绝不自动回测。
++            # 链预算 K<=3; 阈值不碰; 与 ai_generate 同源静态检查 + canonical/AST 去重。
++            body = self._body()
++            parent_id = str(body.get("parentRunId") or "").strip()
++            rows = _history_rows()
++            parent = next((x for x in rows if x.get("runId") == parent_id), None)
++            if parent is None:
++                self._json({"error": "未找到父运行记录"}, 404)
++                return
++            if parent.get("kind") != "prescreen" or parent.get("status") != "rejected":
++                self._json({"error": "仅『预筛拒绝』的候选可生成修订建议"
++                                     f"(当前 kind={parent.get('kind')} "
++                                     f"status={parent.get('status')})"}, 409)
++                return
++            used = int((parent.get("lineage") or {}).get("revise_seq") or 0)
++            if used >= REVISE_MAX_CHAIN:
++                self._json({"error": f"链预算已用尽: 每链最多修订 {REVISE_MAX_CHAIN} 次"
++                                     f"(已用 {used})。拒绝原因按预注册纪律保留, 不再重提。"},
++                           409)
++                return
++            new_seq = used + 1
++            s = self.llm_settings
++            if not (s.get("has_key") and getattr(self, "llm_key", "")):
++                self._json({"error": "离线模式, 未配置 API Key — 无法生成修订建议"}, 400)
++                return
++            pf = parent.get("factor") or {}
++            ds = str(pf.get("data_source") or "static")
++            try:
++                from certalpha.factor_contract import capability_text
++                fields_txt = capability_text(ds)
++            except Exception:  # noqa: BLE001
++                fields_txt = "close/volume/high/low/open/amount"
++            model = str(s.get("model") or "").strip() or "qwen3.8-flash"
++            _m = parent.get("metrics") or {}
++            user_prompt = (
++                f"【原候选】\nexpression: {pf.get('expression', '')}\n"
++                f"family: {pf.get('family', '')}  mechanism: {pf.get('mechanism', '')}\n"
++                f"hypothesis: {pf.get('hypothesis', '')}\n\n"
++                f"【结构化拒绝原因】父运行 {parent_id}:\n"
++                f"{str(parent.get('reason') or '')[:600]}\n"
++                f"关键读数: rankic={_m.get('rankic')} icir={_m.get('icir')} "
++                f"coverage={_m.get('coverage')} turnover={_m.get('turnover')}\n\n"
++                f"【允许字段】({ds}): {fields_txt}\n\n"
++                f"【链位置】这是本链第 {new_seq}/{REVISE_MAX_CHAIN} 次修订。"
++            )
++            rid = f"ws_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
++            lineage = {"parent_run_id": parent_id, "revise_seq": new_seq,
++                       "chain_root": (parent.get("lineage") or {}).get("chain_root")
++                       or parent_id,
++                       "stage": "propose"}
++            proposal = None
++            err = ""
++            try:
++                from certalpha.llm_adapter import OpenAICompatClient
++                # 配置里的 model 可能是失效旧ID(如 qwen-3.8-flash 返404):
++                # 依次尝试 配置ID -> qwen3.8-flash -> glm-5.3-flash, 实际成功者如实入档
++                _cands = [m for m in (model, "qwen3.8-flash", "glm-5.3-flash") if m]
++                _tried: list[str] = []
++                raw = ""
++                _last_err: Exception | None = None
++                for _mname in _cands:
++                    if _mname in _tried:
++                        continue
++                    _tried.append(_mname)
++                    try:
++                        _cli = OpenAICompatClient(
++                            api_key=self.llm_key,
++                            base_url=(s.get("endpoint") or "https://api.b.ai/v1").rstrip("/"),
++                            model=_mname, temperature=0.3)
++                        raw = _cli.chat(_REVISE_SYSTEM, user_prompt)
++                        model = _mname  # 实际成功模型(如实记录)
++                        break
++                    except Exception as _le:  # noqa: BLE001
++                        _last_err = _le
++                if not raw:
++                    raise RuntimeError(f"LLM 调用失败(尝试 {_tried}): {_last_err}")
++                txt = (raw or "").strip()
++                if "```" in txt:
++                    _mf = re.search(r"```(?:json)?\s*(.*?)```", txt, re.S)
++                    if _mf:
++                        txt = _mf.group(1).strip()
++                obj = json.loads(txt)
++                expr = str(obj.get("expression") or "").strip()
++                if not expr:
++                    raise ValueError("模型未返回 expression")
++                # 静态检查: 与 ai_generate 同源两步(能力合同 + AST白名单/复杂度)
++                from certalpha.factor_contract import contract_violations
++                viol = contract_violations(expr, ds)
++                if viol:
++                    raise ValueError("静态检查未过: " + ", ".join(str(v) for v in viol))
++                from certalpha.orchestrator import _validate_expression_ast, canonical_ast_hash
++                _validate_expression_ast(expr)
++                new_h = canonical_ast_hash(expr)
++                try:
++                    old_h = canonical_ast_hash(str(pf.get("expression") or ""))
++                except Exception:  # noqa: BLE001
++                    old_h = ""
++                if old_h and new_h == old_h:
++                    raise ValueError("修订未改变表达式(与原候选 ast_hash 相同)")
++                dup = None
++                for x in rows:
++                    e0 = str((x.get("factor") or {}).get("expression") or "")
++                    if not e0:
++                        continue
++                    try:
++                        if canonical_ast_hash(e0) == new_h:
++                            dup = x.get("runId")
++                            break
++                    except Exception:  # noqa: BLE001 — 台账里不可解析表达式跳过
++                        continue
++                if dup:
++                    raise ValueError(f"与台账既有候选重复(ast_hash 命中 {dup}), 去重后不生成")
++                proposal = {
++                    "expression": expr,
++                    "family": str(obj.get("family") or pf.get("family") or ""),
++                    "hypothesis": str(obj.get("hypothesis") or pf.get("hypothesis") or ""),
++                    "mechanism": str(obj.get("mechanism") or pf.get("mechanism") or ""),
++                    "mechanism_changed": bool(obj.get("mechanism_changed")),
++                    "change_summary": str(obj.get("change_summary") or "")[:400],
++                    "rationale": str(obj.get("rationale") or "")[:600],
++                    "old_expression": str(pf.get("expression") or ""),
++                    "ast_hash": new_h, "parent_ast_hash": old_h,
++                    "model": model, "thresholds_touched": False,
++                }
++            except Exception as e:  # noqa: BLE001 — 失败显式呈现, 不静默
++                err = f"{type(e).__name__}: {str(e)[:300]}"
++            rec = {
++                "runId": rid, "kind": "revise",
++                "status": "proposed" if proposal else "failed",
++                "factor": {
++                    "id": str(pf.get("id") or rid),
++                    "name": f"{str(pf.get('name') or '候选')}·修订{new_seq}",
++                    "expression": (proposal or {}).get("expression", ""),
++                    "family": (proposal or {}).get("family", str(pf.get("family") or "")),
++                    "hypothesis": (proposal or {}).get("hypothesis",
++                                                        str(pf.get("hypothesis") or "")),
++                    "mechanism": (proposal or {}).get("mechanism",
++                                                      str(pf.get("mechanism") or "")),
++                    "data_source": ds, "universe": pf.get("universe") or "",
++                    "target_family": pf.get("target_family") or "",
++                    "subfamily": pf.get("subfamily") or "",
++                    "generation_query": pf.get("generation_query") or "",
++                },
++                "dateRange": {"start": "", "end": ""},
++                "startedAt": _now(), "finishedAt": _now(),
++                "stdout": "", "stderr": err, "exitCode": 0 if proposal else 1,
++                "executionMode": (f"修订建议 LLM({model}), 未经回测 — "
++                                  "须人工授权后重提"),
++                "demo": False,
++                "result": ({"reason": "修订建议#%d(待人工确认): %s"
++                                      % (new_seq, proposal["change_summary"]
++                                         or proposal["expression"]),
++                            "proposal": proposal} if proposal else
++                           {"reason": f"修订建议生成失败: {err}", "compile_error": err}),
++                "lineage": lineage,
++            }
++            run_dir = WORKDIR / rid
++            run_dir.mkdir(parents=True, exist_ok=True)
++            self.runner._snapshot_report(rec, run_dir)
++            self.runner._append_history(rec)
++            if not proposal:
++                self._json({"error": f"修订建议生成失败: {err}", "runId": rid,
++                            "lineage": lineage}, 422)
++                return
++            self._json({"runId": rid, "revise_seq": new_seq,
++                        "budget": {"used": new_seq, "max": REVISE_MAX_CHAIN},
++                        "proposal": proposal, "lineage": lineage}, 200)
++        elif path == "/api/workspace/revise/execute":
++            # 人工授权闸门: 只有本端点会真正启动预筛(预注册验收④无人工授权不执行)
++            body = self._body()
++            rid = str(body.get("reviseRunId") or "").strip()
++            rows = _history_rows()
++            prop = next((x for x in rows if x.get("runId") == rid), None)
++            if prop is None or prop.get("kind") != "revise":
++                self._json({"error": "未找到修订建议"}, 404)
++                return
++            if prop.get("status") != "proposed":
++                self._json({"error": f"该建议状态为 {prop.get('status')}, 不可执行"}, 409)
++                return
++            done = next((x for x in rows
++                         if (x.get("lineage") or {}).get("parent_run_id") == rid), None)
++            if done:
++                self._json({"error": f"该建议已执行过: {done.get('runId')} "
++                                     f"({done.get('startedAt')})"}, 409)
++                return
++            lin = prop.get("lineage") or {}
++            parent = next((x for x in rows
++                           if x.get("runId") == lin.get("parent_run_id")), None)
++            used = (int((parent.get("lineage") or {}).get("revise_seq") or 0)
++                    if parent else REVISE_MAX_CHAIN)
++            if used >= REVISE_MAX_CHAIN:
++                self._json({"error": "链预算复核未过(K<=3), 拒绝执行"}, 409)
++                return
++            factor = dict(prop.get("factor") or {})
++            if not str(factor.get("expression") or "").strip():
++                self._json({"error": "修订建议无表达式, 不可执行"}, 409)
++                return
++            rec = self.runner.start("prescreen", factor, lineage={
++                "parent_run_id": rid,
++                "revise_seq": int(lin.get("revise_seq") or (used + 1)),
++                "chain_root": lin.get("chain_root") or lin.get("parent_run_id"),
++                "stage": "re_prescreen"})
++            self._json(rec, 200)
+         elif path == "/api/workspace/evidence_renew":
+             # 证据重新核验 (第二阶段第1项): 侧车 verified_at=now + 台账 JSONL
+             body = self._body()
+@@ -1202,8 +1565,13 @@ class Handler(BaseHTTPRequestHandler):
+         elif path == "/api/workspace/llm-settings":
+             body = self._body()
+             s = self.llm_settings
++            wl = Handler.ALLOWED_CHAT_MODELS
+             for k in ("provider", "endpoint", "model"):
+                 if k in body:
++                    if k == "model" and str(body[k])[:200] not in wl:
++                        self._json({"error": f"不支持的模型: {str(body[k])[:200]}; "
++                                     f"仅允许: {', '.join(sorted(wl))}"}, 400)
++                        return
+                     s[k] = str(body[k])[:200]
+             if "temperature" in body:
+                 try:
+@@ -1214,7 +1582,13 @@ class Handler(BaseHTTPRequestHandler):
+                 raw = body["models"]
+                 if isinstance(raw, str):
+                     raw = [x.strip() for x in raw.split(",")]
+-                s["models"] = [str(x)[:80] for x in (raw or []) if str(x).strip()][:6]
++                models = [str(x)[:80] for x in (raw or []) if str(x).strip()][:6]
++                bad = [m for m in models if m not in wl]
++                if bad:
++                    self._json({"error": f"不支持的模型: {bad}; "
++                                 f"仅允许: {', '.join(sorted(wl))}"}, 400)
++                    return
++                s["models"] = models
+             if "rag_strict" in body:        # A3 治理开关(严格模式: 证据不足即阻断)
+                 s["rag_strict"] = bool(body["rag_strict"])
+             key = body.get("apiKey")
+@@ -1242,9 +1616,15 @@ class Handler(BaseHTTPRequestHandler):
+                 }, 413)
+                 return
+             s = self.llm_settings
++            wl_c = Handler.ALLOWED_CHAT_MODELS
+             models = s.get("models") or ([s["model"]] if s.get("model") else [])
+             if body.get("model"):
+-                models = [str(body["model"])] + [m for m in models if m != body["model"]]
++                m = str(body["model"])
++                if m not in wl_c:
++                    self._json({"error": f"不支持的模型: {m}; "
++                                 f"仅允许: {', '.join(sorted(wl_c))}"}, 400)
++                    return
++                models = [m] + [x for x in models if x != m]
+             sid, err = self.chats.start_turn(message, llm={
+                 "api_key": getattr(self, "llm_key", ""),
+                 "models": models,
+@@ -1262,6 +1642,11 @@ class Handler(BaseHTTPRequestHandler):
+             if not sid or not model:
+                 self._json({"error": "sessionId 与 model 必填"}, 400)
+                 return
++            wl_c = Handler.ALLOWED_CHAT_MODELS
++            if model not in wl_c:
++                self._json({"error": f"不支持的模型: {model}; "
++                             f"仅允许: {', '.join(sorted(wl_c))}"}, 400)
++                return
+             snap = self.chats.set_model(sid, model)
+             if snap is None:
+                 self._json({"error": "会话不存在"}, 404)
+@@ -1463,6 +1848,9 @@ class Handler(BaseHTTPRequestHandler):
+             self._json(_overview())
+         elif path == "/api/workspace/factors":
+             self._json(_factors(regen="regen=1" in qs))
++        elif path == "/api/workspace/factor-lifecycle":
++            from urllib.parse import parse_qs
++            self._json(_factor_lifecycle(parse_qs(qs).get("expression", [""])[0]))
+         elif path == "/api/workspace/history":
+             rows = []
+             if HISTORY_FILE.exists():
+@@ -1694,12 +2082,16 @@ class Handler(BaseHTTPRequestHandler):
+                 data = json.loads(r.read().decode("utf-8"))
+             ids = [str(m.get("id")) for m in data.get("data", []) if m.get("id")]
+             ids = sorted(set(ids))[:500] or fallback   # 上限 50→500(2026-10-06)
++            wl = Handler.ALLOWED_CHAT_MODELS
++            ids = [m for m in ids if m in wl] or sorted(wl)
+             cls._models_cache.update(at=time.time(), models=ids,
+                                      source="provider /models 发现")
+             return {"models": ids, "current": s.get("model", ""),
+                     "source": "provider /models 发现"}
+         except Exception as e:  # noqa: BLE001 — 发现失败回退配置链
+             note = f"provider 发现失败({type(e).__name__}), 回退配置链"
++            wl = Handler.ALLOWED_CHAT_MODELS
++            fallback = [m for m in fallback if m in wl] or sorted(wl)
+             cls._models_cache.update(at=time.time(), models=fallback, source=note)
+             return {"models": fallback, "current": s.get("model", ""),
+                     "source": note}
+diff --git a/tests/test_chat_router.py b/tests/test_chat_router.py
+index 29c454e..88a5ac0 100644
+--- a/tests/test_chat_router.py
++++ b/tests/test_chat_router.py
+@@ -107,8 +107,10 @@ with __import__("tempfile").TemporaryDirectory() as td:
+           and events[0]["type"] == "tool" and events[0]["action"] == "search_papers"
+           and events[0]["ok"] is True and "dur_ms" in events[0]
+           and events[1]["type"] == "sources"
+-          and events[1]["items"] == [{"n": 1, "title": "Test Paper",
+-                                      "url": "https://arxiv.org/abs/2402.03300"}]
++          and events[1]["items"][0]["n"] == 1
++          and events[1]["items"][0]["title"] == "Test Paper"
++          and events[1]["items"][0]["url"] == "https://arxiv.org/abs/2402.03300"
++          and "evidence_level" in events[1]["items"][0]
+           and events[2] == {"type": "reply", "text": "检索完成"})
+ 
+     # ---------- R5: 多轮会话记忆复用 ----------
+diff --git a/webapp-ui/src/components/chrome.tsx b/webapp-ui/src/components/chrome.tsx
+index ea886f7..c947b4f 100644
+--- a/webapp-ui/src/components/chrome.tsx
++++ b/webapp-ui/src/components/chrome.tsx
+@@ -55,21 +55,6 @@ export function TopBar() {
+     <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-panel/40 px-3 lg:px-6">
+       <div className="text-sm">
+         <span className="font-medium">CertAlpha 研究工作台</span>
+-        <span className="ml-2 rounded bg-brand/12 px-1.5 py-0.5 text-[11px] font-medium text-brand">
+-          北京复赛 · pku_certalpha
+-        </span>
+-        <span
+-          className="ml-3 hidden text-[11px] text-muted lg:inline"
+-          title={
+-            '当前项目: pku_certalpha — 北京大学复赛 CertAlpha AI 量化工作台(与深圳 retired_source / 论文域材料严格分离, 见 profiles/README.md)\n' +
+-            '当前数据: 按能力合同挂载, 实时字段清单见 AI 生成页能力清单\n' +
+-            '当前协议: LLM 假设 → AST 编译 → 五层闸门(前视/预筛/覆盖/冲击成本/DSR) → append-only 台账\n' +
+-            '当前评分: IC/RankIC/ICIR/DSR/PBO 门控, provisional 结果不升格\n' +
+-            '当前证据: run_all.py 正式全量回归 + test_inventory.json 当次封存(历史读数不混引)'
+-          }
+-        >
+-          项目 · 数据 · 协议 · 评分 · 证据（悬停查看域声明）
+-        </span>
+       </div>
+       <div className="flex items-center gap-2.5 text-xs">
+         <span className="inline-flex items-center gap-1.5 rounded border border-ok/40 px-2 py-0.5 text-ok" role="status">
+diff --git a/webapp-ui/src/lib/api.ts b/webapp-ui/src/lib/api.ts
+index 97d9f60..37a1f12 100644
+--- a/webapp-ui/src/lib/api.ts
++++ b/webapp-ui/src/lib/api.ts
+@@ -285,11 +285,29 @@ export interface ChatMessage {
+ }
+ 
+ export type ChatEvent =
+-  | { ts: string; type: 'tool'; action: string; ok: boolean; dur_ms: number; preview: string }
++  | { ts: string; type: 'tool'; action: string; ok: boolean; dur_ms: number; preview: string; mine_budget_used?: number | null; mine_budget_limit?: number | null }
+   | { ts: string; type: 'switch'; text: string }
+   | { ts: string; type: 'notice'; text: string }
+   | { ts: string; type: 'reply'; text: string }
+-  | { ts: string; type: 'sources'; items: { n: number; title: string; url: string }[] }
++  | { ts: string; type: 'sources'; items: { n: number; title: string; url: string; excerpt?: string; evidence_level?: string }[] }
++
++export interface FactorLifecycleStage {
++  label: string
++  state: 'ready' | 'complete' | 'pending' | 'blocked'
++  detail: string
++  runId: string
++  status: string
++}
++
++export interface FactorLifecycle {
++  expression: string
++  canonical: string
++  ast_hash: string
++  matches: { runId: string; kind: string; status: string; reason: string; finishedAt: string }[]
++  stages: FactorLifecycleStage[]
++  similar: { runId: string; name: string; expression: string; status: string; similarity: number }[]
++  error?: string
++}
+ 
+ export interface ChatSnapshot {
+   id: string
+@@ -343,6 +361,8 @@ export const api = {
+     n_generatable: number; families: string[]; family_labels: Record<string, string>
+     subfamilies: string[]; text: string; hash: string; wind_installed: boolean
+   }>(`/api/workspace/factor_capability/${ds}`),
++  factorLifecycle: (expression: string) =>
++    get<FactorLifecycle>(`/api/workspace/factor-lifecycle?expression=${encodeURIComponent(expression)}`),
+   run: (runId: string) => get<RunRecord>(`/api/workspace/runs/${runId}`),
+   report: (runId: string) => get<ReportSnapshot>(`/api/workspace/runs/${runId}/report`),
+   runAdvice: (runId: string) => get<{
+diff --git a/webapp-ui/src/pages/ChatPage.tsx b/webapp-ui/src/pages/ChatPage.tsx
+index af894a4..ec6336c 100644
+--- a/webapp-ui/src/pages/ChatPage.tsx
++++ b/webapp-ui/src/pages/ChatPage.tsx
+@@ -1,9 +1,9 @@
+ // AI 对话页(主页面) — ZCode/Hermes 式首页: 时间问好 + 附件 + 居中大输入框 + 快捷chips
+ // 双因子模式: 「AI 生成因子」(对话产出候选→送实验室) / 「我自己写因子」(三字段直送)
+ // 实时: 轮询会话快照(1.2s); 事件流仅做展示不入历史(与 Hermes stream_events 同纪律)
+-import { Bot, Check, ChevronRight, CircleUser, FileCode2, FlaskConical, Loader2, Send, Settings2, Square, Wrench, X } from 'lucide-react'
+-import { useEffect, useRef, useState } from 'react'
+-import type { ChatEvent, ChatMessage, ChatSnapshot, ChatSessionRow } from '../lib/api'
++import { BookOpenText, Bot, Check, ChevronRight, CircleUser, FileCode2, FlaskConical, Loader2, Send, Settings2, ShieldCheck, Square, Wrench, X } from 'lucide-react'
++import { useEffect, useMemo, useRef, useState } from 'react'
++import type { ChatEvent, ChatMessage, ChatSnapshot, ChatSessionRow, FactorLifecycle } from '../lib/api'
+ import { api } from '../lib/api'
+ import { useWorkspace } from '../state'
+ import { ApiSettingsModal } from '../components/ApiSettingsModal'
+@@ -73,12 +73,20 @@ export function ChatPage() {
+   const [sending, setSending] = useState(false)
+   const [err, setErr] = useState('')
+   const [pendingModel, setPendingModel] = useState('')
++  const [lifecycle, setLifecycle] = useState<FactorLifecycle | null>(null)
+   const fileRef = useRef<HTMLInputElement>(null)
+   const bottomRef = useRef<HTMLDivElement>(null)
+ 
+   const running = snap?.status === 'running'
+   const activeModel = snap?.override || snap?.model || ''
+   const hasConversation = (snap?.messages.length ?? 0) > 0
++  const candidateExpression = useMemo(() => {
++    for (const message of [...(snap?.messages ?? [])].reverse()) {
++      const expression = extractExpression(message.text)
++      if (expression) return expression
++    }
++    return ''
++  }, [snap?.messages])
+ 
+   const loadSessions = () => {
+     api.chatSessions().then((d) => setSessions(d.sessions)).catch(() => {})
+@@ -107,6 +115,15 @@ export function ChatPage() {
+     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+   }, [snap?.messages.length, snap?.events.length])
+ 
++  useEffect(() => {
++    if (!candidateExpression) { setLifecycle(null); return }
++    let alive = true
++    api.factorLifecycle(candidateExpression).then((data) => {
++      if (alive) setLifecycle(data)
++    }).catch(() => { if (alive) setLifecycle(null) })
++    return () => { alive = false }
++  }, [candidateExpression])
++
+   const addFiles = async (files: FileList | null) => {
+     if (!files?.length) return
+     const next: Attachment[] = []
+@@ -458,6 +475,7 @@ export function ChatPage() {
+             模型自动切换: ⚙ API 设置里配置模型链, 当前模型失败按序回退; 对话页头部可随时手动切换模型。
+             精读概要自动落盘知识库, 供因子生成引用。
+           </p>
++          <HypothesisContractCard compact onStart={() => setInput('请围绕以下主题生成带可信经济理论与来源证据的因子假设：')} />
+           {/* 隐藏附件输入 */}
+           <input ref={fileRef} type="file" multiple className="hidden" accept=".txt,.md,.csv,.json,.log"
+             onChange={(e) => addFiles(e.target.files)} aria-hidden />
+@@ -468,7 +486,6 @@ export function ChatPage() {
+             <div className="flex items-center gap-2">
+               <Bot size={16} className="text-brand" aria-hidden />
+               <span className="text-sm font-semibold">AI 因子研究台</span>
+-              <span className="hidden text-xs text-muted lg:inline">Hermes 架构 · 工具循环</span>
+             </div>
+             <div className="flex items-center gap-2 text-xs">
+               {running ? (
+@@ -526,6 +543,8 @@ export function ChatPage() {
+           </header>
+ 
+           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
++            <HypothesisContractCard onStart={() => setInput('请围绕以下主题生成带可信经济理论与来源证据的因子假设：')} />
++            {lifecycle && <FactorLifecycleCard lifecycle={lifecycle} />}
+             {items.map((it, i) =>
+               it.kind === 'msg'
+                 ? <MessageBubble key={`m${i}`} m={it.m} onSendToLab={sendLastReplyToLab} onGenCode={genCodeFromLastReply} />
+@@ -616,17 +635,24 @@ function EventLine({ ev }: { ev: ChatEvent }) {
+     return <p className="pl-1 text-xs text-muted">{ev.text}</p>
+   }
+   if (ev.type === 'sources') {
+-    // 爬取到的文章链接(确定性回显, 不依赖模型自觉)
++    // 来源卡由工具账本确定性回显；等级描述来源范围，不能替代人工的经济解释核验。
+     return (
+-      <div className="pl-1">
+-        <p className="mb-1 text-[11px] font-medium text-muted">📎 文章链接</p>
+-        <ul className="space-y-0.5">
++      <div className="space-y-2 pl-1">
++        <p className="text-[11px] font-medium text-muted">📎 证据来源卡片</p>
++        <ul className="space-y-2">
+           {ev.items.map((s) => (
+-            <li key={s.n} className="truncate text-xs">
++            <li key={s.n} className="rounded-lg border border-line bg-panel2/45 px-3 py-2 text-xs">
+               <a href={s.url} target="_blank" rel="noreferrer"
+-                className="text-brand underline-offset-2 hover:underline" title={s.url}>
++                className="font-medium text-brand underline-offset-2 hover:underline" title={s.url}>
+                 [{s.n}] {s.title || s.url}
+               </a>
++              <p className="mt-1 break-all text-[10px] text-muted">来源链接：{s.url}</p>
++              <p className="mt-1 text-[11px] leading-relaxed text-ink/80">
++                摘录：{s.excerpt || '检索结果未返回可核验摘录；请打开原链接核验。'}
++              </p>
++              <span className="mt-1 inline-flex rounded border border-warn/35 bg-warn/8 px-1.5 py-0.5 text-[10px] text-warn">
++                {s.evidence_level || '来源链接（待核验）'}
++              </span>
+             </li>
+           ))}
+         </ul>
+@@ -649,6 +675,11 @@ function EventLine({ ev }: { ev: ChatEvent }) {
+         <Wrench size={11} className={ev.ok ? 'shrink-0 text-brand' : 'shrink-0 text-bad'} aria-hidden />
+         <span className="font-mono">{ev.action}</span>
+         <span className="text-[10px] text-muted">({formatDuration(ev.dur_ms)})</span>
++        {ev.action === 'mine_factor' && ev.mine_budget_limit != null && (
++          <span className="text-[10px] text-muted" title="每个用户回合最多一次真实预筛">
++            · 预筛额度 {ev.mine_budget_used ?? 0}/{ev.mine_budget_limit}
++          </span>
++        )}
+         {!ev.ok && <span>· 失败</span>}
+       </button>
+       {open && (
+@@ -660,6 +691,87 @@ function EventLine({ ev }: { ev: ChatEvent }) {
+   )
+ }
+ 
++/** 研究假设的输出合同。它是前端可见的检查单，同时由 CHAT_SYSTEM 强制模型遵守。 */
++function HypothesisContractCard({ compact = false, onStart }: { compact?: boolean; onStart?: () => void }) {
++  const steps = [
++    '市场异常或经济机制', '可证伪假设', '可观测变量', '因子表达式',
++    '已知失效场景', '所需验证口径', '证据来源与可信等级',
++  ]
++  return (
++    <section className={`rounded-xl border border-brand-dim/45 bg-brand/5 ${compact ? 'max-w-2xl px-4 py-3' : 'px-4 py-3'}`}>
++      <div className="flex items-start gap-2">
++        <BookOpenText size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden />
++        <div>
++          <h2 className="text-xs font-semibold text-ink">带证据的经济假设契约</h2>
++          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
++            AI 先检索来源，再按七步生成可证伪假设；摘要检索只算研究线索，不能当作因果证明。
++          </p>
++          <ol className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-ink/85 sm:grid-cols-2 lg:grid-cols-4">
++            {steps.map((step, index) => <li key={step} className="flex gap-1.5"><span className="font-mono text-brand">{index + 1}.</span>{step}</li>)}
++          </ol>
++          <div className="mt-2 flex flex-wrap items-center gap-2">
++            {!compact && <p className="text-[10px] text-muted">来源卡将显示标题、链接、摘录与证据等级；没有直接证据时必须明确标出。</p>}
++            {onStart && <button type="button" onClick={onStart}
++              className="rounded border border-brand-dim bg-brand/10 px-2 py-1 text-[11px] text-brand transition-colors hover:bg-brand/20">
++              生成带证据的经济假设
++            </button>}
++          </div>
++        </div>
++      </div>
++    </section>
++  )
++}
++
++/** 生命周期只读展示：任何 pending/blocked 状态都不会由前端自动执行或晋级。 */
++function FactorLifecycleCard({ lifecycle }: { lifecycle: FactorLifecycle }) {
++  const tone = (state: string) => state === 'complete' || state === 'ready'
++    ? 'border-ok/35 bg-ok/5 text-ok' : state === 'blocked'
++      ? 'border-bad/35 bg-bad/5 text-bad' : 'border-line bg-panel2 text-muted'
++  const label = (state: string) => state === 'complete' ? '已留痕'
++    : state === 'ready' ? '就绪' : state === 'blocked' ? '不可自动晋级' : '待执行'
++  return (
++    <section className="rounded-xl border border-line bg-panel/70 p-4">
++      <div className="flex flex-wrap items-start justify-between gap-2">
++        <div className="flex items-start gap-2">
++          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden />
++          <div>
++            <h2 className="text-xs font-semibold text-ink">因子生命周期与重复提示</h2>
++            <p className="mt-0.5 text-[11px] text-muted">来自历史台账和报告快照；页面不会自动预筛、确认或接入组合。</p>
++          </div>
++        </div>
++        {lifecycle.ast_hash && <span className="font-mono text-[10px] text-muted">canonical hash · {lifecycle.ast_hash}</span>}
++      </div>
++      {lifecycle.error && <p className="mt-2 text-[11px] text-bad">{lifecycle.error}</p>}
++      <pre className="mt-3 max-h-20 overflow-auto whitespace-pre-wrap break-all rounded border border-line bg-bg px-3 py-2 font-mono text-[11px] text-ink/85">
++        {lifecycle.canonical || lifecycle.expression}
++      </pre>
++      <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
++        {lifecycle.stages.map((stage) => (
++          <div key={stage.label} className={`rounded-lg border px-3 py-2 ${tone(stage.state)}`}>
++            <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-medium">{stage.label}</span><span className="text-[10px]">{label(stage.state)}</span></div>
++            <p className="mt-1 line-clamp-3 text-[10px] leading-relaxed text-muted">{stage.detail}</p>
++            {stage.runId && <p className="mt-1 font-mono text-[10px] text-muted">{stage.runId}</p>}
++          </div>
++        ))}
++      </div>
++      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
++        <div className="rounded-lg border border-line bg-bg/40 p-3">
++          <div className="text-[11px] font-medium text-ink">相同 canonical 的历史运行</div>
++          {lifecycle.matches.length === 0 ? <p className="mt-1 text-[11px] text-muted">尚无相同规范化表达式的运行记录。</p> : (
++            <ul className="mt-1 space-y-1 text-[11px] text-muted">{lifecycle.matches.map((row) => <li key={row.runId}><span className="font-mono text-brand">{row.kind}</span> · {row.status} · {row.reason || row.finishedAt}</li>)}</ul>
++          )}
++        </div>
++        <div className="rounded-lg border border-line bg-bg/40 p-3">
++          <div className="text-[11px] font-medium text-ink">相似公式提示（算子 Jaccard）</div>
++          {lifecycle.similar.length === 0 ? <p className="mt-1 text-[11px] text-muted">未发现相似度 ≥ 0.35 的其他历史公式。</p> : (
++            <ul className="mt-1 space-y-1 text-[11px] text-muted">{lifecycle.similar.map((row) => <li key={row.runId}><span className="font-mono text-brand">{(row.similarity * 100).toFixed(0)}%</span> · {row.name || row.runId} · {row.status}</li>)}</ul>
++          )}
++        </div>
++      </div>
++    </section>
++  )
++}
++
+ function nowTs(): string {
+   const d = new Date()
+   const q = (n: number) => String(n).padStart(2, '0')

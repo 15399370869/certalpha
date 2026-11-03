@@ -1,0 +1,260 @@
+{
+  "protocol_id": "certalpha_factor_robustness_matrix_v1",
+  "protocol_version": "1.0.0",
+  "status": "registered",
+  "registered_at": "2026-10-20",
+  "purpose": "正式因子在冻结评价口径下接受多维扰动。页面和报告必须优先显示最差折、失败比例与敏感区域，不得只展示最佳结果。",
+  "claim_boundary": "矩阵通过只支持在绑定区间、股票池、协议、代码、数据和扰动范围内的条件性稳健结论；不证明未来实盘收益，也不替代一次性holdout和扣成本组合评价。",
+  "design": {
+    "type": "pre-registered marginal perturbation matrix with mandatory seed-by-fold block",
+    "full_cartesian_required": false,
+    "reason": "十四维全笛卡尔积不可计算且会制造新的选择自由度。除种子×时间折外采用相对冻结基线的单维扰动；任何额外交互项须在运行前登记为新协议版本。",
+    "baseline_required": true,
+    "no_case_dropping": true,
+    "no_threshold_override": true,
+    "append_only_run_id": true
+  },
+  "required_scope": [
+    "factor_id",
+    "factor_ast_hash",
+    "universe",
+    "date_start",
+    "date_end",
+    "evaluation_protocol_id",
+    "evaluation_protocol_sha256",
+    "code_sha256",
+    "data_sha256",
+    "cost_protocol_sha256",
+    "tradability_protocol_sha256"
+  ],
+  "row_contract": {
+    "required": [
+      "case_id",
+      "dimension",
+      "level",
+      "is_baseline",
+      "mean_rankic",
+      "icir",
+      "net_return",
+      "turnover",
+      "passed",
+      "failure_reasons"
+    ],
+    "allowed_status": [
+      "passed",
+      "failed",
+      "insufficient",
+      "not_evaluated"
+    ],
+    "primary_metric": "mean_rankic",
+    "direction": "positive"
+  },
+  "dimensions": [
+    {
+      "dimension_id": "random_seed",
+      "label": "随机种子",
+      "minimum_distinct_levels": 4,
+      "required_levels": [
+        "42",
+        "43",
+        "44",
+        "45"
+      ],
+      "kind": "categorical"
+    },
+    {
+      "dimension_id": "time_fold",
+      "label": "时间折",
+      "minimum_distinct_levels": 4,
+      "required_levels": [
+        "fold1",
+        "fold2",
+        "fold3",
+        "fold4"
+      ],
+      "kind": "categorical"
+    },
+    {
+      "dimension_id": "market_regime",
+      "label": "市场状态",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "up_or_calm",
+        "down",
+        "high_volatility"
+      ],
+      "kind": "categorical",
+      "note": "状态标签必须仅用当时可得数据生成并绑定分类器版本。"
+    },
+    {
+      "dimension_id": "universe",
+      "label": "股票池",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "primary",
+        "large_cap",
+        "mid_small"
+      ],
+      "kind": "categorical",
+      "note": "每个层级必须绑定PIT成分版本，不得用今日成分回填历史。"
+    },
+    {
+      "dimension_id": "holding_period",
+      "label": "持有期",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "1d",
+        "5d",
+        "10d"
+      ],
+      "kind": "ordered"
+    },
+    {
+      "dimension_id": "cost",
+      "label": "交易成本",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "base",
+        "1.5x",
+        "2.0x"
+      ],
+      "kind": "ordered"
+    },
+    {
+      "dimension_id": "missing_value_rule",
+      "label": "缺失值规则",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "drop",
+        "causal_ffill_limited",
+        "cross_section_median"
+      ],
+      "kind": "categorical",
+      "note": "禁止bfill和全样本拟合填充。"
+    },
+    {
+      "dimension_id": "winsorization",
+      "label": "去极值方式",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "none",
+        "quantile_1_99",
+        "mad_3"
+      ],
+      "kind": "categorical"
+    },
+    {
+      "dimension_id": "neutralization",
+      "label": "中性化方式",
+      "minimum_distinct_levels": 3,
+      "required_levels": [
+        "none",
+        "industry",
+        "industry_and_size"
+      ],
+      "kind": "categorical"
+    },
+    {
+      "dimension_id": "top_k",
+      "label": "Top-K",
+      "minimum_distinct_levels": 4,
+      "required_levels": [
+        "10",
+        "20",
+        "30",
+        "50"
+      ],
+      "kind": "ordered"
+    },
+    {
+      "dimension_id": "capacity",
+      "label": "容量假设",
+      "minimum_distinct_levels": 4,
+      "required_levels": [
+        "10m",
+        "50m",
+        "100m",
+        "500m"
+      ],
+      "kind": "ordered"
+    },
+    {
+      "dimension_id": "parameter_neighborhood",
+      "label": "参数邻域扰动",
+      "minimum_distinct_levels": 5,
+      "required_levels": [
+        "-20%",
+        "-10%",
+        "baseline",
+        "+10%",
+        "+20%"
+      ],
+      "kind": "ordered",
+      "note": "所有可调窗口/阈值均按冻结参数的相对邻域生成；离散参数须登记最近合法值。"
+    },
+    {
+      "dimension_id": "feature_family_ablation",
+      "label": "特征族剔除",
+      "minimum_distinct_levels": 2,
+      "required_levels": [
+        "baseline",
+        "each_declared_family_once"
+      ],
+      "kind": "dynamic",
+      "note": "必须逐一剔除factor manifest中声明的每个特征族，不能只挑容易通过的家族。"
+    },
+    {
+      "dimension_id": "direction_stability",
+      "label": "方向稳定性",
+      "minimum_distinct_levels": 4,
+      "required_levels": [
+        "fold",
+        "regime",
+        "universe",
+        "perturbation"
+      ],
+      "kind": "derived",
+      "note": "从全部可评价案例的RankIC符号派生，正反方向不得在看过结果后切换。"
+    }
+  ],
+  "pre_registered_gates": {
+    "dimension_coverage_required": 1.0,
+    "overall_failure_rate_max": 0.25,
+    "per_dimension_failure_rate_max": 0.5,
+    "worst_time_fold_rankic_strictly_above": 0.0,
+    "direction_consistency_min": 0.75,
+    "sensitive_primary_metric_range": 0.02,
+    "sensitive_failure_rate": 0.0,
+    "missing_metric": "insufficient",
+    "not_evaluated": "counts_as_failure_for_rate_and_is_reported_separately"
+  },
+  "mandatory_outputs": [
+    "all_case_rows",
+    "dimension_coverage",
+    "worst_time_fold",
+    "overall_failure_rate",
+    "per_dimension_failure_rate",
+    "sensitive_regions",
+    "direction_consistency",
+    "best_case_for_audit_only",
+    "scope_and_fingerprints",
+    "report_sha256"
+  ],
+  "web_display_contract": {
+    "primary_order": [
+      "worst_time_fold",
+      "overall_failure_rate",
+      "sensitive_regions",
+      "dimension_coverage"
+    ],
+    "best_result_may_be_primary": false,
+    "must_label_synthetic": true,
+    "insufficient_copy": "尚未完成正式稳健性矩阵，不得宣称因子稳健。"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

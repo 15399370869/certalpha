@@ -1,0 +1,31 @@
+# 运行垃圾与产物 — 永不入库 (R23-E0)
+__pycache__/
+*.pyc
+catboost_info/
+*.log
+# S1: 合成证据包内日志为受 manifest 绑定的只读证据, 须随包入库 (E3 可移植性)
+!docs/evidence/**/*.log
+*.zip
+tests/_smoke_data/
+tests/_locks_sandbox/
+.venv/
+.hermes/
+.runtime/
+
+# 运行态状态文件与临时 sha 记录 (第5项冻结: 只冻结代码/协议/测试)
+scripts/*.status
+scripts/*.wd_reported
+sha_round2.txt
+
+# ── 运行产物分类 (审计2026-10-11 P1) ─────────────────────────────────────────
+# 临时目录
+Temp/
+# 运行产物中的二进制数据大件一律不入库; json/jsonl 与控制件 (CAMPAIGN_PINS/
+# CAMPAIGN_STATUS/报告) 保持可入库, 对外交付边界由受跟踪的 docs/runs_index.json
+# 指向 — 报告引用任何 run 必须经该 index, 不得按目录名猜测。
+certalpha_runs/**/*.parquet
+certalpha_runs/**/*.npy
+certalpha_runs/**/*.npz
+certalpha_runs/**/*.pkl
+certalpha_runs/**/*.bin
+certalpha_runs/**/*.h5

@@ -1,0 +1,36 @@
+{
+  "schema_version": "certalpha.candidate-isolation-campaign/v1",
+  "campaign_id": "pku_csmar_candidate_isolation_v1",
+  "status": "registered",
+  "data_scope": "CSMAR development panel ending before 2023-08-08 sealed holdout",
+  "target": "absolute mean daily RankIC of a standalone candidate over the frozen development window",
+  "pass_rule": "abs_rank_ic_mean >= 0.02 and coverage >= 0.80",
+  "training_campaign": "registered_raw_features",
+  "validation_campaign": "post_label_composite_candidates",
+  "validation_candidates": [
+    {"name": "mom_5_minus_20", "left": "momentum_5", "right": "momentum_20", "op": "subtract"},
+    {"name": "vol_5_minus_20", "left": "volatility_5", "right": "volatility_20", "op": "subtract"},
+    {"name": "amount_5_minus_20", "left": "amount_relative_5", "right": "amount_relative_20", "op": "subtract"},
+    {"name": "pvcorr_10_minus_60", "left": "price_volume_corr_10", "right": "price_volume_corr_60", "op": "subtract"},
+    {"name": "location_minus_body", "left": "close_location_1", "right": "body_1", "op": "subtract"},
+    {"name": "range_5_minus_20", "left": "range_mean_5", "right": "range_mean_20", "op": "subtract"},
+    {"name": "volume_5_minus_20", "left": "volume_relative_5", "right": "volume_relative_20", "op": "subtract"},
+    {"name": "mom10_minus_vol10", "left": "momentum_10", "right": "volatility_10", "op": "subtract"},
+    {"name": "amihud_plus_amount10", "left": "amihud_20", "right": "amount_relative_10", "op": "add"},
+    {"name": "gap_minus_ret", "left": "gap_1", "right": "ret_1", "op": "subtract"}
+  ],
+  "candidate_model": {
+    "type": "ridge_regression",
+    "alpha": 1.0,
+    "inputs": [
+      "coverage",
+      "turnover_top30",
+      "complexity",
+      "parent_count",
+      "window_hint",
+      "family_one_hot"
+    ],
+    "fit_preprocessing": "mean/std fitted on isolated training candidates only"
+  },
+  "claim_boundary": "This campaign tests candidate-time, label-maturity, similarity and parent isolation. Its small sample and shared historical market window cannot establish candidate-model effectiveness."
+}

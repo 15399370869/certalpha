@@ -1,0 +1,61 @@
+{
+  "protocol": "pku_factor_lab_validation_v2",
+  "version": "2.0-draft",
+  "status": "draft_not_runnable",
+  "supersedes": "v1 only for the next campaign; v1 remains an immutable pilot record",
+  "rationale": "v1 is not evidence of optimizer effectiveness: its two negative controls exceeded the pre-registered <=6/120 threshold, and 120 trials across 20 arms do not give C (TPE-only) enough per-arm observations after its four uniform warm-up samples.",
+  "decision": {
+    "replication_design": "paired multi-seed repeated experiment",
+    "n_seeds": 16,
+    "seed_list": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116],
+    "why_16": "16 paired repetitions materially improve stability over the 12-seed minimum while avoiding the roughly 25% extra wall time of 20 seeds. No interim analysis, seed dropping, or post-hoc replacement is allowed."
+  },
+  "shared_controls": {
+    "strategies": ["A_stratified_random", "B_rule_grid", "C_tpe_only", "D_cts_tpe"],
+    "folds": [1, 2, 3, 4],
+    "trial_budget_per_strategy_fold_seed": 480,
+    "batching": "48 batches x 10 candidates",
+    "dsl": "inherit factor_lab_protocol_v1 fields/operators/windows/depth, but require associative-and-commutative canonicalization for Add and Mult before any candidate is admitted or budgeted",
+    "time_isolation": "mine=train first 60% with EMB=5 purge; select=train final 40%; outer=the frozen ML validation fold; holdout remains unopened",
+    "learning_signal": "Bandit and TPE may observe only mine_passed or mine_rejected after economic metrics are computed. Static, duplicate, certification and look-ahead rejects are ledgered but do not update the economic posterior.",
+    "frozen_guard": "model_freeze.json plus all four fold_selected.json must exist before run and have identical start/end SHA256 values; a missing file is fatal",
+    "candidate_identity": "canonical hash after associative/commutative flattening; duplicates are logged, do not consume a valid economic trial, and are reported separately",
+    "run_isolation": "each (strategy, fold, seed) owns a directory and an exclusive ledger lock; no concurrent writer may share a directory"
+  },
+  "strategy_definitions": {
+    "A_stratified_random": "per seed/fold, a shuffled arm order cycles evenly; parameters are uniform random; no feedback",
+    "B_rule_grid": "deterministic arm and parameter enumeration; no feedback",
+    "C_tpe_only": "uses exactly A's arm order for that seed/fold; each arm has about 24 attempts, of which at least 20 occur after the four-observation TPE warm-up",
+    "D_cts_tpe": "Contextual Thompson Sampling chooses arms and TPE chooses parameters; all posterior updates follow shared_controls.learning_signal"
+  },
+  "sample_accounting": {
+    "main_trials": "4 strategies x 4 folds x 16 seeds x 480 = 122880 generated attempts",
+    "negative_controls": "for every seed and fold1, run D under block-shuffled labels and block-shuffled volume/amount, each at 480 attempts",
+    "no_budget_substitution": "static/certification rejects are never silently removed. Report both generated attempts and economically evaluated unique candidates; the primary denominator is generated attempts."
+  },
+  "negative_control_gate": {
+    "label_shuffle": "20-trading-day blocks; per seed deterministic derived seed; mine_pass rate must be <= max(0.05, 0.50 x paired real-D mine-pass rate)",
+    "input_shuffle": "volume and amount shuffled jointly in 20-trading-day blocks; same threshold",
+    "campaign_gate": "all 32 negative-control runs must pass. Any failure invalidates the entire v2 campaign; no select, outer, portfolio, or final verdict may be generated."
+  },
+  "endpoints": {
+    "primary": "paired per-(seed,fold) delta_Y = Y_D - Y_A, where Y is outer-qualified candidates divided by 480",
+    "secondary": ["C-A paired delta_Y", "D-C paired delta_Y", "select survival rate", "outer ensemble RankIC", "outer ICIR", "complexity", "turnover", "novelty", "mine-to-select-to-outer decay"],
+    "statistical_plan": "paired hierarchical bootstrap: resample folds and seeds with replacement (10000 draws); report 95% CI, effect size, all 64 paired observations, and per-fold summaries. Outer daily RankIC comparisons use paired moving-block bootstrap, block=20 days, 5000 draws.",
+    "success_rule": "D-A primary CI lower bound > 0; at least 12 of 16 seed means are positive; no more than one fold has a negative aggregate delta; D must not worsen mean complexity by >0.5, turnover by >0.05, or novelty by >0.05. These are necessary, not sufficient, conditions."
+  },
+  "outer_and_holdout": {
+    "outer": "evaluated once after select, never supplied to agents or used to choose seeds, thresholds, DSL or posterior settings",
+    "holdout": "2023-08-08..2024-12-31 remains sealed. It may be opened only after a separate user authorization freezes one winning strategy and every v2 hyperparameter."
+  },
+  "release_gates": {
+    "required": ["all negative controls pass", "all ledger completeness checks pass", "all frozen guards pass", "no outer/holdout agent reads", "all pre-registered seeds complete", "paired analysis completes without exclusions", "clean-checkout reproduction and source/protocol commit hashes are recorded"],
+    "prohibited_claim_before_gates": ["AI searcher effective", "TPE effective", "Bandit effective", "cost-adjusted trading improvement", "independent alpha leg"]
+  },
+  "implementation_prerequisites": [
+    "Create a new v2 runner and output root; do not repoint the v1 runner or overwrite v1 artifacts.",
+    "Implement and property-test associative canonicalization before freezing the v2 source hash.",
+    "Make the orchestrator fail closed on every negative-control, audit, select, outer and statistics gate.",
+    "Record Git commit, clean-tree state, source hashes, dependency lock hash and input manifests in every v2 run."
+  ]
+}

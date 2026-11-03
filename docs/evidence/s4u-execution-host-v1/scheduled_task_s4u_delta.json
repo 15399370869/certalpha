@@ -1,0 +1,42 @@
+{
+    "applied":  true,
+    "attempt_outcome":  "APPLIED",
+    "change_class":  "EXECUTION_HOST_ONLY",
+    "before_logon_type":  "InteractiveToken",
+    "after_logon_type":  "S4U",
+    "leaf_diff_count":  1,
+    "leaf_diff_allowlist":  [
+                                "Task.Principals.Principal.LogonType"
+                            ],
+    "leaf_diff":  [
+                      "CHANGED Task[1]/Principals[1]/Principal[1]/LogonType[1] : [#text=InteractiveToken] -\u003e [#text=S4U]"
+                  ],
+    "full_sha_differs":  true,
+    "normalized_sha_equal":  true,
+    "normalized_sha_before":  "f20cdc7b2be30e70297ace16783762962dcff9a13ba0b16786b23e7949ad53d1|matches=1",
+    "normalized_sha_after":  "f20cdc7b2be30e70297ace16783762962dcff9a13ba0b16786b23e7949ad53d1|matches=1",
+    "before_raw_sha256":  "02bf147e1322c6adccc95dde42960f5e05531c35492c0566f8921b0a1c69ad45",
+    "after_raw_sha256":  "f1aa15136a2824ff31ac3508cb6b6a3a4c8c85cde986342cb60149726710196c",
+    "current_instance_restarted":  false,
+    "current_instance_pid_set_unchanged":  true,
+    "current_instance_start_times_unchanged":  true,
+    "current_instance_pids_alive":  "9/9",
+    "continuity_persistent":  "5/5",
+    "continuity_persistent_bad":  0,
+    "continuity_transient_total":  4,
+    "continuity_transient_exited_by_check_time":  0,
+    "continuity_note":  "persistent=cmd/bash/conhost; 非持久=测试子进程(python), 轮换不判为实例换代",
+    "new_chain_instance_started":  false,
+    "numeric_path_changed":  false,
+    "workflow_semantics_changed":  false,
+    "git_head_changed":  "not-compared-in-script",
+    "git_head_at_apply":  "45cd6cc575ac61dd2bb519f830224c2446f5284e",
+    "worktree_porcelain_lines":  0,
+    "authorization_effect":  "NONE",
+    "task_state_after":  "Running",
+    "denied_message":  "",
+    "elevated_integrity":  "Medium/other",
+    "batch_logon_right":  "SUPPORTED-NOT-RUNTIME-PROVEN",
+    "status":  "S4U-REGISTERED / NEXT-INSTANCE-NOT-YET-PROVEN",
+    "applies_to":  "next and later instances only; current instance untouched"
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "certalpha-pku-csmar-cloud-jobs-v2",
+  "scope": "PKU CertAlpha CSMAR-only research pipeline",
+  "jobs": {
+    "cpu_candidate_ml": {
+      "image": "certalpha-pku-cloud:latest",
+      "command": "--job ml --exp pku_oof_v1 --folds 1,2,3,4",
+      "resources": {
+        "cpu": 16,
+        "memory_gb": 64,
+        "gpu": 0,
+        "timeout_minutes": 720
+      },
+      "purpose": "fold-local alpha selection and the frozen ten-arm ML matrix"
+    },
+    "gpu_dl_factor": {
+      "image": "certalpha-pku-cloud:latest",
+      "command": "reserved: DL runner is added only after its frozen protocol exists",
+      "resources": {
+        "cpu": 8,
+        "memory_gb": 32,
+        "gpu": 1,
+        "gpu_memory_gb_min": 16,
+        "timeout_minutes": 720
+      },
+      "purpose": "future non-Mock PyTorch deep-factor folds and three fixed seeds"
+    },
+    "gpu_kronos": {
+      "image": "certalpha-pku-cloud:latest",
+      "command": "reserved: real backend only; Mock backend is prohibited for result claims",
+      "resources": {
+        "cpu": 8,
+        "memory_gb": 32,
+        "gpu": 1,
+        "gpu_memory_gb_min": 16,
+        "timeout_minutes": 720
+      },
+      "purpose": "future real Kronos inference after model revision and weights are pinned"
+    }
+  },
+  "mandatory_env": {
+    "CERTALPHA_PKU_CSMAR_DATA": "/workspace/input/pku_csmar",
+    "CERTALPHA_BATCH_DATA_MANIFEST": "/workspace/input/pku_csmar/cloud_input_manifest.json"
+  },
+  "hard_denials": [
+    "any file whose path contains holdout or final",
+    "raw y_ret_1d.parquet labels",
+    "any retired data-chain replay or outer-score artifact",
+    "missing or mismatched cloud_input_manifest.json",
+    "unsealed source or requirements lock",
+    "Mock deep-learning output presented as a model result"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "pku-certalpha-ml-protocol-amendment",
+  "version": "v1.2-development-boundary",
+  "status": "implementation_amendment_not_independent_preregistration",
+  "recorded_at": "2026-10-22",
+  "supersedes": "ml_protocol_v1.1.json",
+  "preserve_previous_protocol": true,
+  "change": {
+    "field": "label.maturity_note",
+    "previous_rule": "v1.1 A3 allows development labels to mature using prices from the reserved interval",
+    "current_rule": "truncate the price panel strictly before 2023-08-08, then calculate close(t+5)/close(t)-1; the last five development rows have no valid label",
+    "scope": "PKU ML, robust, alpha selection and callers sharing their label construction",
+    "reason": "keep reserved-period prices out of development scoring and ensure cloud development packages contain no reserved rows"
+  },
+  "unchanged_reference": "ml_protocol_v1.1.json and its referenced v1 remain available as historical protocols; all other existing rules need a separate compatibility review",
+  "limitations": [
+    "This amendment does not establish that the historical reserved interval is independent or unused.",
+    "It does not certify the full training chain, tradability mask, execution costs, point-in-time revisions or economic validity.",
+    "Older prepared market panels use before_open semantics and are not interchangeable with the new after_close A-share dataset. The latter records same-day close but does not prove that a strategy can transact at that close.",
+    "The current training tradable flag only combines finite positive close and the one-price limit-up flag; it is a proxy, not a full point-in-time membership, suspension, delisting or order-execution mask.",
+    "Market-return diagnostics and volatility inputs explicitly disable implicit filling across missing prices; reports computed with another missing-value rule are not directly comparable.",
+    "Outputs under this version are not numerically interchangeable with v1.1, especially at the end of fold 4.",
+    "Any later confirmatory test requires its own prospectively frozen contract and independently eligible sample."
+  ]
+}

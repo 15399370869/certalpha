@@ -1,0 +1,109 @@
+from dataclasses import replace
+import numpy as np
+import pandas as pd
+import pytest
+
+from certalpha.multifactor_portfolio import (CombinationProtocol, PortfolioConstraints,
+    CombinationError, combine_walk_forward, optimize_portfolio)
+from certalpha.backtest_data_guard import BacktestDataGapError
+
+
+def data():
+    rng=np.random.default_rng(17)
+    dates=pd.date_range('2020-01-01',periods=110,freq='D')
+    codes=pd.Index([f'{i:06d}' for i in range(1,41)])
+    f={str(j):pd.DataFrame(rng.normal(size=(110,40)),index=dates,columns=codes) for j in range(3)}
+    y=sum(f.values())*.01+pd.DataFrame(rng.normal(size=(110,40))*.01,index=dates,columns=codes)
+    active=pd.DataFrame(True,index=dates,columns=codes)
+    p=CombinationProtocol(min_train=30,lookback=40,horizon=3,min_factors=2,max_factor_weight=.7,max_factor_change=1.,residual_ic_min=0.)
+    return f,y,active,p
+
+
+@pytest.mark.parametrize('method',['equal','icir','risk_parity'])
+def test_future_label_changes_cannot_change_earlier_decisions(method):
+    f,y,m,p=data(); p=replace(p,weighting=method)
+    a,ra=combine_walk_forward(f,y,m,start=y.index[50],protocol=p,directions={k:1 for k in f})
+    changed=y.copy(); changed.iloc[70:]*=-20
+    # Only run through the causality boundary so later deliberate IC failure is irrelevant.
+    end=74
+    b,rb=combine_walk_forward({k:v.iloc[:end] for k,v in f.items()},changed.iloc[:end],m.iloc[:end],start=y.index[50],protocol=p,directions={k:1 for k in f})
+    pd.testing.assert_frame_equal(a.iloc[:20],b.iloc[:20])
+    assert all(r['latest_label_date']<r['date'] for r in ra['refits'])
+    assert all(abs(sum(r['factor_weights'].values())-1)<1e-8 for r in ra['refits'])
+
+
+def test_duplicate_removed_and_residuals_conditioned():
+    f,y,m,p=data(); f['duplicate']=f['0'].copy()
+    _,r=combine_walk_forward(f,y,m,start=y.index[50],protocol=p,directions={k:1 for k in f})
+    assert all(any(e.get('reason')=='redundant_zero_residual' for e in row['events']) for row in r['refits'])
+    assert max(row['condition_number'] for row in r['refits'])<1.00001
+
+
+def test_gap_aborts_instead_of_dropping_security():
+    f,y,m,p=data(); f['0'].iloc[62,2]=np.nan
+    with pytest.raises(BacktestDataGapError,match='000003'):
+        combine_walk_forward(f,y,m,start=y.index[50],protocol=p,directions={k:1 for k in f})
+
+
+def opt_inputs():
+    n=10
+    a=np.linspace(-.002,.002,n); b=np.ones(n)/n
+    cov=np.eye(n)*.04
+    ind=np.eye(2)[np.arange(n)%2]; styles=np.linspace(-1,1,n)[:,None]
+    c=PortfolioConstraints(max_weight=.2,max_active_weight=.1,tracking_error=.04,
+                           industry_deviation=.02,style_deviation=.1,turnover=.15)
+    return a,b,cov,ind,styles,c
+
+
+def test_optimizer_enforces_all_constraints_on_actual_holdings():
+    a,b,cov,ind,sty,c=opt_inputs()
+    w,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c)
+    assert abs(w.sum()-1)<1e-7
+    assert w.max()<=c.max_weight+1e-7
+    assert abs(w-b).max()<=c.max_active_weight+1e-7
+    assert r['tracking_error']<=c.tracking_error+1e-7
+    assert r['turnover']<=c.turnover+1e-7
+    assert max(abs(np.array(r['industry_active'])))<=c.industry_deviation+1e-7
+    assert max(abs(np.array(r['style_active'])))<=c.style_deviation+1e-7
+    assert not r['constraints_relaxed']
+
+
+def test_initial_cash_turnover_and_infeasibility():
+    a,b,cov,ind,sty,c=opt_inputs()
+    _,r=optimize_portfolio(a,b,np.zeros(10),cov,ind,sty,constraints=c,initial=True)
+    assert r['turnover']==pytest.approx(1.)
+    with pytest.raises(CombinationError,match='infeasible'):
+        optimize_portfolio(a,b,np.zeros(10),cov,ind,sty,constraints=c,initial=False)
+    with pytest.raises(CombinationError,match='limits infeasible'):
+        optimize_portfolio(a,b,b,cov,ind,sty,constraints=replace(c,max_weight=.015))
+
+
+def test_missing_risk_data_is_fatal():
+    a,b,cov,ind,sty,c=opt_inputs(); cov[0,0]=np.nan
+    with pytest.raises(BacktestDataGapError):
+        optimize_portfolio(a,b,b,cov,ind,sty,constraints=c)
+
+
+def test_executor_consumes_optimizer_weights_not_top_n():
+    from test_portfolio_execution_layer import _panel
+    from certalpha.portfolio_execution import run_portfolio_execution
+    scores,panel=_panel(n_days=12)
+    seen=[]
+    def allocate(**kw):
+        seen.append(kw)
+        return {'000002':.75,'000003':.25},{'test':True}
+    result=run_portfolio_execution(scores,panel,corporate_actions=[],top_n=1,rebalance_days=5,
+             target_allocator=allocate,allocation_identity={'protocol_hash':'fixture'})
+    targets=result['trade_journal']['days'][0]['targets']
+    assert {r['instrument']:r['weight'] for r in targets}=={'000002':.75,'000003':.25}
+    assert len(seen)==3 and seen[0]['initial'] is True
+    assert '000002' in seen[1]['previous']
+    assert result['allocation']['method']=='constrained_optimizer'
+
+
+def test_allocator_identity_required():
+    from test_portfolio_execution_layer import _panel
+    from certalpha.portfolio_execution import run_portfolio_execution,PortfolioExecutionError
+    scores,panel=_panel(n_days=3)
+    with pytest.raises(PortfolioExecutionError,match='同时提供'):
+        run_portfolio_execution(scores,panel,corporate_actions=[],target_allocator=lambda **kw:({},{}))

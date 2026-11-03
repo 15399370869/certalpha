@@ -1,0 +1,31 @@
+import type { ChatEvent, ChatMessage } from './api'
+
+export type AnswerSource = Extract<ChatEvent, { type: 'sources' }>['items'][number]
+export function safeSourceUrl(value: string): string | undefined {
+  try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined } catch { return undefined }
+}
+
+// Presentation labels describe the question, never certify an answer.
+export function answerKind(question: string): string {
+  if (/为什么|为何|失败|报错|未通过|没.*通过|缺失|阻塞/.test(question)) return '问题诊断'
+  if (/进展|进度|当前状态|完成.*多少|验收.*结果/.test(question)) return '进展说明'
+  if (/什么意思|是什么|解释|定义/.test(question)) return '概念解释'
+  if (/效果|收益|表现|对比|比较|评估/.test(question)) return '结果分析'
+  if (/生成|提出|构造|挖掘/.test(question) && /因子|假设|信号/.test(question)) return '因子假设'
+  return '回答'
+}
+
+export function replyContext(message: ChatMessage, messages: ChatMessage[], events: ChatEvent[]) {
+  const index = messages.indexOf(message)
+  const user = messages.slice(0, index).findLast(m => m.role === 'user')
+  if (index < 0 || !user || message.role !== 'assistant') return { question: '', sources: [] as AnswerSource[] }
+  const start = Date.parse(user.ts), end = Date.parse(message.ts)
+  // Legacy snapshots have no turn id. Bind conservatively to the current
+  // request's time window; absent/ambiguous records never inherit later sources.
+  const snapshots = events.filter((e): e is Extract<ChatEvent, { type: 'sources' }> =>
+    e.type === 'sources' && Date.parse(e.ts) > start && Date.parse(e.ts) <= end)
+    .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))
+  const latest = snapshots.at(-1)
+  const sources = (latest?.items ?? []).filter(s => Number.isInteger(s.n) && safeSourceUrl(s.url))
+  return { question: user.text, sources }
+}

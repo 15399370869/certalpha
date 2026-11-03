@@ -1,0 +1,35 @@
+[OK] T1 INVALID verdict 拒绝 :: [gate] campaign 裁决非 PASS (verdict='INVALID_NEGATIVE_CONTROL_FAIL') — 无效 campaign
+[OK] T2 CAMPAIGN_STATUS 缺失拒绝
+[OK] T3a 无协议快照拒绝
+[OK] T3b PASS+快照但无 pins 拒绝 (复审B) :: [gate] CAMPAIGN_PINS.json 缺失 — 未做 SHA 钉死, 不得启动下游 fail-closed (审计 B: PASS+空快照+可换上
+[OK] T3c campaign id 不一致拒绝
+[OK] T4    pku_val_select.py 入口拦截 :: rc=1
+[OK] T4 -O pku_val_selector.py 入口拦截 :: rc=1
+[OK] T4z 拦截零副作用 (无 select_lock/selector_lock 生成)
+[OK] T5a label_shuffle 用 min/两条件同时 (非 max)
+[OK] T5b input_shuffle 同规则
+[OK] T6a 全样本 qcut 调用已灭 (AST 级, 防 docstring 误匹配) :: qcut calls=0
+[OK] T6b 使用 expanding 分位 (结构)
+[OK] T6c 修改未来不改变历史标签 (PIT 行为)
+[OK] T6d 标签非退化 (三态齐备且自第250个有效观测起标签) :: unique=['high', 'low', 'mid'] first_label_pos=249
+[OK] T7a 无 eq_exec 二次缩放 (结构)
+[OK] T7b 无成本平价面板 权益恒=1 且 cost=0 :: eq=1.000000000000 cost=0.000e+00
+[OK] T7c 固定费率费用守恒 equity[-1]=1-cost :: gap=1.110e-16
+[OK] T7d 参与率只用 t 可见流动性 (P0-5 行为) :: turnover=0.020004 (旧实现≈1.0), cancelled=0
+[OK] T8 关键脚本零 assert (python -O 安全)
+[OK] T9 全链 PASS 放行 (裁决+pins+协议sha+上游sha+git)
+[OK] T10 pins 缺失拒绝 :: [gate] CAMPAIGN_PINS.json 缺失 — 未做 SHA 钉死, 不得启动下游 fail-closed (审计 B: PASS+空快照+可换上游) (T10 pi
+[OK] T11 换协议拒绝 (协议sha256) :: [gate] 协议 sha256 与钉死值不一致 (live=0b3a178d3458979e… pin=9ab2253fc38981f5…) — 换协议 fail-closed 
+[OK] T12 换上游 ledger 拒绝 (sha16) :: [gate] 上游件 sha16 不一致: runs/ledger.csv live=db6f8e77383402d1 pin=ea14f99c47575613 — 换 ledge
+[OK] T13 pins 未入 git 拒绝 :: [gate] pins 未入 git (ls-files 拒绝) — 无 git 锚 fail-closed (T13 pins 未入 git 拒绝)
+[OK] T14 pins 改动未提交拒绝 :: [gate] pins 工作区不干净 (改了未提交) fail-closed: M runs/camp1/CAMPAIGN_PINS.json (T14 pins 改动未提交拒绝)
+[OK] T15 git_commit 非 HEAD 祖先拒绝 :: [gate] pins.git_commit 不是 HEAD 祖先 (rc=128) — 冻结点不在历史 fail-closed (T15 git_commit 非 HEAD 祖先
+[OK] T16 其它 tracked 文件被改拒绝 (规则10) :: [gate] tracked 树不干净 (1 项) — 换源码/协议 fail-closed: [' M runs/notes.txt'] (T16 其它 tracked 文件被改
+[OK] T17a 未列置换字段逐值不变
+[OK] T17b 列置换字段被置换且值多重集不变 (行块置换) :: changed=True multiset=True fields=['volume', 'amount']
+[OK] T17c 钉死字段缺失 fail-closed :: [neg] 置换字段缺失 fail-closed: ['amount']; present=['close', 'high', 'low', 'open', '
+[OK] T18 hybrid_mine 设豁免 env 仍被拒绝 (逃生口已撤) :: rc=1
+[OK] T18b hybrid_mine 无活体 env 检查
+
+[ALL PASS] 32/32
+{"passed": 32, "total": 32, "status": "pass"}

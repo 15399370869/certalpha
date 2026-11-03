@@ -1,0 +1,51 @@
+{
+  "schema_version": "certalpha.dual-isolation-model-protocol/v1",
+  "protocol_id": "pku_csmar_ridge_dual_isolation",
+  "protocol_version": "1.1.0",
+  "status": "registered",
+  "purpose": "Produce execution evidence for the stock-date isolation layer without reusing revoked retired_source D2 artifacts.",
+  "data": {
+    "provider": "CSMAR",
+    "adapter": "certalpha.pku_data",
+    "allowed_split": "train",
+    "forbidden_split": "test",
+    "holdout_start": "2023-08-08"
+  },
+  "label": {
+    "definition": "close(t+5)/close(t)-1",
+    "cross_sectional_target": "daily_percentile_rank_scaled_to_minus1_plus1",
+    "horizon_trading_days": 5
+  },
+  "features": {
+    "source": "registered CSMAR feature_manifest.json",
+    "expected_count": 30,
+    "selection": "all_registered_features_frozen",
+    "pca": "disabled"
+  },
+  "preprocessing": {
+    "transform": "daily_cross_sectional_percentile_rank_scaled_to_minus1_plus1",
+    "missing_value": "zero_after_rank_equal_to_cross_sectional_median",
+    "fit_scope": "stateless_within_each_date; model sufficient statistics use train dates only",
+    "winsorization": "not_applied",
+    "neutralization": "not_applied"
+  },
+  "model": {
+    "type": "weighted_ridge_closed_form",
+    "intercept": true,
+    "alpha_grid": [0.01, 0.1, 1.0, 10.0, 100.0],
+    "penalize_intercept": false,
+    "daily_equal_weight": true
+  },
+  "selection": {
+    "outer_rule": "select alpha by mean daily RankIC across the five registered inner Purged K-Fold splits of that outer fold",
+    "tie_break": "smaller_alpha",
+    "cpcv_alpha_rule": "for each CPCV split independently, leave each of its six training time groups out once; purge horizon overlap and embargo five sessions; choose by mean validation RankIC; never use either CPCV test group"
+  },
+  "evaluation": {
+    "primary": "four registered Purged Walk-Forward outer splits",
+    "robustness": "all 28 registered CPCV splits and all 7 explicit paths",
+    "minimum_stocks_per_day": 30,
+    "top_k_for_turnover": 30
+  },
+  "claim_boundary": "Passing this execution proves that this Ridge baseline consumed the frozen isolation splits. It does not prove economic usefulness, Point-in-Time correctness beyond the registered adapter, cost-adjusted profitability, or sealed-holdout success."
+}

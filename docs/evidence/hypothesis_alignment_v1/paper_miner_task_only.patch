@@ -1,0 +1,75 @@
+--- a/certalpha/paper_miner.py
++++ b/certalpha/paper_miner.py
+@@ -113,2 +113,4 @@
+     transfer_risk: str = ""            # [迁移风险] 标签区
++    formula_alignment: dict = field(default_factory=dict)
++    formula_alignment_check: dict = field(default_factory=dict)
+     # ── 闸门回写 ──
+@@ -497,2 +499,17 @@
+ 4. [论文事实] 与 [模型推断] 分区书写, 推断不得伪装成论文结论
++   每个 PROPOSE 另附 formula_alignment 三层对象：
++   paper_support: [{evidence_id: 留空由原文定位后绑定, market, sample_period, population,
++     frequency: daily|weekly|monthly|quarterly, temporal_scales: [如 20d、1q], mechanism, signal_scope: time_series|cross_sectional|hybrid,
++     variables: [{name, definition, kind: price|volume|fundamental|other}]}]。
++   transfer_inference: {target_market, rationale, different_conditions: [条件差异],
++     changes: [{rule_id, reason}]}。变化标识包括 R01_TSMOM_TO_CROSS_SECTION、MARKET_TRANSFER、
++     FREQUENCY_CHANGE、FUNDAMENTAL_TO_MARKET_PROXY、VARIABLE_PROXY_SUBSTITUTION；
++   field_mapping.paper_variable 必须对应原文 variables 中的 name；显式记录改造，不能声称原文验证过改造公式。
++   implementation: {expression, fields: [实际字段], frequency, signal_scope,
++     sorting: none|time_series|cross_sectional|cross_sectional_and_time_series,
++     windows: [{operator, bars}], timing: {decision_at: before_open|after_close, execution_lag_bars: 整数}}。
++   field_mapping 每字段补充 availability_phase: open|close|publication、lag_bars: 非负整数；
++   公告字段补充 point_in_time: true/false。未知信息不得编造或自动填 true。
++   rank 是同日横截面排序，ts_rank 是单股票历史排序；窗口以输入频率的 bar 计。
++   三层字段只是待复核声明；禁止自行填写人工批准、语义已验证或类似保证。
+ 5. expression 必须在白名单内, 否则该条无效
+@@ -593,2 +610,3 @@
+             transfer_risk=str(labels.get("transfer_risk", "")),
++            formula_alignment=d.get('formula_alignment') if isinstance(d.get('formula_alignment'),dict) else {},
+         )
+@@ -712,3 +730,3 @@
+         else:
+-            lines.append(f"- **验证**: ✅ 通过")
++            lines.append(f"- **表达式语法检查**: 通过（不代表论文支持或因子有效）")
+         if ef.evidence_status:
+@@ -728,2 +746,13 @@
+                          f"{json.dumps(ef.field_mapping, ensure_ascii=False)[:400]}")
++        if ef.formula_alignment_check:
++            alignment=ef.formula_alignment_check
++            lines.append(f"- **公式结构核对**: {alignment.get('structural_status')}")
++            support=alignment.get('semantic_support_status')
++            support_text={'PENDING_REVIEW':'待人工或证据复核','HUMAN_REVIEWED_SUPPORT':'已有与当前公式绑定的人工复核',
++                'HUMAN_REJECTED':'人工复核未通过','NEEDS_REVISION':'人工要求修改'}.get(support,'未复核')
++            lines.append(f"- **论文对公式的语义支持**: {support_text}（{support}；独立于引文真实性）")
++            for key,title in [('paper_support','原文支持'),('transfer_inference','迁移推断'),('implementation','实际实现')]:
++                lines.extend([f'\n### {title}', '```json', json.dumps(ef.formula_alignment.get(key),ensure_ascii=False,indent=2), '```'])
++            lines.extend(['\n### 公式变化与待复核项','```json',json.dumps(
++                {'changes':alignment.get('changes',[]),'errors':alignment.get('errors',[])},ensure_ascii=False,indent=2),'```'])
+         if ef.must_fail_if:
+@@ -855,3 +884,3 @@
+ def gate_factors(factors: list, doc: DocMeta, llm_client=None,
+-                 notes_dir: str = DEFAULT_NOTES_DIR) -> list:
++                 notes_dir: str = DEFAULT_NOTES_DIR, *, semantic_context=None) -> list:
+     """逐因子: 建证据单元 → 反方审稿(LLM 在场时) → 证据闸门(H1-H12) →
+@@ -871,2 +900,6 @@
+         ef.quote_verify = unit.quote_verify or f"FAILED:{reason}"
++        # Bind only an unambiguous one-source proposal to the located quote.
++        supports=ef.formula_alignment.get('paper_support')
++        if isinstance(supports,list) and len(supports)==1 and isinstance(supports[0],dict) and not supports[0].get('evidence_id'):
++            supports[0]['evidence_id']=unit.evidence_id
+         card = ef_to_card(ef)
+@@ -878,3 +911,3 @@
+                                   texts={unit.paper_id: text},
+-                                  pool_ctx=None, pipeline_ctx=None)
++                                  pool_ctx=None, pipeline_ctx=None, semantic_context=semantic_context)
+         ef.evidence_status = rep["evidence_status"]
+@@ -883,2 +916,3 @@
+         ef.gate_failed = rep["failed"]
++        ef.formula_alignment_check = rep['formula_alignment_check']
+         print(f"[paper_miner]   闸门 → {ef.evidence_status} tier={ef.theory_tier} "
+@@ -898,2 +932,5 @@
+                 "failed": rep["failed"], "quote_verify": ef.quote_verify,
++                "formula_alignment_check": ef.formula_alignment_check,
++                "hypothesis_card": card, "evidence_units": [vars(unit)],
++                "semantic_context": semantic_context or {},
+             })

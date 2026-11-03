@@ -1,0 +1,47 @@
+{
+  "version": "pku-dl-v1.1",
+  "amends": "dl_protocol_v1.json",
+  "created": "2026-10-09",
+  "ruling": "用户裁定+2026-10-09: 按A进行任务 (lookback 256->128, 锚点每5日->每10日, 池200不变)",
+  "ruling_ref": "docs/裁定台账_D3并行启动_20261008.md",
+  "changes": {
+    "lookback": {
+      "from": 256,
+      "to": 128
+    },
+    "anchor_freq_trading_days": {
+      "from": 5,
+      "to": 10
+    },
+    "latency_prereg_correction": "原v1估'200票x272锚约6-8h'为算术错误(200*272*5.0s=105h); 实测锚点耗时以试批为准",
+    "latency_measured": "试批2锚(LB128/threads8/200票/n=194): 390s与392s每锚 => 全量约123锚x6.5min~13.3h(与catr争用)/catr结束后预计10-11h",
+    "factor_fill_rule": "DL 因子在锚点日计算; B2/组合腿前向填充 <=10 交易日 (填充上限即锚点间隔)",
+    "dl02_implementation": "predict API 内部对 paths 平均(line467 np.mean); 逐路径离散度由外部 seeds 42,43,44,45 各一次 sample_count=1 实现, 等价 sample_count=4 的蒙特卡洛口径"
+  },
+  "unchanged_from_v1": [
+    "pool top200 (sha256 0bb6cc8426b1027c41a997da6f7e702dc654e2251139421178be4729ea7230cb)",
+    "anchor end 2023-08-07 (OOF 尾, holdout 不触)",
+    "horizon_days 5",
+    "seed 42..45",
+    "T 1.0",
+    "top_p 0.9",
+    "input_fields 6项",
+    "DL01-04 公式",
+    "switch_rule 10/10 12:00",
+    "env pins (torch 2.14.1+cpu, kronos_src 67b630e6, 权重SHA)"
+  ],
+  "must_tests_status_v11": {
+    "same_seed_same_input_identical": "PASS (冒烟 TEST1)",
+    "future_data_mutation_no_effect": "PASS (冒烟 TEST2)",
+    "truncated_panel_common_anchor_consistency": "PASS (pku_kronos_run --selftest, 逐位一致 atol=0)",
+    "input_fields_and_date_range_logged": "PASS (run_log.jsonl 逐锚点登记)",
+    "trial_batch": "PASS (2/2 锚点落盘, manifest 生成, 退出码0)",
+    "compare_with_momentum_and_volatility": "待因子落盘后 (ret_20/rv_20 对照, DL 预筛脚本)"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

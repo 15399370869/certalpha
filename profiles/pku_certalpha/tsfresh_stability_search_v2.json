@@ -1,0 +1,136 @@
+{
+  "schema": "certalpha.tsfresh-stability-search/v2",
+  "protocol_id": "tsfresh_stability_reward_v2_engineering_pilot",
+  "status": "REGISTERED_BEFORE_TRAINING_SEARCH",
+  "registered_at_utc": "2026-10-26T14:37:01.584430+00:00",
+  "model_version": "tsfresh_formula_stable_v2",
+  "purpose": "Versioned engineering pilot for missingness and reference redundancy. No independent effectiveness claim.",
+  "development_inputs": {
+    "feature_matrix": "certalpha_runs/tsfresh_formula_contrast_20261023/v3/tsfresh_features.parquet",
+    "sample_map": "certalpha_runs/tsfresh_formula_contrast_20261023/v3/sample_map.parquet",
+    "feature_registry": "certalpha_runs/tsfresh_formula_contrast_20261023/v3/feature_registry.json",
+    "label_source": "data/pku_csmar_after_close_dev_v6/panel_train/close.parquet",
+    "date_range": [
+      "2020-01-02",
+      "2023-07-21"
+    ],
+    "expected_sample_count": 1317,
+    "expected_asof_date_count": 44,
+    "expected_feature_count": 3885,
+    "prior_outer_result_files_forbidden": [
+      "report.json",
+      "fold_details.json",
+      "outer_predictions.parquet",
+      "ga_audit.json"
+    ]
+  },
+  "label": {
+    "definition": "close(t+5)/close(t)-1",
+    "horizon_trading_sessions": 5,
+    "minimum_stocks_per_date": 20
+  },
+  "inner_cv": {
+    "method": "five expanding Purged walk-forward validation folds built from six chronological as-of blocks",
+    "fold_count": 5,
+    "purge_rule": "remove a training as-of when its t+5 label exit is on or after the first validation as-of",
+    "embargo_trading_sessions": 5,
+    "feature_preprocessing": "within each fold only: train median imputation, train nonzero-variance filter, train mean/std standardization",
+    "no_outer_or_forward_feedback": true
+  },
+  "reward": {
+    "weights": {
+      "worst_gap": 0.5,
+      "fold_std": 0.25,
+      "complexity_per_extra_node": 0.001,
+      "redundancy_above_threshold": 0.02,
+      "redundancy_threshold": 0.85,
+      "data_sparsity": 0.05,
+      "imputation_dependency": 0.05,
+      "operation_instability": 0.05
+    },
+    "direction_rule": "sign of mean raw inner-fold RankIC; frozen after selection",
+    "data_sparsity": "missing unique-leaf cells before imputation / all used leaf cells",
+    "imputation_dependency": "rows with any imputed formula leaf / sample rows; conservative syntactic dependence",
+    "operation_instability": "nonfinite formula outputs among rows with all transformed leaves finite",
+    "formula_missing": "all post-formula nonfinite outputs / samples; diagnostic only",
+    "engineering_failure": "reject with reason and retain in denominator",
+    "calibration_status": "engineering defaults, not independently calibrated"
+  },
+  "dsl": {
+    "registry_schema": "certalpha.tsfresh-feature-registry/v1",
+    "operators": [
+      "rank",
+      "abs",
+      "neg",
+      "add",
+      "sub",
+      "mul",
+      "min2",
+      "max2"
+    ],
+    "max_depth": 3,
+    "max_leaves": 4,
+    "production_ohlcva_dsl_modified": false
+  },
+  "ga": {
+    "population": 12,
+    "generations": 3,
+    "seeds": [
+      101,
+      211
+    ],
+    "tournament": 4,
+    "per_seed_selected": 6,
+    "final_formula_limit": 6,
+    "leaf_pool": "intersection of columns surviving every inner-fold train-only preprocessing fit"
+  },
+  "frozen_models": {
+    "direct_features": 250,
+    "ridge_alpha": 10.0,
+    "status": "development freeze only; separate forward registration required"
+  },
+  "prospective_forward": {
+    "status": "NOT_REGISTERED_WITH_THIS_EXPERIMENT",
+    "existing_v1_contract_unchanged": true
+  },
+  "claim_boundary": "Engineering checks and a development-only comparison. No independent historical/forward, net-return or economic-effectiveness claim. Existing V1 outputs, contracts and scheduler remain unchanged.",
+  "reward_version": "tsfresh-stability-reward@2.0.0",
+  "redundancy": {
+    "baselines": [
+      {
+        "id": "momentum20",
+        "kind": "momentum",
+        "window": 20
+      },
+      {
+        "id": "reversal5",
+        "kind": "reversal",
+        "window": 5
+      },
+      {
+        "id": "volatility20",
+        "kind": "volatility",
+        "window": 20
+      }
+    ],
+    "baseline_status": "research references, not accepted factors",
+    "accepted_library_root": "accepted_factor_library",
+    "accepted_factor_ids": [],
+    "accepted_library_status": "EMPTY_AWAITING_QUALIFIED_ACCEPTANCE",
+    "selected_policy": "prior_seed_context_then_greedy_rerank",
+    "metric": "max over references of mean absolute daily pairwise Spearman on development-inner validation rows",
+    "min_stocks": 10,
+    "min_valid_day_share": 0.5,
+    "unknown_similarity": "reject; never assume zero",
+    "own_leaf_similarity": "diagnostic only"
+  },
+  "preprocessing": {
+    "min_finite_share": 0.4,
+    "fit_scope": "purged inner train only",
+    "audit": "save parameters, raw missing masks, imputed masks and validation outputs per fold"
+  },
+  "diagnostics": {
+    "sparse_leaf_count": 3,
+    "selection_rule": "three greatest raw missing shares among fold-stable leaves, feature-name tie break; no labels used; not fed to GA"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "certalpha-active-evidence",
+  "registry_version": "1.3.0",
+  "updated_at": "2026-10-25T00:00:00+08:00",
+  "entries": [
+    {
+      "evidence_id": "csmar-dual-isolation-ridge-v2",
+      "evidence_kind": "MODEL_ISOLATION_VALIDATION",
+      "title": "CSMAR · 双层隔离执行证据",
+      "status": "ACTIVE",
+      "data_source": "CSMAR prepared development panel v6; sealed holdout unopened",
+      "protocol_ref": "profiles/pku_certalpha/dual_isolation_model_protocol_v1_1.json",
+      "code_sha256": "5cd26fb18ef231f51bf5f75d435a9f2a987e5ea2de7cb1f1c2156c5da6fa52b1",
+      "data_sha256": "be89779c2f0ab47cf61570ebdfd472eafdfa40a2ba8bc4cb019564b944deebcd",
+      "artifact_sha256": "eb359ad9a9e4a375c6fe1393f3e364570bbdd85991756451456e3edc13e39b1f",
+      "artifact_path": "certalpha_runs/dual_isolation/model_isolation_validation_certificate.json",
+      "integrity_binding": {
+        "schema": "certalpha.evidence-input-binding/v1",
+        "code_manifest_path": "certalpha_runs/evidence_bindings_20261025/csmar-dual-isolation-ridge-v2/code_manifest.json",
+        "code_root_path": "certalpha_runs/evidence_bindings_20261025/csmar-dual-isolation-ridge-v2/code",
+        "data_manifest_path": "data/pku_csmar_after_close_dev_v6/manifest.json",
+        "data_manifest_sha256": "5ecece746ce8c12e2c7377a0daf6ca9137254cefbfd798c5736397e3f50302b9",
+        "data_root_path": "data/pku_csmar_after_close_dev_v6",
+        "protocol_snapshot_path": "certalpha_runs/evidence_bindings_20261025/csmar-dual-isolation-ridge-v2/protocol.json",
+        "protocol_sha256": "16b418e8b6b8143a4a1a3d7fede51ea21f5de9115b570091549ddcd2e75fc29c",
+        "links_manifest_path": "certalpha_runs/evidence_bindings_20261025/csmar-dual-isolation-ridge-v2/artifact_links.json",
+        "links_manifest_sha256": "3e398cef347780821b95cd4726cb4b34b87689c8b05ccec9dbc9572deaddde59"
+      },
+      "claim_boundary": "仅证明登记的 Ridge v2 基线和候选试验确实执行了股票—日期与候选因子双层隔离；28 个 CPCV 划分各自在六个训练组内完成 alpha 选择。不证明候选质量模型有效、经济收益、成本后盈利、容量、完整 Point-in-Time 正确性或 sealed holdout 成功。候选模型隔离验证相关性为负，效果状态仍为 NOT_ESTABLISHED。",
+      "superseded_by": null,
+      "counts_toward_completion": true,
+      "include_in_model_leaderboard": false,
+      "include_in_homepage": false,
+      "include_in_defense": false,
+      "display": {
+        "checked_at": "2026-10-23",
+        "completion_state": "COMPLETED",
+        "summary": "v2 八项隔离执行证据全部通过；CPCV 选参严格限制在各划分训练组内，模型效果与 sealed holdout 结论仍未建立。",
+        "proven": [
+          "候选层：10 个训练候选、10 个验证候选，20 个父子或相似关联训练候选被剔除。",
+          "预处理：4 个外折的训练日期与预处理清单逐折绑定；PCA 未启用。",
+          "选参：100 次外折训练内评价；CPCV 各自训练组内形成 168 折、840 次 alpha 评价。",
+          "预测：4 个走步外折与全部 28 个 CPCV 划分均保留预测及文件哈希。",
+          "路径：7 条 CPCV 组合路径均绑定明确的划分清单。",
+          "版本：执行代码、数据清单、协议和产物哈希已经回读核对。",
+          "封存：本次运行登记的 holdout 访问计数为 0；未形成 holdout 效果结论。"
+        ],
+        "limitations": [
+          "代码指纹现指向保留的执行/核验脚本清单，逐文件与原证书引用核对；未保留完整历史传递依赖快照，不能宣称全环境已冻结。",
+          "候选模型只有 10 个隔离训练候选和 10 个验证候选，样本量不足。",
+          "候选模型验证相关性为 -0.302，不能宣称候选通过概率预测有效。",
+          "候选试验使用共享历史窗口；覆盖率与换手来自完整评价窗口，创建时间是脚本执行时间，不是历史时点特征快照，尚不支持在线预测有效性。",
+          "本次 holdout 空日志仅描述该运行登记状态，尚不证明相同原始数据在其他链路从未暴露。",
+          "Ridge 外折与 CPCV 结果尚未接入成本、容量和 sealed holdout。"
+        ]
+      }
+    }
+  ]
+}

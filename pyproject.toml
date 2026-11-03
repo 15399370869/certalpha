@@ -1,0 +1,42 @@
+[project]
+name = "certalpha"
+version = "0.1.0"
+description = "CertAlpha — AI-driven factor mining with provable anti-overfitting discipline (PKU FinAI Agent Contest entry)"
+requires-python = "==3.12.*"
+# pyproject 只声明项目直接运行依赖；完整可复现环境的唯一权威锁是
+# requirements.lock，并由 tests/run_all.py 机器校验 Python 3.12 及每一个 pin。
+# 下列版本必须与 lock 一致；akshare 不是retired_source允许的数据源。
+dependencies = [
+    "numpy==2.5.2",
+    "pandas==3.0.5",
+    "scipy==1.18.1",
+    "xlrd==2.0.2",
+    "pyarrow==25.0.1",
+    "scikit-learn==1.9.1",
+    "lightgbm==4.7.0",
+    "catboost==1.2.10",
+    "matplotlib==3.11.1",
+    "openpyxl==3.1.5",
+    "loguru==0.7.3",
+    "langgraph==1.2.16",
+    "langgraph-checkpoint-sqlite==3.1.2",
+]
+
+[project.optional-dependencies]
+pit = ["xlrd==2.0.2"]
+# repro: data/repro_gf_dl 广发DL系列复现脚本(烟雾测试)依赖; 主工程不装torch
+repro = ["torch>=2.0"]
+charts = ["matplotlib==3.11.1"]
+dev = ["pytest==9.1.1"]
+
+[tool.certalpha.repro]
+authoritative-lock = "requirements.lock"
+required-python = "3.12.*"
+
+[build-system]
+# 构建隔离环境也不得浮动到未审计版本。
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["certalpha*"]

@@ -1,0 +1,115 @@
+{
+  "id": "boundary_few_days",
+  "expression": "delay(close, 100) / close - 1",
+  "purpose": "Boundary case: fewer than 20 valid cross-section days; exercises the insufficient-evaluation-days early-exit branch where the production card computes no turnover/info metrics. No claim.",
+  "boundary": "insufficient_evaluation_days",
+  "early_exit": true,
+  "calculation_agreement": true,
+  "production_prescreen_passed": false,
+  "production_rejection_reasons": [
+    "有效截面日不足(13<20)"
+  ],
+  "metrics": {
+    "mean_rankic": {
+      "skipped": "production_early_exit_not_computed"
+    },
+    "icir": {
+      "skipped": "production_early_exit_not_computed"
+    },
+    "coverage": {
+      "production": 0.1394,
+      "independent": 0.1394,
+      "difference": 0.0,
+      "passed": true
+    },
+    "turnover": {
+      "skipped": "production_early_exit_not_computed"
+    },
+    "annual_turnover": {
+      "skipped": "production_early_exit_not_computed"
+    },
+    "monotonicity": {
+      "skipped": "production_early_exit_not_computed"
+    },
+    "top_bottom_spread": {
+      "skipped": "production_early_exit_not_computed"
+    }
+  },
+  "checks": {
+    "factor_panel": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 0.0,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "daily_rankic": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 2.7755575615628914e-17,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "group_means": null,
+    "strict_monotonic": null,
+    "prescreen_decision": true,
+    "early_exit_agreement": true
+  },
+  "info_metrics": {
+    "applicable": false,
+    "note": "production early exit: info metrics not computed by contract"
+  },
+  "turnover_reconciliation": {
+    "applicable": false,
+    "note": "production early exit: turnover not computed by contract",
+    "independent_profile_recorded": {
+      "mean_daily_turnover": 0.017562724014336915,
+      "mean_turnover_days": 0.1256410256410256,
+      "median": 0.0,
+      "p95": 0.11333333333333305,
+      "n_valid_days": 93,
+      "n_zero_days": 80,
+      "n_rebalance_days": 13,
+      "first_day_excluded": 0
+    }
+  },
+  "reasons_reconciliation": {
+    "production": [
+      "有效截面日不足(13<20)"
+    ],
+    "independent": [
+      "有效截面日不足(13<20)"
+    ],
+    "equal": true,
+    "production_passed": false,
+    "independent_passed": false,
+    "early_exit_agrees": true,
+    "icir_valid_agrees": true
+  },
+  "lookahead_reconciliation": {
+    "production": {
+      "lookahead": false,
+      "worst_diff": 0.0,
+      "tol": 1e-12,
+      "checked_points": 12,
+      "requested_points": 12
+    },
+    "production_violations": [],
+    "independent": {
+      "lookahead": false,
+      "worst_diff": 0.0,
+      "tol": 1e-12,
+      "checked_points": 12,
+      "requested_points": 12
+    },
+    "independent_violations": [],
+    "flag_equal": true,
+    "checked_equal": true,
+    "requested_equal": true,
+    "violation_dates_equal": true,
+    "worst_diff_equal": true,
+    "passed": true
+  }
+}

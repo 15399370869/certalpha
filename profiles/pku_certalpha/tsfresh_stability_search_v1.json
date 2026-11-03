@@ -1,0 +1,89 @@
+{
+  "schema": "certalpha.tsfresh-stability-search/v1",
+  "protocol_id": "tsfresh_restricted_formula_stability_search_v1",
+  "status": "REGISTERED_BEFORE_TRAINING_SEARCH",
+  "registered_at_utc": "2026-10-23T12:40:00Z",
+  "model_version": "tsfresh_formula_stable_v1",
+  "purpose": "Select restricted tsfresh formulas with a train-inner stability objective, freeze the candidate and model, then wait for a genuinely prospective interval that has not yet entered the project.",
+  "development_inputs": {
+    "feature_matrix": "certalpha_runs/tsfresh_formula_contrast_20261023/v3/tsfresh_features.parquet",
+    "sample_map": "certalpha_runs/tsfresh_formula_contrast_20261023/v3/sample_map.parquet",
+    "feature_registry": "certalpha_runs/tsfresh_formula_contrast_20261023/v3/feature_registry.json",
+    "label_source": "data/pku_csmar_after_close_dev_v6/panel_train/close.parquet",
+    "date_range": ["2020-01-02", "2023-07-21"],
+    "expected_sample_count": 1317,
+    "expected_asof_date_count": 44,
+    "expected_feature_count": 3885,
+    "prior_outer_result_files_forbidden": [
+      "report.json",
+      "fold_details.json",
+      "outer_predictions.parquet",
+      "ga_audit.json"
+    ]
+  },
+  "label": {
+    "definition": "close(t+5)/close(t)-1",
+    "horizon_trading_sessions": 5,
+    "minimum_stocks_per_date": 20
+  },
+  "inner_cv": {
+    "method": "five expanding Purged walk-forward validation folds built from six chronological as-of blocks",
+    "fold_count": 5,
+    "purge_rule": "remove a training as-of when its t+5 label exit is on or after the first validation as-of",
+    "embargo_trading_sessions": 5,
+    "feature_preprocessing": "within each fold only: train median imputation, train nonzero-variance filter, train mean/std standardization",
+    "no_outer_or_forward_feedback": true
+  },
+  "reward": {
+    "formula": "mean_directed_inner_rankic - worst_gap_penalty - fold_std_penalty - complexity_penalty - redundancy_penalty - missing_penalty",
+    "direction_rule": "choose +1 or -1 from the sign of mean raw inner-fold RankIC, then freeze direction",
+    "worst_gap_penalty": "0.50 * max(0, mean_directed_inner_rankic - worst_directed_inner_fold_rankic)",
+    "fold_std_penalty": "0.25 * sample_std(directed_inner_fold_rankic)",
+    "complexity_penalty": "0.001 * max(0, formula_node_count - 1)",
+    "redundancy_penalty": "0.02 * max(0, (max_leaf_rank_redundancy - 0.85) / 0.15)",
+    "missing_penalty": "0.05 * validation_missing_share",
+    "engineering_failure_reward": "not evaluated; record rejection and keep in proposal denominator"
+  },
+  "dsl": {
+    "registry_schema": "certalpha.tsfresh-feature-registry/v1",
+    "operators": ["rank", "abs", "neg", "add", "sub", "mul", "min2", "max2"],
+    "max_depth": 3,
+    "max_leaves": 4,
+    "production_ohlcva_dsl_modified": false
+  },
+  "ga": {
+    "population": 24,
+    "generations": 8,
+    "seeds": [101, 211, 307, 401],
+    "tournament": 4,
+    "per_seed_selected": 20,
+    "final_formula_limit": 20,
+    "leaf_pool": "intersection of columns surviving every inner-fold train-only preprocessing fit",
+    "post_search_behavior_dedup_max_abs_spearman": 0.95
+  },
+  "frozen_models": {
+    "baseline": "Ridge alpha=10 using development-selected top 250 raw tsfresh features",
+    "candidate": "same baseline plus final stability-selected formulas",
+    "all_selection_and_preprocessing_fit_before_forward_data_read": true
+  },
+  "prospective_forward": {
+    "status": "WAITING_FOR_NOT_YET_PRESENT_DATA",
+    "start_rule": "first verified CSMAR trading session on or after 2026-10-26",
+    "length_rule": "first 126 eligible signal dates with complete t+5 labels",
+    "minimum_signal_dates": 126,
+    "minimum_stocks_per_date": 20,
+    "one_shot": true,
+    "result_feedback_to_this_model": false,
+    "existing_2023-08-08_to_2024-12-31_holdout_is_not_eligible": "global holdout consumption registry contains prior-use entries dated 2023-09-01 and 2024-06-03",
+    "existing_six_unused_development_dates_are_not_eligible": "only six dates after the prior outer end have complete five-session labels"
+  },
+  "forward_acceptance": {
+    "primary": "paired mean daily RankIC(candidate - baseline) > 0",
+    "bootstrap": "paired block-bootstrap 95% confidence interval lower bound for mean daily RankIC difference > 0",
+    "stability": "candidate worst of six chronological forward blocks >= baseline worst block - 0.005",
+    "direction": "candidate positive-block ratio >= baseline positive-block ratio",
+    "absolute_quality": "candidate overall mean daily RankIC > 0",
+    "all_conditions_required": true
+  },
+  "claim_boundary": "Training completion establishes only that a stability-aware candidate and model were frozen without reading prior outer result files. No model-effect claim is authorized until the not-yet-present prospective interval reaches 126 eligible dates and passes the one-shot contract. No portfolio, cost, capacity or Point-in-Time completeness claim is authorized."
+}

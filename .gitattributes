@@ -1,0 +1,4 @@
+# 冻结 EOL (审计 2026-10-11 P1): 所有文件按提交字节检出, 禁止 CRLF/LF 自动转换。
+# 干净 checkout 与主树必须逐字节一致, 否则 tests/test_inventory.json 的源码哈希
+# 预检在新克隆上失配 (历史: 全局 core.autocrlf=true 使克隆变 CRLF → 107 件全红)。
+* -text

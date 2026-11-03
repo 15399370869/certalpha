@@ -1,0 +1,94 @@
+# CertAlpha 依赖锁 v2 (审计 P1-12 修复, 2026-09-17) — 全量精确 pin, 实测环境 uv pip freeze 导出。
+#   实测: Python 3.12.13 (venv .venv/) — numpy 2.5.2 / pandas 3.0.5 / scipy 1.18.1 /
+#   scikit-learn 1.9.1 / lightgbm 4.7.0 / catboost 1.2.10 / pyarrow 25.0.1 / matplotlib 3.11.1。
+#   Python 3.12 主/次版与本文件全部 pin 由 tests/run_all.py 开跑前机器校验。
+#   测试文件、源码哈希和最终实跑用例数的唯一权威记录是 tests/test_inventory.json；
+#   修改测试后只能用 run_all.py --refresh-inventory 在全量通过时显式重新封存。
+# 安装: python -m pip install -r requirements.lock   (或 uv pip install -r requirements.lock)
+#     主仓其它 campaign 仍需它时按 pyproject extras 自装; 故意不锁入本文件。
+# 注: 本锁由 .venv 实际导出, 非手写愿望清单 —— ZIP 交付件中的复现环境以此为准。
+#     这是精确版本锁，不是带 wheel SHA-256 的供应链哈希锁；离线交付时应另附 wheelhouse+hashes。
+beautifulsoup4==4.15.0
+aiosqlite==0.22.1
+annotated-types==0.8.0
+catboost==1.2.10
+certifi==2026.7.22
+cffi==2.1.1
+charset-normalizer==3.5.1
+cloudpickle==3.1.2
+colorama==0.4.6
+contourpy==1.3.3
+curl-cffi==0.16.3
+cycler==0.12.1
+decorator==5.3.1
+distro==1.9.0
+et-xmlfile==2.0.0
+fonttools==4.64.0
+graphviz==0.21
+html5lib==1.1
+idna==3.19
+httpcore==1.0.9
+httpcore2==2.16.0
+httpx==0.28.1
+httpx2==2.16.0
+iniconfig==2.3.0
+joblib==1.6.0
+jsonpath==0.82.2
+jsonpatch==1.36
+jsonpointer==3.4
+kiwisolver==1.5.1
+lightgbm==4.7.0
+langchain-core==1.7.0
+langchain-protocol==0.0.20
+langgraph==1.2.16
+langgraph-checkpoint==4.3.0
+langgraph-checkpoint-sqlite==3.1.2
+langgraph-prebuilt==1.1.1
+langgraph-sdk==0.4.8
+langsmith==0.14.12
+loguru==0.7.3
+lxml==6.1.3
+matplotlib==3.11.1
+mini-racer==0.14.1
+narwhals==2.26.0
+numpy==2.5.2
+orjson==3.13.0
+ormsgpack==1.13.0
+openpyxl==3.1.5
+packaging==26.3
+pandas==3.0.5
+pillow==12.3.0
+plotly==7.1.0
+pluggy==1.6.0
+pydantic==2.14.1
+pydantic-core==2.50.1
+pyarrow==25.0.1
+pycparser==3.0
+pygments==2.21.0
+pyparsing==3.3.2
+pytest==9.1.1
+python-dateutil==2.9.0.post0
+requests==2.34.2
+requests-toolbelt==1.0.0
+scikit-learn==1.9.1
+scipy==1.18.1
+six==1.17.0
+sniffio==1.3.1
+sqlite-vec==0.1.9
+soupsieve==2.9.2
+tabulate==0.10.0
+tenacity==9.2.1
+threadpoolctl==3.7.0
+tqdm==4.70.0
+typing-extensions==4.16.0
+typing-inspection==0.4.4
+truststore==0.10.5
+tzdata==2026.3
+urllib3==2.7.0
+uuid-utils==0.18.0
+websockets==16.1.1
+webencodings==0.6.1
+win32-setctime==1.2.0
+xlrd==2.0.2
+xxhash==4.0.2
+zstandard==0.25.0

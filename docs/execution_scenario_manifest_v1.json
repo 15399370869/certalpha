@@ -1,0 +1,1223 @@
+{
+  "schema": "execution-scenario-manifest-v1",
+  "generated_from": {
+    "path": "docs/execution_protocol_v1.2.json",
+    "protocol_id": "retired_source_execution_cost_v1_2",
+    "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3"
+  },
+  "id_rule": {
+    "format": "<width_token>_<capital_token>_<participation_token>_<slippage_token>",
+    "top1_format": "top1_<capital_token>_<participation_token>_<slippage_token>",
+    "width_tokens": {
+      "0.01": "w1",
+      "0.05": "w5",
+      "0.10": "w10",
+      "0.20": "w20"
+    },
+    "capital_tokens": {
+      "1000000": "c1m",
+      "10000000": "c10m",
+      "50000000": "c50m",
+      "100000000": "c100m"
+    },
+    "participation_tokens": {
+      "0.01": "p1",
+      "0.025": "p2p5",
+      "0.05": "p5",
+      "0.25": "p25"
+    },
+    "slippage_tokens": {
+      "0": "s0",
+      "2": "s2",
+      "5": "s5",
+      "10": "s10"
+    },
+    "example": "w10_c10m_p5_s2"
+  },
+  "fixed_economics": {
+    "impact_k": 0.5,
+    "impact_cap_bps": 100,
+    "commission_rate_bps": 2.5,
+    "minimum_commission_cny": 5,
+    "stamp_tax": "历史日历 (协议 fees 节); 当前 OOF 窗口为卖出 10 bps",
+    "rebalance_frequency": "原始信号频率",
+    "note": "全部面板固定, 不入扫描维; 与协议 fees/impact/selection 节同源"
+  },
+  "slippage_zero_note": "滑点 0 档 = slippage.zero_display, 在枚举内为一等公民核对档, 用于零成本等价核对; 不作推荐净结果",
+  "consistency_gates": {
+    "overlap_byte_identical": "宽度矩阵 Top10% 参考切片 (w10_c10m_p5_s{0,2,5,10}) 与主矩阵对应格点 同 scenario_id 同结果, 必须逐字节一致; 违例 E018",
+    "single_execution": "同一 canonical scenario_id 禁止在两面板分别重算",
+    "full_disclosure": "全部 84 报告格并列披露, 禁止按数值排序推荐",
+    "no_reselection": "不允许依据真实 outer 成本结果改选宽度/资金/参与率/滑点; Top10% 始终为协议主口径, Top1%/5%/20% 仅敏感性",
+    "top1_vs_top1pct": "Top1 (absolute_top_n=1, 单只) ≠ Top1% (percentile=0.01); 禁止用 top_percentile=0.01 实现 Top1 股票压力"
+  },
+  "deduplication": {
+    "logical_report_cells": 84,
+    "unique_execution_cells": 80,
+    "fold_scenario_units": 240,
+    "rule": "相同 canonical scenario_id 只运行一次, 多面板引用同一结果",
+    "computed_logical_report_cells": 84,
+    "computed_unique_execution_cells": 80,
+    "computed_overlap_cells": 4,
+    "computed_fold_scenario_units": 240
+  },
+  "panels": {
+    "primary_capacity_matrix": {
+      "purpose": "正式主成本与容量矩阵",
+      "cell_ids": [
+        "w10_c1m_p1_s0",
+        "w10_c1m_p1_s2",
+        "w10_c1m_p1_s5",
+        "w10_c1m_p1_s10",
+        "w10_c1m_p2p5_s0",
+        "w10_c1m_p2p5_s2",
+        "w10_c1m_p2p5_s5",
+        "w10_c1m_p2p5_s10",
+        "w10_c1m_p5_s0",
+        "w10_c1m_p5_s2",
+        "w10_c1m_p5_s5",
+        "w10_c1m_p5_s10",
+        "w10_c1m_p25_s0",
+        "w10_c1m_p25_s2",
+        "w10_c1m_p25_s5",
+        "w10_c1m_p25_s10",
+        "w10_c10m_p1_s0",
+        "w10_c10m_p1_s2",
+        "w10_c10m_p1_s5",
+        "w10_c10m_p1_s10",
+        "w10_c10m_p2p5_s0",
+        "w10_c10m_p2p5_s2",
+        "w10_c10m_p2p5_s5",
+        "w10_c10m_p2p5_s10",
+        "w10_c10m_p5_s0",
+        "w10_c10m_p5_s2",
+        "w10_c10m_p5_s5",
+        "w10_c10m_p5_s10",
+        "w10_c10m_p25_s0",
+        "w10_c10m_p25_s2",
+        "w10_c10m_p25_s5",
+        "w10_c10m_p25_s10",
+        "w10_c50m_p1_s0",
+        "w10_c50m_p1_s2",
+        "w10_c50m_p1_s5",
+        "w10_c50m_p1_s10",
+        "w10_c50m_p2p5_s0",
+        "w10_c50m_p2p5_s2",
+        "w10_c50m_p2p5_s5",
+        "w10_c50m_p2p5_s10",
+        "w10_c50m_p5_s0",
+        "w10_c50m_p5_s2",
+        "w10_c50m_p5_s5",
+        "w10_c50m_p5_s10",
+        "w10_c50m_p25_s0",
+        "w10_c50m_p25_s2",
+        "w10_c50m_p25_s5",
+        "w10_c50m_p25_s10",
+        "w10_c100m_p1_s0",
+        "w10_c100m_p1_s2",
+        "w10_c100m_p1_s5",
+        "w10_c100m_p1_s10",
+        "w10_c100m_p2p5_s0",
+        "w10_c100m_p2p5_s2",
+        "w10_c100m_p2p5_s5",
+        "w10_c100m_p2p5_s10",
+        "w10_c100m_p5_s0",
+        "w10_c100m_p5_s2",
+        "w10_c100m_p5_s5",
+        "w10_c100m_p5_s10",
+        "w10_c100m_p25_s0",
+        "w10_c100m_p25_s2",
+        "w10_c100m_p25_s5",
+        "w10_c100m_p25_s10"
+      ],
+      "logical_cells": 64
+    },
+    "width_sensitivity_matrix": {
+      "purpose": "宽度与摩擦交互敏感性, 不用于重新选择主宽度",
+      "cell_ids": [
+        "w1_c10m_p5_s0",
+        "w1_c10m_p5_s2",
+        "w1_c10m_p5_s5",
+        "w1_c10m_p5_s10",
+        "w5_c10m_p5_s0",
+        "w5_c10m_p5_s2",
+        "w5_c10m_p5_s5",
+        "w5_c10m_p5_s10",
+        "w10_c10m_p5_s0",
+        "w10_c10m_p5_s2",
+        "w10_c10m_p5_s5",
+        "w10_c10m_p5_s10",
+        "w20_c10m_p5_s0",
+        "w20_c10m_p5_s2",
+        "w20_c10m_p5_s5",
+        "w20_c10m_p5_s10"
+      ],
+      "logical_cells": 16
+    },
+    "top1_concentration_stress": {
+      "purpose": "单票集中度压力, 仅诊断",
+      "cell_ids": [
+        "top1_c10m_p5_s0",
+        "top1_c10m_p5_s2",
+        "top1_c10m_p5_s5",
+        "top1_c10m_p5_s10"
+      ],
+      "logical_cells": 4
+    }
+  },
+  "overlap": {
+    "rule": "宽度矩阵 Top10% 参考切片 (w10_c10m_p5_s{0,2,5,10}) 与主矩阵对应格点 同 scenario_id 同结果, 必须逐字节一致; 违例 E018",
+    "cell_ids": [
+      "w10_c10m_p5_s0",
+      "w10_c10m_p5_s2",
+      "w10_c10m_p5_s5",
+      "w10_c10m_p5_s10"
+    ]
+  },
+  "cells": {
+    "w10_c1m_p1_s0": {
+      "scenario_id": "w10_c1m_p1_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p1_s2": {
+      "scenario_id": "w10_c1m_p1_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p1_s5": {
+      "scenario_id": "w10_c1m_p1_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p1_s10": {
+      "scenario_id": "w10_c1m_p1_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p2p5_s0": {
+      "scenario_id": "w10_c1m_p2p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p2p5_s2": {
+      "scenario_id": "w10_c1m_p2p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p2p5_s5": {
+      "scenario_id": "w10_c1m_p2p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p2p5_s10": {
+      "scenario_id": "w10_c1m_p2p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p5_s0": {
+      "scenario_id": "w10_c1m_p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p5_s2": {
+      "scenario_id": "w10_c1m_p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p5_s5": {
+      "scenario_id": "w10_c1m_p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p5_s10": {
+      "scenario_id": "w10_c1m_p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p25_s0": {
+      "scenario_id": "w10_c1m_p25_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p25_s2": {
+      "scenario_id": "w10_c1m_p25_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p25_s5": {
+      "scenario_id": "w10_c1m_p25_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c1m_p25_s10": {
+      "scenario_id": "w10_c1m_p25_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 1000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p1_s0": {
+      "scenario_id": "w10_c10m_p1_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p1_s2": {
+      "scenario_id": "w10_c10m_p1_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p1_s5": {
+      "scenario_id": "w10_c10m_p1_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p1_s10": {
+      "scenario_id": "w10_c10m_p1_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p2p5_s0": {
+      "scenario_id": "w10_c10m_p2p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p2p5_s2": {
+      "scenario_id": "w10_c10m_p2p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p2p5_s5": {
+      "scenario_id": "w10_c10m_p2p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p2p5_s10": {
+      "scenario_id": "w10_c10m_p2p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p5_s0": {
+      "scenario_id": "w10_c10m_p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix",
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p5_s2": {
+      "scenario_id": "w10_c10m_p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix",
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p5_s5": {
+      "scenario_id": "w10_c10m_p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix",
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p5_s10": {
+      "scenario_id": "w10_c10m_p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix",
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p25_s0": {
+      "scenario_id": "w10_c10m_p25_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p25_s2": {
+      "scenario_id": "w10_c10m_p25_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p25_s5": {
+      "scenario_id": "w10_c10m_p25_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c10m_p25_s10": {
+      "scenario_id": "w10_c10m_p25_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p1_s0": {
+      "scenario_id": "w10_c50m_p1_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p1_s2": {
+      "scenario_id": "w10_c50m_p1_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p1_s5": {
+      "scenario_id": "w10_c50m_p1_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p1_s10": {
+      "scenario_id": "w10_c50m_p1_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p2p5_s0": {
+      "scenario_id": "w10_c50m_p2p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p2p5_s2": {
+      "scenario_id": "w10_c50m_p2p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p2p5_s5": {
+      "scenario_id": "w10_c50m_p2p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p2p5_s10": {
+      "scenario_id": "w10_c50m_p2p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p5_s0": {
+      "scenario_id": "w10_c50m_p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p5_s2": {
+      "scenario_id": "w10_c50m_p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p5_s5": {
+      "scenario_id": "w10_c50m_p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p5_s10": {
+      "scenario_id": "w10_c50m_p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p25_s0": {
+      "scenario_id": "w10_c50m_p25_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p25_s2": {
+      "scenario_id": "w10_c50m_p25_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p25_s5": {
+      "scenario_id": "w10_c50m_p25_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c50m_p25_s10": {
+      "scenario_id": "w10_c50m_p25_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 50000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p1_s0": {
+      "scenario_id": "w10_c100m_p1_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p1_s2": {
+      "scenario_id": "w10_c100m_p1_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p1_s5": {
+      "scenario_id": "w10_c100m_p1_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p1_s10": {
+      "scenario_id": "w10_c100m_p1_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.01,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p2p5_s0": {
+      "scenario_id": "w10_c100m_p2p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p2p5_s2": {
+      "scenario_id": "w10_c100m_p2p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p2p5_s5": {
+      "scenario_id": "w10_c100m_p2p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p2p5_s10": {
+      "scenario_id": "w10_c100m_p2p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.025,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p5_s0": {
+      "scenario_id": "w10_c100m_p5_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p5_s2": {
+      "scenario_id": "w10_c100m_p5_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p5_s5": {
+      "scenario_id": "w10_c100m_p5_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p5_s10": {
+      "scenario_id": "w10_c100m_p5_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p25_s0": {
+      "scenario_id": "w10_c100m_p25_s0",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 0,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p25_s2": {
+      "scenario_id": "w10_c100m_p25_s2",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 2,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p25_s5": {
+      "scenario_id": "w10_c100m_p25_s5",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 5,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w10_c100m_p25_s10": {
+      "scenario_id": "w10_c100m_p25_s10",
+      "panel_membership": [
+        "primary_capacity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 100000000,
+      "participation_rate": 0.25,
+      "slippage_bps": 10,
+      "width_value": 0.1,
+      "eligible_as_primary": true,
+      "eligible_for_selection": true
+    },
+    "w1_c10m_p5_s0": {
+      "scenario_id": "w1_c10m_p5_s0",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.01,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w1_c10m_p5_s2": {
+      "scenario_id": "w1_c10m_p5_s2",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.01,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w1_c10m_p5_s5": {
+      "scenario_id": "w1_c10m_p5_s5",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.01,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w1_c10m_p5_s10": {
+      "scenario_id": "w1_c10m_p5_s10",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.01,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w5_c10m_p5_s0": {
+      "scenario_id": "w5_c10m_p5_s0",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.05,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w5_c10m_p5_s2": {
+      "scenario_id": "w5_c10m_p5_s2",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.05,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w5_c10m_p5_s5": {
+      "scenario_id": "w5_c10m_p5_s5",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.05,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w5_c10m_p5_s10": {
+      "scenario_id": "w5_c10m_p5_s10",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.05,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w20_c10m_p5_s0": {
+      "scenario_id": "w20_c10m_p5_s0",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "width_value": 0.2,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w20_c10m_p5_s2": {
+      "scenario_id": "w20_c10m_p5_s2",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "width_value": 0.2,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w20_c10m_p5_s5": {
+      "scenario_id": "w20_c10m_p5_s5",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "width_value": 0.2,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "w20_c10m_p5_s10": {
+      "scenario_id": "w20_c10m_p5_s10",
+      "panel_membership": [
+        "width_sensitivity_matrix"
+      ],
+      "width_mode": "percentile",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "width_value": 0.2,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "top1_c10m_p5_s0": {
+      "scenario_id": "top1_c10m_p5_s0",
+      "panel_membership": [
+        "top1_concentration_stress"
+      ],
+      "width_mode": "absolute_top_n",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 0,
+      "top_n": 1,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "top1_c10m_p5_s2": {
+      "scenario_id": "top1_c10m_p5_s2",
+      "panel_membership": [
+        "top1_concentration_stress"
+      ],
+      "width_mode": "absolute_top_n",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 2,
+      "top_n": 1,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "top1_c10m_p5_s5": {
+      "scenario_id": "top1_c10m_p5_s5",
+      "panel_membership": [
+        "top1_concentration_stress"
+      ],
+      "width_mode": "absolute_top_n",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 5,
+      "top_n": 1,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    },
+    "top1_c10m_p5_s10": {
+      "scenario_id": "top1_c10m_p5_s10",
+      "panel_membership": [
+        "top1_concentration_stress"
+      ],
+      "width_mode": "absolute_top_n",
+      "capital_cny": 10000000,
+      "participation_rate": 0.05,
+      "slippage_bps": 10,
+      "top_n": 1,
+      "eligible_as_primary": false,
+      "eligible_for_selection": false
+    }
+  }
+}

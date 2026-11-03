@@ -1,0 +1,170 @@
+{
+ "schema": "execution-preflight-v1",
+ "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+ "generated_at_utc": "2026-10-01T15:54:45Z",
+ "generator": "scripts/build_execution_preflight.py",
+ "protocol": {
+  "id": "retired_source_execution_cost_v1_2",
+  "path": "docs\\execution_protocol_v1.2.json",
+  "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+  "md_pin_match": true
+ },
+ "tests": {
+  "manifest_path": ".runtime\\test-manifests\\c4d8e42087809cee\\70649009e202\\test_count.json",
+  "manifest_sha256": "e19d572d3644f5829e4c4d6c6cc09c8246618a85cb230af71a2ed564133e7c16",
+  "command": "python tests/run_all.py",
+  "head_sha": "70649009e202e1dc80885e296708825916582236",
+  "dirty": false,
+  "files": 96,
+  "passed": 1691,
+  "total": 1691,
+  "skipped": 0,
+  "failed_files": [],
+  "started_at": "2026-10-01T15:05:13Z",
+  "ended_at": "2026-10-01T15:54:45Z",
+  "python": "3.12.13",
+  "inventory_sha256": "f2191d6957fcd7c83690ba95d3da675918ee3b9d317f74e9b6cd287504edb0e6",
+  "requirements_lock_sha256": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d"
+ },
+ "code": {
+  "git_head": "70649009e202e1dc80885e296708825916582236",
+  "branch": "master",
+  "head_aligned": true,
+  "tree_clean_at_build": true,
+  "code_dirs_drift_since_run": [],
+  "code_manifest": {
+   "explicit": true,
+   "hash": "9a5004a187dcdb756f4a8a1607388565646483d06c835a52fb82e7ead45fdc76",
+   "hash_algo": "sha256( 排序(relpath\u0000||content) )",
+   "n_files": 223,
+   "n_pkg": 76,
+   "n_entry": 147,
+   "scope": [
+    "certalpha/**/*.py",
+    "scripts/*.py",
+    "tests/run_all.py"
+   ],
+   "entry_scripts_covered": true,
+   "pkg_only_hash": "45ce91bf8831758bfdc2bdfc8a993ea150e3208d37049907042fa17fb06dbce5",
+   "manifest_file": "exec_code_9a5004a187dcdb75.json",
+   "manifest_dir": "PROJECT_ROOT/data/manifests",
+   "source": "certalpha.manifests.ensure_execution_code_manifest",
+   "note": "E6 P0-4 + 审计P1-04: 构建期现场重算 (非 latest 缓存封存件), 覆盖入口脚本"
+  }
+ },
+ "gates": {
+  "G1": {
+   "name": "数据纯度与PIT (E005错期fail-closed)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23",
+    "test_retired_source_masks.py": "pass 22/22"
+   },
+   "status": "PASS"
+  },
+  "G2": {
+   "name": "执行状态机与订单守恒",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G3": {
+   "name": "未来信息隔离 (前缀逐字节)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G4": {
+   "name": "费用金标 (10/5bps+佣金bps不被min掩盖+half-up+E010)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G5": {
+   "name": "滑点/冲击非负、对称、ADV单调",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G6": {
+   "name": "交易限制 (停牌/涨跌停/ST/次新/参与率/horizon)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G7": {
+   "name": "会计逐分恒等 (现金/持仓/公司行动)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G8": {
+   "name": "零成本基线等价 ≤20bps",
+   "sources": {
+    "test_execution_c3_gates.py": "pass 9/9"
+   },
+   "status": "PASS"
+  },
+  "G9": {
+   "name": "容量单调 (资本放大/参与率收紧)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G10": {
+   "name": "原子发布故障性 (幂等/自愈/异内容拒改)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G11": {
+   "name": "证据绑定 (现场重算比对)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G12": {
+   "name": "官方不干扰 (哈希前后不变+清单隔离)",
+   "sources": {
+    "test_execution_c3_gates.py": "pass 9/9",
+    "test_test_manifest_isolation.py": "pass 11/11"
+   },
+   "status": "PASS"
+  },
+  "G13": {
+   "name": "数据授权 (能力级, fail-closed)",
+   "sources": {
+    "test_execution_c3_gates.py": "pass 9/9",
+    "test_execution_p1_gates.py": "pass 10/10"
+   },
+   "status": "PASS",
+   "mode": "PASS-BY-DENIAL",
+   "note": "拒绝本身即通过: 无授权 → G13 拒绝样例 由源测试断言 rc≠0, 未发生任何真实数据加载"
+  }
+ },
+ "real_data": {
+  "outer": "NOT-AUTHORIZED",
+  "holdout": "SEALED",
+  "final": "SEALED",
+  "authorized_capabilities_present": false,
+  "loader_calls": {
+   "outer": 0,
+   "holdout": 0,
+   "final": 0
+  },
+  "loader_calls_note": "本脚本仅读协议/测试清单/git; 三类 loader 未导入",
+  "stray_result_dirs": [],
+  "batch5_consumed": false,
+  "g16": "RED (设计内, 迁移 apply 未获批)",
+  "c5_reselect": "NOT-STARTED"
+ },
+ "failures": []
+}

@@ -1,0 +1,122 @@
+{
+  "_note": "等价门参照: 由 certalpha_runs/pku_ml/pku_oof_v1/trial_ledger.json 程序化抽取 (d2_robust_v1 预注册), 基准臂 pred sha256 与 rank_ic 必须与本件逐位一致才采信 seed/perm 臂。生成于 2026-10-11。",
+  "cat_R": {
+    "1": {
+      "rank_ic_mean": 0.08494,
+      "pos_ic_share": 0.8313,
+      "n_val_days": 243,
+      "prediction_sha256": "ceddc091c3f2901dd8dde55f50384784364e76fcd96a22b6d39d49ba4ed83984"
+    },
+    "2": {
+      "rank_ic_mean": 0.09564,
+      "pos_ic_share": 0.8395,
+      "n_val_days": 243,
+      "prediction_sha256": "20264b5d15cf2155a86fff35d36ef2ccd9e7e5509730d07eb72aae8c703d64bf"
+    },
+    "3": {
+      "rank_ic_mean": 0.09708,
+      "pos_ic_share": 0.843,
+      "n_val_days": 242,
+      "prediction_sha256": "30d3613baa82eaf55d0f8b2fcc35f307651c2d64c9e4d68f328d89bbbca82d2b"
+    },
+    "4": {
+      "rank_ic_mean": 0.07719,
+      "pos_ic_share": 0.7569,
+      "n_val_days": 144,
+      "prediction_sha256": "a460a8b12592378fcdac6d26501a405158dad262cfaf326ddecd7e8d4b522c94"
+    }
+  },
+  "cat_RA": {
+    "1": {
+      "rank_ic_mean": 0.09199,
+      "pos_ic_share": 0.8272,
+      "n_val_days": 243,
+      "prediction_sha256": "58b1bce316da80e399244637b111c9d85bf0861a0c09da92e049c5006175fefe"
+    },
+    "3": {
+      "rank_ic_mean": 0.09635,
+      "pos_ic_share": 0.843,
+      "n_val_days": 242,
+      "prediction_sha256": "1e472480a7078f52ffab92c80d1db82dff00b8285dbba6db9fd85b82fcdb0b15"
+    },
+    "2": {
+      "rank_ic_mean": 0.09475,
+      "pos_ic_share": 0.8724,
+      "n_val_days": 243,
+      "prediction_sha256": "350b1d45247040677d3f6ab2a2ccb0dee423b0a3c839a7e85e83cae2d22e37f8"
+    },
+    "4": {
+      "rank_ic_mean": 0.07789,
+      "pos_ic_share": 0.7639,
+      "n_val_days": 144,
+      "prediction_sha256": "45e23922fb1481339fbdba5791da423e041ac95508684078137ab54e64bab3dd"
+    }
+  },
+  "catr_R": {
+    "1": {
+      "rank_ic_mean": 0.11518,
+      "pos_ic_share": 0.8724,
+      "n_val_days": 243,
+      "prediction_sha256": "6fd2ff0eca959020baeb2a22971a083c9ea1afb3dd28b4105eb38e3c42822004"
+    },
+    "2": {
+      "rank_ic_mean": 0.11442,
+      "pos_ic_share": 0.8848,
+      "n_val_days": 243,
+      "prediction_sha256": "51c74451a6e085297cb06b6ff9a2c6f4039a1f64be24d8eeab6b5f1b72e0cda0"
+    },
+    "3": {
+      "rank_ic_mean": 0.1355,
+      "pos_ic_share": 0.9669,
+      "n_val_days": 242,
+      "prediction_sha256": "2873e717f2748a0892fea3e6ea72d4ec8660904d75ee1e3639bc5ec1e59b13b3"
+    },
+    "4": {
+      "rank_ic_mean": 0.11681,
+      "pos_ic_share": 0.7847,
+      "n_val_days": 144,
+      "prediction_sha256": "fb363d4620907db3ee32236591b41f2ed9b511f290adf302ce3633f3dddc2912"
+    }
+  },
+  "catr_RA": {
+    "1": {
+      "rank_ic_mean": 0.11932,
+      "pos_ic_share": 0.8765,
+      "n_val_days": 243,
+      "prediction_sha256": "d247ad2256956eebcbe68f245181f053650ad3248050e8e84303ec26501f99a3"
+    },
+    "2": {
+      "rank_ic_mean": 0.11458,
+      "pos_ic_share": 0.8889,
+      "n_val_days": 243,
+      "prediction_sha256": "b3c48b9490a12783158127ce3b1c004764cbd18b2d5a5acaf0e8923a544e43e4"
+    },
+    "3": {
+      "rank_ic_mean": 0.13501,
+      "pos_ic_share": 0.9669,
+      "n_val_days": 242,
+      "prediction_sha256": "08d0fd4be1c39b7b2c8f5b8e4ba066a52fa2607ecd4b6b451e8753841762ce2c"
+    },
+    "4": {
+      "rank_ic_mean": 0.11791,
+      "pos_ic_share": 0.7847,
+      "n_val_days": 144,
+      "prediction_sha256": "e31291a2f10d7c0aac28ec86ac1aaf2293e7691c11b47ed9825475dddd6dcb5b"
+    }
+  },
+  "_baseline_folds_1_4": {
+    "folds": [
+      1,
+      4
+    ],
+    "n_days": 387,
+    "mean_rankic": 0.11879,
+    "howto": "ic_daily_catr_RA.csv 按折窗口 (2019-12-31,2020-12-31]∪(2022-12-31,2023-08-07] 过滤后逐日均值; fold1 段回读=0.11932 与冻结一致"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "scope": {
+    "universe": "REPLACE: PIT universe and source",
+    "data_version": "REPLACE: data snapshot, industry/style sources and units",
+    "label": "REPLACE: forward return timing, horizon=5 sessions",
+    "costs": "REPLACE: execution registry protocol and assumptions",
+    "research_family_id": "REPLACE: registered combination research family"
+  },
+  "inputs": {
+    "panel": "inputs/panel.parquet",
+    "labels": "inputs/labels.parquet",
+    "calendar": "inputs/trading_calendar.json",
+    "benchmark": "inputs/benchmark.parquet",
+    "industries": "inputs/industries.parquet",
+    "style:size": "inputs/size_exposure.parquet",
+    "style:beta": "inputs/beta_exposure.parquet",
+    "pool": "inputs/pool.jsonl",
+    "registry": "../profiles/pku_certalpha/evaluation_protocol_registry_v1.json",
+    "actions": "inputs/corporate_actions.json"
+  },
+  "hyp_id": "REPLACE: registered exploratory hypothesis ID",
+  "hyp_registry": "../certalpha_runs/hyp_registry.jsonl",
+  "factor_ids": ["REPLACE_F1", "REPLACE_F2", "REPLACE_F3", "REPLACE_F4", "REPLACE_F5"],
+  "directions": {"REPLACE_F1": 1, "REPLACE_F2": 1, "REPLACE_F3": 1, "REPLACE_F4": 1, "REPLACE_F5": 1},
+  "feature_start": "2021-01-04",
+  "start": "2022-01-04",
+  "combination": {
+    "lookback": 120,
+    "min_train": 60,
+    "horizon": 5,
+    "embargo": 1,
+    "rebalance_days": 5,
+    "min_factors": 5,
+    "max_factors": 30,
+    "correlation_limit": 0.65,
+    "condition_limit": 50,
+    "residual_ic_min": 0.005,
+    "weighting": "icir",
+    "max_factor_weight": 0.35,
+    "max_factor_change": 0.20,
+    "decay_periods": 10,
+    "decay_ic": 0
+  },
+  "constraints": {
+    "max_weight": 0.015,
+    "max_active_weight": 0.03,
+    "tracking_error": 0.07,
+    "industry_deviation": 0.05,
+    "style_deviation": 0.5,
+    "turnover": 0.30,
+    "initial_turnover": 1.0,
+    "risk_aversion": 1.0,
+    "cost_penalty": 0.001,
+    "covariance_shrinkage": 0.1,
+    "annualization": 252
+  },
+  "risk": {"lookback": 120, "min_history": 60, "alpha_scale": 0.001},
+  "execution": {"capital_cny": 10000000, "participation_rate": 0.05}
+}

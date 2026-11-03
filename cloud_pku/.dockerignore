@@ -1,0 +1,13 @@
+.git
+.venv
+.pytest_cache
+.runtime
+certalpha_runs
+data
+data_wind
+task[0-9]*_data
+Temp
+__pycache__
+*.pyc
+*.log
+*.zip

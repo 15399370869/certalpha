@@ -1,0 +1,3 @@
+{"nested_k": 1, "batch": null, "event": "authorized", "at": "2026-09-24 13:13:22", "inner_protocol_hash": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "weight_arm": "row", "refit_prediction_sha256": {"ridge_RA_row_1": "8459b60c1b8faa18c90cf9fb0a68b8cca1c67d7275dbcbb42d6a732880d28c93"}}
+{"nested_k": 1, "event": "rejected_rescore", "batch": null, "at": "2026-09-24 13:13:22", "inner_protocol_hash": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "prior_record": true}
+{"nested_k": 1, "event": "rejected_rescore", "batch": null, "at": "2026-09-24 13:13:22", "inner_protocol_hash": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "prior_record": true}

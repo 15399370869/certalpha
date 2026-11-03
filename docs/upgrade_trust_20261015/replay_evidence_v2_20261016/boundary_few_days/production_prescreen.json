@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "mean_rankic": 0.0,
+  "icir": 0.0,
+  "coverage": 0.1394,
+  "daily_ic_series_mean": 0.0,
+  "turnover": 0.0,
+  "turnover_detail": {},
+  "cs_autocorr": 0.0,
+  "monotonicity": 0.0,
+  "strict_monotonic": false,
+  "group_means": [],
+  "top_bottom_spread": 0.0,
+  "annual_turnover": 0.0,
+  "monthly_ic_pos_share": 0.0,
+  "n_months": 0,
+  "icir_valid": false,
+  "monotonicity_pvalue": null,
+  "signal_halflife_days": null,
+  "autocorr_lags": {},
+  "failures": [
+    "有效截面日不足(13<20)"
+  ]
+}

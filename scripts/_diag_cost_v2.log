@@ -1,0 +1,6 @@
+1_impact_base              ann=-0.0199 cost=0.8850 to=1.707 end_eq=0.8282
+2_impact_K0_slip5          ann=+0.0730 cost=0.4910 to=1.546 end_eq=1.3779
+3_impact_K0_cap0           ann=+0.0730 cost=0.4910 to=1.546 end_eq=1.3779
+4_impact_noSlip_nok_nocap  ann=+0.0927 cost=0.3484 to=1.486 end_eq=1.5363
+5_fixed_ref                ann=+0.0730 cost=0.4910 to=1.546 end_eq=1.3779
+6_gross_ref                ann=+0.1285 cost=0.0000 to=1.366 end_eq=1.8743

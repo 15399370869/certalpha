@@ -1,0 +1,416 @@
+// API 设置页 — Hermes ModelsPage 风格: 多 Provider 注册表(可命名接入任意 OpenAI 兼容端点)
+// Provider 卡片: 名称/端点/模型/key尾号 + 激活/测试/删除; 底部新建表单
+import { Bot, Check, KeyRound, Loader2, Pencil, PlugZap, Plus, RefreshCw, ShieldAlert, Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { LlmConnectionTest, LlmSettings, ProviderRow } from '../lib/api'
+import { api } from '../lib/api'
+import { Btn, Panel, PanelHead } from '../components/ui'
+
+interface FormState {
+  name: string
+  base_url: string
+  api_key: string
+  model: string
+  temperature: string
+  models: string
+  remember_key: boolean
+}
+
+const EMPTY_FORM: FormState = { name: '', base_url: '', api_key: '', model: '', temperature: '0.7', models: '', remember_key: false }
+
+export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [providers, setProviders] = useState<ProviderRow[]>([])
+  const [s, setS] = useState<LlmSettings | null>(null)
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [editing, setEditing] = useState('')       // 正在编辑的 provider 名; '' = 新建
+  const [saved, setSaved] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState('')             // 忙的 provider 名(激活/删除/测试中)
+  const [test, setTest] = useState<LlmConnectionTest | null>(null)
+  const [showBoundary, setShowBoundary] = useState(false)
+
+  const load = async () => {
+    const [rows, settings] = await Promise.all([api.providers(), api.llmSettings()])
+    setProviders(rows.providers)
+    setS(settings)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    setTest(null); setSaved(''); setErr('')
+    load().catch((e) => setErr(`加载设置失败：${String(e.message ?? e)}`))
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fillForm = (p: ProviderRow) => {
+    setEditing(p.name)
+    setForm({
+      name: p.name, base_url: p.base_url, api_key: '', model: p.model,
+      temperature: p.temperature != null ? String(p.temperature) : '0.7',
+      models: (p.models ?? []).join(', '),
+      remember_key: Boolean(p.remember_key),
+    })
+    setErr(''); setSaved(''); setTest(null)
+  }
+
+  const fillSufe = () => {
+    const existing = providers.find((p) => p.base_url.startsWith('https://newapi.sufe.edu.cn/'))
+    setEditing(existing?.name ?? '')
+    setForm({ ...EMPTY_FORM, name: existing?.name ?? '财大',
+      base_url: 'https://newapi.sufe.edu.cn/v1', model: existing?.model || 'deepseek-v4.1-flash',
+      temperature: existing?.temperature != null ? String(existing.temperature) : EMPTY_FORM.temperature,
+      models: (existing?.models?.length ? existing.models : ['deepseek-v4.1-flash']).join(', '),
+      remember_key: Boolean(existing?.remember_key) })
+    setErr(''); setSaved(''); setTest(null)
+  }
+
+  const saveProvider = async (activate: boolean) => {
+    setErr(''); setSaved(''); setTest(null)
+    if (!form.name.trim()) { setErr('请填写 provider 名称'); return }
+    if (!form.base_url.trim()) { setErr('请填写 Base URL'); return }
+    if (!form.model.trim()) { setErr('请填写默认模型'); return }
+    const temperature = Number(form.temperature)
+    if (!form.temperature.trim() || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) {
+      setErr('温度须为 0 至 2 之间的数字'); return
+    }
+    setBusy('__save__')
+    try {
+      await api.providerUpsert({
+        name: form.name.trim(), base_url: form.base_url.trim(),
+        model: form.model.trim(), temperature,
+        models: form.models.split(',').map((x) => x.trim()).filter(Boolean),
+        api_key: form.api_key,               // 非空才覆盖旧 key; 后端字段名保持一致
+        remember_key: form.remember_key,
+        activate,
+      })
+      setSaved(`${activate ? '已保存并激活' : '已保存'}「${form.name.trim()}」；尚未验证连接`)
+      setForm(EMPTY_FORM); setEditing('')
+      await load()
+    } catch (e) {
+      setErr(String((e as Error).message ?? e))
+    } finally { setBusy('') }
+  }
+
+  const activateProvider = async (name: string) => {
+    setBusy(name); setErr(''); setTest(null); setSaved('')
+    try {
+      await api.providerActivate(name)
+      setSaved(`已激活「${name}」；请测试连接确认模型可用`)
+      await load()
+    } catch (e) {
+      setErr(String((e as Error).message ?? e))
+    } finally { setBusy('') }
+  }
+
+  const deleteProvider = async (name: string) => {
+    if (!window.confirm(`删除 provider「${name}」？其配置、进程内密钥和已保存的本机凭据将被移除。`)) return
+    setBusy(name); setTest(null); setErr(''); setSaved('')
+    try {
+      await api.providerDelete(name)
+      setSaved(`已删除「${name}」`)
+      await load()
+    } catch (e) {
+      setErr(String((e as Error).message ?? e))
+    } finally { setBusy('') }
+  }
+
+  const testConnection = async () => {
+    if (!s) return
+    setBusy('__test__'); setTest(null); setErr(''); setSaved('')
+    try {
+      const result = await api.llmTest({ provider: s.provider, endpoint: s.endpoint, model: s.model })
+      setTest(result.ok && result.check !== 'chat_completion'
+        ? { ok: false, error: '服务器仍运行旧版测试接口；请重启工作台服务后再验证真实对话。' }
+        : result)
+    } catch (e) {
+      setTest({ ok: false, error: String((e as Error).message ?? e) })
+    } finally { setBusy('') }
+  }
+
+  // Some gateways accept model IDs omitted by /models. Keep local additions visible.
+  const discovered = test?.ok ? [...new Set([
+    ...(s?.model ? [s.model] : []), ...(test.models ?? []), ...(s?.models ?? []),
+  ])] : []
+  const locallyAdded = discovered.filter((m) => !test?.models?.includes(m))
+
+  if (!open) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-6"
+      role="dialog" aria-modal="true" aria-label="API 设置"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="w-full max-w-4xl space-y-5">
+      {/* 头部 + Provider 卡片列表 */}
+      <Panel>
+        <PanelHead
+          title="API 设置"
+          sub={s?.mode ?? '当前为离线模式，未配置 API Key'}
+          right={
+            <div className="flex items-center gap-2">
+              <KeyRound size={15} className="text-muted" aria-hidden />
+              <button type="button" onClick={onClose}
+                className="inline-flex items-center gap-1 rounded border border-line bg-panel2 px-2 py-1 text-xs text-muted transition-colors hover:border-bad/50 hover:text-bad"
+                aria-label="关闭设置">
+                <X size={13} /> 关闭
+              </button>
+            </div>
+          }
+        />
+        <div className="space-y-3 px-5 py-4">
+          {providers.length === 0 && (
+            <div className="rounded border border-dashed border-line bg-panel2/40 px-4 py-6 text-center text-xs text-muted">
+              尚未接入任何 Provider — 在下方表单填写「名称 + Base URL + API Key + 模型」即可接入任意 OpenAI 兼容端点（可命名多个，随时切换）。
+            </div>
+          )}
+          {providers.map((p) => (
+            <div key={p.name}
+              className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded border px-4 py-3 ${
+                p.active ? 'border-ok/40 bg-ok/5' : 'border-line bg-panel2/40'}`}>
+              <div className="flex min-w-[180px] flex-1 flex-col">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-ink">{p.name}</span>
+                  {p.active
+                    ? <span className="inline-flex items-center gap-1 rounded border border-ok/40 bg-ok/10 px-1.5 py-0.5 text-[10px] text-ok"><Check size={9} /> 当前</span>
+                    : <span className="rounded border border-line bg-bg px-1.5 py-0.5 text-[10px] text-muted">未激活</span>}
+                </div>
+                <span className="mt-0.5 truncate font-mono text-[11px] text-muted" title={p.base_url}>
+                  {p.base_url} · {p.model || '未设默认模型'}
+                </span>
+                <span className="mt-0.5 text-[11px] text-muted">
+                  {p.has_key ? `API Key 已配置（…${p.key_tail}）` : '未配置 API Key'}
+                  {p.remember_key && <span className="ml-2 text-muted">本机已记住 · 重启自动恢复</span>}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Btn variant={p.active ? 'ghost' : 'primary'} 
+                  disabled={p.active || busy !== ''}
+                  onClick={() => activateProvider(p.name)}>
+                  {busy === p.name ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                  {p.active ? '使用中' : '激活'}
+                </Btn>
+                <Btn variant="ghost"  disabled={busy !== ''} onClick={() => fillForm(p)}>
+                  <Pencil size={13} /> 编辑
+                </Btn>
+                <Btn variant="ghost"  disabled={busy !== ''} onClick={() => deleteProvider(p.name)}>
+                  <Trash2 size={13} /> 删除
+                </Btn>
+              </div>
+            </div>
+          ))}
+
+          {/* 新建/编辑表单 */}
+          <div className="rounded border border-line bg-panel2/40 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+                {editing ? <Pencil size={14} className="text-brand" /> : <Plus size={14} className="text-brand" />}
+                {editing ? `编辑「${editing}」` : '接入新 Provider（可命名）'}
+              </span>
+              <button type="button" onClick={fillSufe} disabled={busy !== ''}
+                className="text-xs text-brand hover:underline disabled:opacity-50">填入财大 NewAPI</button>
+              {editing && (
+                <button type="button" onClick={() => { setEditing(''); setForm(EMPTY_FORM); setErr('') }}
+                  disabled={busy !== ''}
+                  className="text-xs text-muted hover:text-bad">取消编辑</button>
+              )}
+            </div>
+            <fieldset disabled={busy !== ''} className="grid min-w-0 gap-3 grid-cols-2">
+              <Field label="名称（自定义标识, 如 bai-deepseek-v4-flash）">
+                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  disabled={!!editing}
+                  className="w-full rounded border border-line bg-bg px-2.5 py-1.5 font-mono text-sm"
+                  placeholder="my-provider" />
+              </Field>
+              <Field label="Base URL（粘贴完整 /chat/completions 地址也会自动修正）">
+                <input value={form.base_url} onChange={(e) => setForm({ ...form, base_url: e.target.value })}
+                  className="w-full rounded border border-line bg-bg px-2.5 py-1.5 font-mono text-sm"
+                  placeholder="https://api.b.ai/v1" />
+              </Field>
+              <Field label="API Key（留空则保留原 key）">
+                <input type="password" value={form.api_key} onChange={(e) => setForm({ ...form, api_key: e.target.value })}
+                  className="w-full rounded border border-line bg-bg px-2.5 py-1.5 font-mono text-sm"
+                  placeholder="sk-…" autoComplete="off" />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="默认模型">
+                  <input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })}
+                    className="w-full rounded border border-line bg-bg px-2.5 py-1.5 font-mono text-sm"
+                    placeholder="deepseek-v4-flash" />
+                </Field>
+                <Field label="温度 (0–2)">
+                  <input value={form.temperature} onChange={(e) => setForm({ ...form, temperature: e.target.value })}
+                    className="w-full rounded border border-line bg-bg px-2.5 py-1.5 font-mono text-sm" />
+                </Field>
+              </div>
+              <Field label="模型自动切换链（逗号分隔, 失败按序回退）">
+                <input value={form.models} onChange={(e) => setForm({ ...form, models: e.target.value })}
+                  className="w-full rounded border border-line bg-bg px-2.5 py-1.5 font-mono text-sm"
+                  placeholder="deepseek-v4-flash, deepseek-v4-pro" />
+              </Field>
+              <label className="flex items-start gap-2 text-sm text-muted col-span-2">
+                <input type="checkbox" checked={form.remember_key}
+                  onChange={(e) => setForm({ ...form, remember_key: e.target.checked })}
+                  className="mt-1 accent-brand" />
+                <span>在本机记住密钥（Windows 凭据管理器）
+                  <span className="mt-1 block text-xs">当前 Windows 用户下重启自动恢复；取消勾选并保存可移除已保存凭据。项目文件不保存密钥。</span>
+                </span>
+              </label>
+              <div className="flex flex-wrap items-center gap-3 col-span-2">
+                <Btn variant="primary" disabled={busy !== ''} onClick={() => saveProvider(false)}>
+                  {editing ? '保存修改' : '保存'}
+                </Btn>
+                <Btn variant="primary" disabled={busy !== ''} onClick={() => saveProvider(true)}>
+                  保存并激活
+                </Btn>
+                <Btn onClick={testConnection} disabled={busy !== '' || !s?.has_key}>
+                  {busy === '__test__'
+                    ? <Loader2 size={13} className="animate-spin" />
+                    : <PlugZap size={13} />} 测试当前连接
+                </Btn>
+                {saved && <span role="status" className="break-words text-xs text-muted">{saved}</span>}
+                {err && <span role="alert" className="break-words text-xs text-bad">{err}</span>}
+              </div>
+            </fieldset>
+            <p className="mt-3 break-words text-xs leading-relaxed text-muted">
+              测试对象：{s?.provider || '未激活'} · {s?.model || '未设模型'}。表单中尚未保存的修改不参与测试。
+            </p>
+          </div>
+
+          {/* 测试结果 + 发现的模型 */}
+          <div className="flex flex-col gap-3">
+            <div role="status" aria-live="polite" className={`break-words rounded border px-4 py-3 text-xs leading-relaxed ${
+              test == null ? 'border-line bg-panel2/40 text-muted'
+              : test.ok ? 'border-ok/30 bg-ok/5 text-ok'
+              : 'border-bad/30 bg-bad/5 text-bad'
+            }`}>
+              {test == null && (
+                <>{busy === '__test__' ? '正在用当前默认模型验证真实对话，请稍候…'
+                  : '保存只更新配置。测试会发起一次小型流式对话（可能消耗少量额度），收到完整回复才通过；不会自动换模型。模型列表发现是附加检查。'}</>
+              )}
+              {test != null && test.ok && (
+                <>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check size={13} className="shrink-0" /> 真实对话已验证 · {test.provider} · {test.model}
+                  </span>
+                  <div className="mt-1">{test.transport === 'sse' ? 'SSE 流式回复' : 'JSON 完整回复（上游未使用流式返回）'}
+                    {' · '}{test.chat_latency_ms ?? test.latency_ms}ms · {discovered.length} 个可选模型
+                    （接口列出 {test.models_count ?? 0} 个{locallyAdded.length > 0 ? `，本地补充 ${locallyAdded.length} 个` : ''}）</div>
+                  <div className="mt-1 break-all">{test.endpoint} · {test.checked_at}</div>
+                  {test.models_warning && <div className="mt-1 text-muted">对话可用，但模型列表获取失败：{test.models_warning}</div>}
+                </>
+              )}
+              {test != null && !test.ok && (
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldAlert size={13} className="shrink-0" /> {test.stale ? '测试结果已过期' : '对话验证失败'}: {test.error}
+                </span>
+              )}
+            </div>
+            {discovered.length > 0 && (
+              <div className="rounded border border-line bg-panel2/40 p-3">
+                <div className="mb-2 flex items-center justify-between text-xs text-muted">
+                  <span className="min-w-0 flex-1">可选模型（含本地补充；点击填入表单，保存后生效；未逐个验证）</span>
+                  <button type="button" disabled={busy !== ''} onClick={testConnection}
+                    className="inline-flex shrink-0 items-center gap-1 text-brand hover:underline">
+                    <RefreshCw size={11} /> 重新测试
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {discovered.map((m) => (
+                    <button key={m} type="button"
+                      disabled={busy !== ''}
+                      onClick={() => setForm((f) => ({ ...f, model: m }))}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-[11px] transition-colors ${
+                        m === form.model ? 'border-ok/50 bg-ok/10 text-ok' : 'border-line bg-bg text-muted hover:border-brand-dim hover:text-brand'
+                      }`}>
+                      {m === form.model && <Check size={10} />} {m}
+                      {locallyAdded.includes(m) && <span className="text-[10px]">（本地补充）</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <ul className="space-y-1.5 rounded border border-line bg-panel2/40 p-3 text-xs leading-relaxed text-muted">
+              <li>· Provider 名称/端点/模型保存在本地注册表（<span className="font-mono">certalpha_runs/workspace/providers.json</span>），重启后自动恢复上次激活项。</li>
+              <li>· API Key 默认仅保存在当前进程。选择「在本机记住」后由 Windows 凭据管理器保存，重启自动恢复；端点变更会解除原凭据绑定。BAI 环境密钥仅用于 BAI provider。</li>
+              <li>· Key 不写入运行历史、报告与 trial ledger。</li>
+              <li>· 未配置 Key 时，离线因子生成与回测完全可用。</li>
+              <li>· 真实调用失败显式报错，绝不静默回退为"成功"。</li>
+            </ul>
+          </div>
+        </div>
+      </Panel>
+
+      {/* AI 对话入口提示 */}
+      <Panel>
+        <PanelHead title="生效范围" sub="配置如何作用到各功能" />
+        <div className="grid gap-3 px-5 py-4 text-xs leading-relaxed text-muted grid-cols-3">
+          <div className="rounded border border-line bg-panel2/40 p-3">
+            <div className="mb-1 inline-flex items-center gap-1.5 font-medium text-ink">
+              <Bot size={13} className="text-brand" /> AI 对话
+            </div>
+            对话页头部可随时手动切换模型（本页发现的列表）；默认按激活 provider 的模型链自动回退。
+          </div>
+          <div className="rounded border border-line bg-panel2/40 p-3">
+            <div className="mb-1 inline-flex items-center gap-1.5 font-medium text-ink">
+              <Bot size={13} className="text-brand" /> AI 生成因子
+            </div>
+            因子实验室的 LLM 生成走当前激活 provider（RAG 证据 + 原理闸门修订回路）。
+          </div>
+          <div className="rounded border border-line bg-panel2/40 p-3">
+            <div className="mb-1 inline-flex items-center gap-1.5 font-medium text-ink">
+              <Bot size={13} className="text-brand" /> 模型留痕
+            </div>
+            每次调用的 provider/模型/温度/prompt 哈希写入 trial ledger 可审计。
+          </div>
+        </div>
+      </Panel>
+
+      {/* 研究边界与风险披露(折叠保留) */}
+      <Panel className="border-warn/25">
+        <PanelHead
+          title="研究边界与风险披露"
+          sub="默认折叠 — 展开查看治理控制与诚实声明"
+          right={
+            <Btn onClick={() => setShowBoundary((v) => !v)}>
+              {showBoundary ? '收起' : '展开'}
+            </Btn>
+          }
+        />
+        {showBoundary && (
+          <div className="space-y-2.5 px-5 py-4 text-sm leading-relaxed">
+            <div className="flex flex-wrap gap-2 text-xs">
+              {['NO AUTO-FILL CITATIONS', 'RAG FAIL-CLOSED', 'MODEL VERSION LOGGED', 'PROTOCOL SEALED'].map((t) => (
+                <span key={t} className="rounded border border-ok/40 px-2 py-0.5 font-mono text-ok">{t}</span>
+              ))}
+            </div>
+            <p className="flex items-start gap-2 text-xs">
+              <ShieldAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+              <span><span className="font-mono text-warn">snapshot_padded</span>
+                ：当前股票池为单期快照，不等同于完整历史 PIT 成分，存在幸存者偏差——所有结论以此为限。</span>
+            </p>
+            <p className="flex items-start gap-2 text-xs">
+              <ShieldAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+              <span><span className="font-mono text-warn">next_open</span>
+                ：正式研究使用下一交易日开盘执行口径，杜绝"当日收盘算信号当日收盘成交"的泄漏。</span>
+            </p>
+            <p className="flex items-start gap-2 text-xs">
+              <ShieldAlert size={14} className="mt-0.5 shrink-0 text-bad" aria-hidden />
+              <span><span className="font-medium text-bad">不构成投资建议</span>
+                ：历史回测不代表未来收益，系统不会自动下单。通过验证仅表示"证据链完整"。</span>
+            </p>
+          </div>
+        )}
+      </Panel>
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs text-muted">{label}</span>
+      {children}
+    </label>
+  )
+}

@@ -1,0 +1,39 @@
+[seg] 00_open: target=3.6 out=3.60
+[seg] c01: target=3.2 out=3.20
+[seg] s_problem: target=12.0 out=12.00
+[seg] c02: target=3.2 out=3.20
+[seg] s_method: target=12.5 out=12.52
+[seg] s_boundary: target=14.5 out=14.52
+[seg] c03: target=3.2 out=3.20
+[seg] 02_rag: target=10.5 out=10.52
+[seg] 03_src: target=26.0 out=26.00
+[seg] c04: target=3.2 out=3.20
+[seg] 04_chat_pre: target=22.0 out=22.04
+[seg] z_reason: target=6.5 out=6.52
+[seg] c_gate: target=6.2 out=6.20
+[seg] 07_gate: target=14.0 out=14.04
+[seg] c05: target=3.2 out=3.20
+[seg] 05_lab: target=9.5 out=9.44
+[seg] 06_history: target=9.0 out=9.00
+[seg] s_evidence: target=13.5 out=13.52
+[seg] 07_d2: target=2.2 out=1.12
+[seg] 08_d3: target=2.2 out=1.12
+[seg] c06: target=3.2 out=3.20
+[seg] deploy: target=21.3 out=21.40
+[seg] 99_end: target=12.5 out=12.52
+[concat] 215.28s (3分35秒)
+[audio] 00_open: atempo 1.24 (4.0s → 3.2s)
+[audio] c01: atempo 1.22 (3.5s → 2.9s)
+[audio] s_problem: atempo 1.01 (11.7s → 11.7s)
+[audio] c02: atempo 1.15 (3.3s → 2.9s)
+[audio] c03: atempo 1.13 (3.2s → 2.9s)
+[audio] c04: atempo 1.14 (3.2s → 2.9s)
+[audio] z_reason: atempo 1.05 (6.5s → 6.2s)
+[audio] c_gate: atempo 1.31 (7.7s → 5.9s)
+[audio] c05: atempo 1.21 (3.5s → 2.9s)
+[audio] 05_lab: atempo 1.04 (9.5s → 9.2s)
+[audio] 06_history: atempo 1.06 (9.2s → 8.7s)
+[audio] c06: atempo 1.08 (3.1s → 2.9s)
+[final] D:\Quantity Finance\ai挖掘因子\certalpha\submission_assets_v4\03_video\复赛运行视频_v4.mp4 dur=215.3s
+[scan] 近全白帧(>250): 无
+[log] speed_log_v4.json 写入

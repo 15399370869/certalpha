@@ -1,0 +1,58 @@
+{
+  "schema": "certalpha.tsfresh-abcd-pilot/v3",
+  "pilot_id": "tsfresh_abcd_csmar_resource_probe_v3",
+  "status": "REGISTERED_BEFORE_EXECUTION",
+  "registered_at_utc": "2026-10-23T11:03:00Z",
+  "supersedes": "v2 stopped before feature output after approximately 9 minutes because the 60-security by 10-session-stride extraction was not proportionate for an initial resource probe",
+  "parent_protocol": "profiles/pku_certalpha/tsfresh_abcd_protocol_v1.json",
+  "data_root": "data/pku_csmar_after_close_dev_v6",
+  "development_only": true,
+  "sealed_holdout_access_allowed": false,
+  "sample": {
+    "universe_source": "profiles/pku_certalpha/dl_pool_top200.json",
+    "universe_rule": "first 30 securities in the previously frozen 2019 average-amount top-200 order; suffix-normalized only",
+    "security_count": 30,
+    "minimum_cross_section": 20,
+    "start": "2020-01-02",
+    "end": "2023-07-24",
+    "asof_stride_sessions": 20,
+    "window_sessions": 60,
+    "minimum_observations": 40,
+    "missing_signal_rule": "drop incomplete derived-signal rows within each historical sample window; never forward-fill or backward-fill; require at least 40 complete rows after dropping",
+    "forward_return_horizon_sessions": 5
+  },
+  "split": {
+    "method": "four expanding walk-forward folds from five chronological as-of blocks",
+    "outer_fold_count": 4,
+    "purge_sessions": 5,
+    "rule": "a train sample is removed when its label exit position is on or after the first outer-test as-of position"
+  },
+  "features": {
+    "A": "all 30 registered CSMAR hand-crafted features",
+    "B": "tsfresh EfficientFCParameters; fold-local missingness/variance filter then top 250 by absolute train-only Spearman relevance",
+    "C": "arm B pruned to at most 100 by train-only relevance and pairwise rank-correlation <= 0.85",
+    "D": "arm C plus at most 20 nonlinear feature-space GA combinations selected on train only"
+  },
+  "model": {
+    "type": "Ridge",
+    "alpha": 10.0,
+    "preprocessing": "train-fold median imputation and train-fold standardization",
+    "same_for_all_arms": true
+  },
+  "ga": {
+    "execution_gate": "profiles/pku_certalpha/tsfresh_abcd_protocol_v1.json#ga_admission_gate",
+    "population": 40,
+    "generations": 12,
+    "seeds": [101, 211, 307, 401, 503, 601, 701, 809],
+    "max_selected_combinations": 20,
+    "operators": ["product", "abs_difference", "minimum", "maximum"]
+  },
+  "primary_metric": "paired mean outer daily RankIC",
+  "portfolio_claim_authorized": false,
+  "decision_rule": {
+    "tsfresh_helpful_in_this_probe": "B mean outer RankIC > A and B worst-fold RankIC >= A worst-fold RankIC - 0.005",
+    "diversity_helpful_in_this_probe": "C/B feature ratio <= 0.5 and C mean outer RankIC >= 0.95 * B when B is positive",
+    "ga_helpful_in_this_probe": "D is admitted, D mean outer RankIC > C and D worst-fold RankIC >= C worst-fold RankIC - 0.005"
+  },
+  "claim_boundary": "This smaller deterministic resource probe is not the full registered campaign. It can reject an uneconomic configuration or motivate a full rerun, but cannot establish full-universe, sealed-holdout, point-in-time or net-profit claims."
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "hypothesis-formula-alignment-acceptance/v1",
+  "recorded_at_utc": "2026-11-03T07:51:52.973639+00:00",
+  "authorization": "User explicitly approved v1 implementation and acceptance in this conversation",
+  "pytest": {
+    "passed": 44,
+    "failed": 0,
+    "suites": [
+      "test_hypothesis_alignment",
+      "test_finance_nli",
+      "test_knowledge_model",
+      "test_review_knowledge_claim"
+    ]
+  },
+  "legacy_regression": {
+    "passed": 138,
+    "total": 138,
+    "status": "pass",
+    "script": "scripts/hypothesis_gate_tests.py"
+  },
+  "positive_path": "Matching signed human review plus complete source/formula checks can admit the exact candidate; existing T4/T5 pipeline conditions remain required",
+  "negative_paths": [
+    "genuine quote with wrong formula",
+    "time-series to cross-sectional",
+    "quarterly fundamental to daily price proxy",
+    "undisclosed variable substitution",
+    "incorrect windows",
+    "declared lag differs from AST",
+    "before-open unavailable close",
+    "same-bar after-close execution",
+    "forged model/human approval flags",
+    "changed formula/proxy/timing/source/direction invalidates prior review",
+    "signed rejection retained",
+    "old VERIFIED labels cannot grant mine admission",
+    "one formula cannot authorize other parameter variants",
+    "a present subexpression cannot be mapped to an absent field; omitting the original window is a scale change"
+  ],
+  "wiring": [
+    "extraction prompt/parser",
+    "ef_to_card",
+    "evaluate_hypothesis",
+    "gate_factors",
+    "hypothesis_registry",
+    "Markdown research notes",
+    "mine_admits",
+    "TheoryPolicy",
+    "CLI --semantic-context"
+  ],
+  "formal_candidate_approvals_created": 0,
+  "tests_use_isolated_synthetic_review_key": true,
+  "frozen_forward_accounts": {
+    "runtime": "runtime_10m_v2",
+    "files_checked": 254,
+    "changed": [],
+    "contract_sha256": "5a05721dc57fdfc761291def0b8bf2835f14f49b1f6e4d824fee8e4d11e55838"
+  },
+  "tested_source_sha256": {
+    "certalpha/hypothesis_alignment.py": "d9db79dff6778252c4a86bd2edf9ab936c80a1aa3fd8cc923b5d023cd8af060a",
+    "certalpha/hypothesis_evidence_gate.py": "277fefd896e4664a665efda4de1c47d881d80645729bdf46e34a5aa7263bb3c7",
+    "certalpha/paper_miner.py": "2de88f710822f0782abaf9c9ddae2131365fe0e88c0e06f524e002b446e04ea4",
+    "certalpha/factor_search/theory_policy.py": "dbbf01849f21b3da60ddc909da833752300f7d50df284db9a44eeb023f915ea3",
+    "tests/test_hypothesis_alignment.py": "021b6c38ef762bb6a9371b519e1bad1afbd772dfc1128c23ca468472df8a9ec2",
+    "scripts/hypothesis_gate_tests.py": "1c6581dbe6c6f587a7dc8b4587fe25fc6e55079ab06ac8549c1f8e46345bcfe4"
+  },
+  "existing_dependencies_sha256": {
+    "certalpha/finance_nli.py": "8817191b2a7313fe5f700aed99a29966ccb791e27867a8fc3558c37a21780755",
+    "certalpha/knowledge_model.py": "630ad26643537cb57a1e4353842eb4236a1ec2c0b2f72061759b7ff453dc455f",
+    "certalpha/evidence_units.py": "0ea1acfafb094710d962eea0cd55b58674d9533b8e6f2d71002c30198824b778"
+  },
+  "shared_file": {
+    "path": "certalpha/paper_miner.py",
+    "before_sha256": "14ba73a6e9a5bcc55732c20efb3099f11ab1ab3dad9b2a23d12a37511ce15d9d",
+    "after_sha256": "2de88f710822f0782abaf9c9ddae2131365fe0e88c0e06f524e002b446e04ea4",
+    "patch": "paper_miner_task_only.patch"
+  },
+  "boundary": "Code and integration acceptance only. No new paper is certified as supporting a formula; no real human research approvals or profitability evidence were created."
+}

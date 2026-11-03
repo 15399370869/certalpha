@@ -1,0 +1,59 @@
+{
+  "schema": "runs_index_v1",
+  "created": "2026-10-11",
+  "note": "受 Git 跟踪的 run 发布边界 (审计2026-10-11 P1)。报告/台账引用任何 run 必须指向本 index 的 run_id, 不得按目录名猜测。status 是唯一权威口径: exploratory_* = 探索性记录, 不构成交付件、不得引用为结论; 下游 pku_val_gate 因缺 CAMPAIGN_STATUS/CAMPAIGN_PINS 必然拒绝放行。valid_until: null 表示记录本身不过期, 但 claim 效力以 status 为准。",
+  "preregistered_strategy_alignment": "v2 预注册策略集合 = A/B/C/D 四臂；pilot run 的探索臂 E(DSL-GP) 不在预注册集合内，不计入任何预注册比较，禁止表述为『协议内五策略』；正式 campaign 由 campaign_v2_gate 钉死 strategies=A,B,C,D 且 neg_control=label_shuffle+input_shuffle，任何偏离 fail-closed（审计2026-10-11 第2轮 §1 对齐项）。",
+  "runs": [
+    {
+      "run_id": "pilot_mine_f4_s42_44_20261011",
+      "kind": "exploratory_comparative_run",
+      "status": "exploratory_mine_only — v1 mine 层 3种子×单折×预算120/策略 (五策略含探索性 E); 非 v2 预注册 campaign (16种子×4折×480×A-D×32负对照从未运行, 协议 status=draft_not_runnable); 不得表述为『正式』『全预算』『有效性』结论",
+      "command": [
+        "python3 scripts/v2_search_compare.py --seeds 42 --out /gemini/code/v2_full_001/full/s42",
+        "python3 scripts/v2_search_compare.py --seeds 43 --out /gemini/code/v2_full_001/full/s43",
+        "python3 scripts/v2_search_compare.py --seeds 44 --out /gemini/code/v2_full_001/full/s44",
+        "python3 collect_summary.py full/s42/comparison_report.json full/s43/comparison_report.json full/s44/comparison_report.json  (核账 PASS, COLLECT_RC=0)"
+      ],
+      "head": "3d80ed085769377389378aa55c6a6a4838dec1dc",
+      "head_note": "git archive 打包 HEAD; 执行环境 = 云端 /gemini/code/v2_full_001 (无 .git, 经 .SOURCE_COMMIT 钉入)",
+      "protocol_sha": {"value": "a13d488819e88a65", "file": "profiles/pku_certalpha/factor_lab_protocol_v1.json", "algo": "sha256/16"},
+      "input_sha": {"value": "5b687b17a715b19d1f8653efdd63d77093e1682120775d2d3d8c64f4c1baa958", "file": "factory/candidates.parquet data_hash 字段"},
+      "dep_lock_sha": {"value": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d", "file": "requirements.lock"},
+      "output_sha": {
+        "return_tar": "7b854895bbda8a1dc0335a96b72b18189261bc5e98cda0bcd6a0bcd42498509d",
+        "tar_name": "v2_full_return_20261011.tar.gz",
+        "archive_manifest": "certalpha_runs/factor_v2/full_f4/MANIFEST.sha256 (38件, 清单sha 318eb3cfae63093d62552b0fe79510e69d91119ddd2cf13425c9d21195727cf6)",
+        "reports_sha256_16": {"s42": "8086bf1e07d2d00e", "s43": "0ed7ae08285fe58e", "s44": "25b8fdd887614957"}
+      },
+      "archive_path": "certalpha_runs/factor_v2/full_f4/",
+      "cloud_copy": "/gemini/code/v2_full_001/full/",
+      "valid_until": null
+    },
+    {
+      "run_id": "smoke_f4b_20261010",
+      "kind": "smoke_test",
+      "status": "smoke_infra_only — 真数据冒烟 fairness 9/9, 只证管线通, 不构成策略优劣结论",
+      "command": ["python scripts/v2_search_compare.py --smoke --seeds 42 --out certalpha_runs/factor_v2/smoke_f4b"],
+      "head": "b6b8eed (当时 HEAD, 见 docs/证据链改造_文献假设闸门_20261010.md §13)",
+      "protocol_sha": {"value": "a13d488819e88a65", "file": "profiles/pku_certalpha/factor_lab_protocol_v1.json", "algo": "sha256/16"},
+      "input_sha": {"value": "同 pilot (同一面板 factory data_hash)", "file": "-"},
+      "dep_lock_sha": {"value": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d", "file": "requirements.lock"},
+      "output_sha": {"report_sha256_16": "63ca9094dd859e32"},
+      "archive_path": "certalpha_runs/factor_v2/smoke_f4b/",
+      "valid_until": null
+    },
+    {
+      "run_id": "smoke_f4_20261010",
+      "kind": "smoke_test",
+      "status": "invalid_discarded — 首跑遭工具超时误杀, 产物受污染, 不采信 (以 smoke_f4b 为准)",
+      "command": ["python scripts/v2_search_compare.py --smoke --seeds 42 --out certalpha_runs/factor_v2/smoke_f4"],
+      "head": "b6b8eed (当时 HEAD)",
+      "protocol_sha": {"value": "a13d488819e88a65", "file": "profiles/pku_certalpha/factor_lab_protocol_v1.json", "algo": "sha256/16"},
+      "input_sha": {"value": "-", "file": "-"},
+      "dep_lock_sha": {"value": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d", "file": "requirements.lock"},
+      "output_sha": {"note": "受污染, 不计算引用 sha"},
+      "archive_path": "certalpha_runs/factor_v2/smoke_f4/",
+      "valid_until": "作废 (即刻)"
+    }
+  ]
+}

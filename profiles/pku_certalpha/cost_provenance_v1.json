@@ -1,0 +1,14 @@
+{
+  "contract": {
+    "version": "cost-provenance/v1",
+    "ledger_basis": "fees_plus_signed_fill_price_effect_over_initial_capital",
+    "early_modes": [
+      "early_exploration",
+      "exploratory_mine_only"
+    ],
+    "strict_fallback": false,
+    "unknown_scalar_is_not_evidence": true,
+    "unfilled_opportunity_cost": "not_estimated"
+  },
+  "sha256": "1c1c5c26cd28ae1f7c1df3926b77da87e15e22399d876384d18e3751b3e024c1"
+}

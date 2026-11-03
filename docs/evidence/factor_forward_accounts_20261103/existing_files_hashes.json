@@ -1,0 +1,17 @@
+{
+  "certalpha/portfolio_execution.py": {
+    "baseline_raw_sha256": "cf022314c042fc13b636d102744ed7cd8cf9a64deeb02814c6379e41a8e3edf0",
+    "task_only_normalized_sha256": "2f1fe323b7dc8ee4e56542bdb74da860ad6784c9aca05a515edf0d5ccadec78c",
+    "current_includes_concurrent_edits": false
+  },
+  "certalpha/production_anomalies.py": {
+    "baseline_raw_sha256": "4a10eae1170ffa21c9e5ce64736d06a8bad3b8d435b5c78026cd64f70b943198",
+    "task_only_normalized_sha256": "e413fef10bc525c4364e5448246c2913db0f8f8ba5c92a5c298e24217507737b",
+    "current_includes_concurrent_edits": true
+  },
+  "tests/test_production_anomalies.py": {
+    "baseline_raw_sha256": "578b0a79a6281fab6503c7533d109a5757fa3e7538d9e6b27ded70c4bd5ed6d4",
+    "task_only_normalized_sha256": "694d23b5d7c17ca2c417b25f16dfd7e3dfc58013804ce2b15402839d9dc60af9",
+    "current_includes_concurrent_edits": false
+  }
+}

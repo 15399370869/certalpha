@@ -1,0 +1,503 @@
+"""研报知识库 RAG — TF-IDF 检索 + 引用溯源 (D2 阶段, 评审建议: kb_digest 占位符落地).
+
+设计
+----
+* 语料: data/ 的 Markdown 笔记(华泰63篇/广发28篇/国盛/建投精读底稿
+  + 实验诊断 + 元教训), 按标题层级切成节级 chunk。
+* 中文检索不依赖分词器: 字符 n-gram (1-3) TF-IDF 对研报术语足够锐利,
+  零第三方依赖(纯 numpy), 离线可跑。
+* 产出两种形态:
+  1. KBRetriever.search(query) -> 节级证据块(带 doc 名+标题溯源)
+  2. HypothesisAgent.kb_digest 接入: build_context 注入 Top-K 证据摘要,
+     LLM 假设的 kb_docs 字段因此能真实引用 华泰AI92/广发㉕ 等出处。
+
+诚实边界: TF-IDF 是词面匹配——同义改写召回弱于向量模型;
+但知识库是自建笔记(术语与提示词高度一致), 词面命中率高,
+起步阶段性价比最优。后续可无缝换 embedding 后端(接口已抽象)。
+"""
+from __future__ import annotations
+
+import glob
+import hashlib
+import json
+import os
+import re
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ._paths import NOTES_DIR as DEFAULT_NOTES_DIR
+# §六 单一来源分级表: paper_miner 的 SOURCE_TIER_MAP (arxiv/local_pdf/local_text) 不复制
+from .paper_miner import tier_for_source
+_INCLUDE = ("*.md",)
+_EXCLUDE_HINTS = ("gh_paper_search_results", "exp_", ".csv", "knowledge_cards")
+
+# ---------------------------------------------------------------------------
+# 语料注册表 (R16 优化 #1: 子目录知识库 ht_kb/gf_kb/ht_digests 等纳入检索)
+# 缺省覆盖: 注册表 data/kb_corpus.json 列出的子目录; 文件不存在时退回顶层 *.md。
+# 注册表比盲目 **/*.md 更可控——data/ 下有中间产物目录(如 gf_pdf_text)不该全收。
+# ---------------------------------------------------------------------------
+_REGISTRY_NAME = "kb_corpus.json"
+
+
+def _load_registry(notes_dir: str) -> list[dict]:
+    """读语料注册表; 返回 [{dir, include, exclude}](dir 相对 notes_dir)。"""
+    reg = os.path.join(notes_dir, _REGISTRY_NAME)
+    if not os.path.exists(reg):
+        return []
+    try:
+        with open(reg, encoding="utf-8") as f:
+            j = json.load(f)
+        return [{"dir": e.get("dir", "."),
+                 "include": tuple(e.get("include", ["*.md"])),
+                 "exclude": tuple(e.get("exclude", []))}
+                for e in j.get("dirs", [])]
+    except (json.JSONDecodeError, OSError):
+        return []
+
+
+def _iter_corpus_files(notes_dir: str) -> list[str]:
+    """按注册表递归枚举语料文件(去重); 无注册表时退回顶层 *.md。"""
+    files: list[str] = []
+    seen: set[str] = set()
+    entries = _load_registry(notes_dir) or [{"dir": ".", "include": _INCLUDE,
+                                             "exclude": ()}]
+    for entry in entries:
+        base = os.path.normpath(os.path.join(notes_dir, entry["dir"]))
+        for pat in entry["include"]:
+            for path in sorted(glob.glob(os.path.join(base, "**", pat), recursive=True)):
+                path = os.path.normpath(path)
+                if path in seen:
+                    continue
+                rel = os.path.relpath(path, notes_dir)
+                if any(h in rel for h in _EXCLUDE_HINTS):
+                    continue
+                if any(h in rel for h in entry["exclude"]):
+                    continue
+                seen.add(path)
+                files.append(path)
+    return files
+
+
+# ---------------------------------------------------------------------------
+# 语料切分: markdown -> 节级 chunk
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Chunk:
+    chunk_id: str          # sha1 前12位
+    doc: str               # 文件名(引用溯源用)
+    heading: str           # 所在节的完整标题路径
+    text: str              # 节正文(含标题行)
+    evidence: str = ""     # 证据级(R16 #8): 从卡片头"证据等级/证据级/评级"解析
+    source_tier: str = ""  # §六 来源级 S1..S5; 自产笔记为空
+    tier_status: str = ""  # SELF_GENERATED | DECLARED_SOURCE | WEB_REPOST |
+                           # LOCAL_UNVERIFIED_RESEARCH | INSTITUTIONAL_RESEARCH_VERIFIED
+    evidence_eligible: bool = False   # 能否作正式理论证据 (S4/S5 恒 False)
+
+    def cite(self) -> str:
+        return f"{self.doc}::{self.heading}"
+
+
+# ---------------------------------------------------------------------------
+# §六 来源分级 (KB 检索面) — 用户裁定 2026-10-10: S4/LOCAL_UNVERIFIED_RESEARCH 兜底
+#   裁定原文要点:
+#     * ht_kb/gf_kb 等研究底稿, **无来源行/URL/发布机构/发布日期/原件哈希** →
+#       source_tier=S4, source_status=LOCAL_UNVERIFIED_RESEARCH, evidence_eligible=false;
+#     * 允许: RAG 检索 / 显式标注的探索性灵感上下文 / 生成 EXPLORATORY_IDEA_ONLY;
+#     * 禁止: 单独支撑可信理论 / 进 VERIFIED / 用于实证数字·结论·引文 / 作正式卡唯一理论依据;
+#     * 升级: 只能由**回填记录**升 S3 INSTITUTIONAL_RESEARCH_VERIFIED;
+#       **不因"路径像研报"或"文件里出现机构名"自动升**(方案A 的路径→S3 规则按裁定撤除)。
+#   轴分离: 不读卡片"证据级/证据等级"(研究质量轴), 两轴并列, 禁止互相升级。
+# ---------------------------------------------------------------------------
+ST_SELF = "SELF_GENERATED"
+ST_DECL = "DECLARED_SOURCE"
+ST_WEB = "WEB_REPOST"
+ST_LOCAL = "LOCAL_UNVERIFIED_RESEARCH"
+ST_VERIFIED = "INSTITUTIONAL_RESEARCH_VERIFIED"
+TIER_ELIGIBLE = ("S1", "S2", "S3")          # evidence_eligible 判据 (S4/S5 永不 eligible)
+
+_SOURCE_LINE = re.compile(r"^(?:>\s*)?[-*]?\s*\*{0,2}(来源|出处|源文件|source)\*{0,2}"
+                          r"\s*[:：]\s*(.+)$", re.M | re.I)
+_SELF_PREFIX = ("learning_", "diagnosis_", "experiment_", "exp_summary_",
+                "reading_notes_chat", "lesson_", "meta_", "test_", "repro_")
+_SELF_DIRS = ("knowledge_cards/", "ht_pages/")
+_SELF_DECL = re.compile(r"对话式研究助手")
+_WEB_DECL = re.compile(r"(公众号|知乎|微信|博客|网页|转载|媒体|微博|新闻|"
+                       r"腾讯云|雪球|东方财富|同花顺|量化投资与机器学习|"
+                       r"BigQuant|zhuanlan|baidu|csdn)", re.I)
+_PEER_DECL = re.compile(r"(同行评审|peer[- ]?review|doi\s*[:：]|ssci|期刊)", re.I)
+_ARXIV_DECL = re.compile(r"(arxiv|arxiv\.org)", re.I)
+
+
+def _evidence_eligible(tier: str) -> bool:
+    """能否作正式理论证据 (令文 H10 同口径: S4/S5 永不可)。"""
+    return tier in TIER_ELIGIBLE
+
+
+def source_tier_of(doc: str, head: str = "",
+                   backfill: dict | None = None) -> tuple[str, str]:
+    """(source_tier, source_status)。
+
+    优先级: 回填记录 > 自产 > 声明行 > **兜底 S4/LOCAL_UNVERIFIED_RESEARCH**。
+    fail-closed: 出处无法证明 → S4, 不因路径/机构名自动升级。
+    """
+    rel = (doc or "").replace("\\", "/")
+    base = rel.rsplit("/", 1)[-1]
+    # ① 回填记录 (用户裁定: 只有可审计回填才允许 S4→S3)
+    if backfill and _valid_backfill(backfill):
+        return str(backfill.get("source_tier") or "S3"), ST_VERIFIED
+    # ② 自产笔记 (不是文献, 不入 S 表)
+    if (base.startswith(_SELF_PREFIX)
+            or any(rel.startswith(d) or f"/{d}" in rel for d in _SELF_DIRS)
+            or _SELF_DECL.search(head or "")):
+        return "", ST_SELF
+    # ③ 笔记声明的来源行
+    m = _SOURCE_LINE.search(head or "")
+    if m:
+        decl = m.group(2).strip()
+        if _WEB_DECL.search(decl):
+            return "S4", ST_WEB
+        if _PEER_DECL.search(decl):
+            return "S1", ST_DECL
+        if _ARXIV_DECL.search(decl):
+            return "S3", ST_DECL
+        # papermine 格式 "arxiv — url" / "local_pdf — path" (复用 paper_miner 单一映射表)
+        src = re.split(r"[—–-]{1,3}http|—|–", decl)[0].strip().lower()
+        return tier_for_source(src), ST_DECL
+    # ④ 无来源元数据 → 用户裁定兜底
+    return "S4", ST_LOCAL
+
+
+def _valid_backfill(rec: dict) -> bool:
+    """回填记录合法性: 必须能指回原始出处 (机构 + URL 或原件 SHA)。"""
+    if not isinstance(rec, dict):
+        return False
+    if str(rec.get("source_tier") or "") != "S3":
+        return False
+    has_origin = bool(str(rec.get("url") or "").strip()
+                      or str(rec.get("document_sha256") or "").strip())
+    return bool(str(rec.get("publisher") or "").strip()) and has_origin
+
+
+def tier_label(tier: str, status: str) -> str:
+    """Chunk → digest 行内标注 (裁定要求"作为灵感上下文时必须显式标注")。"""
+    if status == ST_SELF:
+        return ", 自产笔记(不入S表)"
+    if not tier:
+        return ""
+    if status == ST_LOCAL:
+        return f", 来源级{tier}·本地未核验(不可作理论证据)"
+    if status == ST_WEB:
+        return f", 来源级{tier}·网页转载(仅线索)"
+    if status == ST_VERIFIED:
+        return f", 来源级{tier}·已回填核验"
+    return f", 来源级{tier}"
+
+
+# ---------------------------------------------------------------------------
+# §12.3-1 全库统一来源元数据 (裁定字段集) + 回填记录读取
+# ---------------------------------------------------------------------------
+BACKFILL_NAME = "kb_source_backfills.jsonl"
+META_NAME = "kb_source_meta.json"
+_PUB_DATE_RE = re.compile(
+    r"(?:发布日期|日期|published|publication\s*date)\*{0,2}\s*[:：]\s*"
+    r"([0-9]{4}[-–/年][0-9]{1,2}(?:[-–/月][0-9]{1,2}日?)?)", re.I)
+_PDF_RE = re.compile(r"\*{0,2}(?:PDF|源文件)\*{0,2}\s*[:：]\s*`?([^`\n]+)`?")
+_PUBLISHER_RE = re.compile(
+    r"(华泰证券|华泰|广发证券|广发|国盛证券|国盛|中信建投|中信|招商证券|招商|"
+    r"海通证券|海通|申万宏源|申万|兴业证券|兴业|长江证券|长江|天风证券|天风|"
+    r"arXiv|SSRN|NBER)", re.I)
+
+
+def load_backfills(notes_dir: str = DEFAULT_NOTES_DIR) -> dict:
+    """读回填记录 {doc: record}; 无文件/坏行 fail-closed 丢弃, 不猜。"""
+    p = os.path.join(notes_dir, BACKFILL_NAME)
+    out: dict = {}
+    if not os.path.exists(p):
+        return out
+    try:
+        with open(p, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                doc = str(r.get("doc") or "").replace("\\", "/")
+                if doc:
+                    out[doc] = r
+    except OSError:
+        return {}
+    return out
+
+
+def doc_meta(path: str, rel: str, head: str,
+             backfill: dict | None = None) -> dict:
+    """单文档统一元数据 (裁定字段集)。document_sha256 = 文件字节哈希。"""
+    try:
+        with open(path, "rb") as f:
+            sha = hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        sha = ""
+    bf = (backfill or {}).get(rel)
+    tier, status = source_tier_of(rel, head, backfill=bf)
+    dm_date = _PUB_DATE_RE.search(head or "")
+    dm_pdf = _PDF_RE.search(head or "")
+    dm_pub = _PUBLISHER_RE.search(head or "")
+    url_m = re.search(r"https?://[^\s)\"'`]+", head or "")
+    return {
+        "doc": rel,
+        "source_tier": tier,
+        "source_status": status,
+        "source_url": (str(bf.get("url") or "") if bf else "") or (url_m.group(0) if url_m else ""),
+        "local_origin": rel,
+        "publisher": (str(bf.get("publisher") or "") if bf else "") or (dm_pub.group(1) if dm_pub else ""),
+        "publication_date": (str(bf.get("publication_date") or "") if bf else "") or (dm_date.group(1) if dm_date else ""),
+        "document_sha256": sha,
+        "evidence_eligible": _evidence_eligible(tier),
+        "backfill": bool(bf and _valid_backfill(bf)),
+        "backfill_hint": {"pdf_or_source_file": dm_pdf.group(1).strip() if dm_pdf else "",
+                          "publisher_seen": dm_pub.group(1) if dm_pub else "",
+                          "url_seen": url_m.group(0) if url_m else ""},
+    }
+
+
+def build_source_meta(notes_dir: str = DEFAULT_NOTES_DIR) -> dict:
+    """全库统一来源元数据 → {doc: meta}; 另含 _summary。"""
+    backfills = load_backfills(notes_dir)
+    metas: dict = {}
+    for path in _iter_corpus_files(notes_dir):
+        rel = os.path.relpath(path, notes_dir).replace("\\", "/")
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                head = f.read(800)
+        except OSError:
+            head = ""
+        metas[rel] = doc_meta(path, rel, head, backfills)
+    dist: dict = {}
+    for m in metas.values():
+        k = f"{m['source_tier'] or '-'}|{m['source_status']}"
+        dist[k] = dist.get(k, 0) + 1
+    return {"generated_at": __import__("time").strftime("%Y-%m-%d %H:%M:%S"),
+            "notes_dir": notes_dir,
+            "n_docs": len(metas),
+            "n_backfills": len(backfills),
+            "distribution": dict(sorted(dist.items(), key=lambda kv: -kv[1])),
+            "n_evidence_eligible": sum(1 for m in metas.values() if m["evidence_eligible"]),
+            "docs": metas}
+
+
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$", re.M)
+# 证据级解析: ht卡片"**证据等级**: A(全文实证)" / gf卡片"**证据级**: B⁺(...)" /
+# R9笔记"**评级**: A⁻" / 实验笔记"评级: B⁺"
+_EVIDENCE_RE = re.compile(
+    r"(?:证据等级|证据级|评级)\*?\*?\s*[:：]\s*\*?\*?\s*"
+    r"([ABCD][⁺⁻±+\-]?(?:\([^)\n]{0,14}\))?)")
+
+
+def split_markdown(text: str, doc: str, max_chars: int = 1200,
+                   backfill: dict | None = None) -> list[Chunk]:
+    """按最小标题切节; 超长节再按段落二切。"""
+    matches = list(_HEADING_RE.finditer(text))
+    spans = []
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        spans.append((m.group(2).strip(), text[m.start():end]))
+    if not spans:                       # 无标题文件 -> 整体一块
+        spans = [(doc, text)]
+
+    chunks: list[Chunk] = []
+    for heading, body in spans:
+        body = body.strip()
+        if len(body) <= max_chars:
+            chunks.append((heading, body))
+        else:                           # 段落级二切
+            parts, cur = [], []
+            size = 0
+            for para in body.split("\n\n"):
+                if len(para) > max_chars:
+                    # 超长单段落(无空行, 如大表格/长列表): 硬切片
+                    if cur:
+                        parts.append("\n\n".join(cur))
+                        cur, size = [], 0
+                    for s in range(0, len(para), max_chars):
+                        parts.append(para[s:s + max_chars])
+                    continue
+                # 先检查后追加: 保证多段落路径的块不超过 max_chars
+                if cur and size + len(para) + 2 > max_chars:
+                    parts.append("\n\n".join(cur))
+                    cur, size = [], 0
+                cur.append(para)
+                size += len(para) + 2
+            if cur:
+                parts.append("\n\n".join(cur))
+            for j, p in enumerate(parts):
+                chunks.append((f"{heading} (part{j+1})" if len(parts) > 1 else heading,
+                               p.strip()))
+    out = []
+    tier, tstat = source_tier_of(doc, text[:800], backfill=backfill)
+    for heading, body in chunks:
+        if len(body) < 40:              # 过短无信息量(纯分隔/目录行)
+            continue
+        cid = hashlib.sha1(f"{doc}::{heading}".encode()).hexdigest()[:12]
+        m = _EVIDENCE_RE.search(body) or _EVIDENCE_RE.search(text[:400])
+        ev = m.group(1) if m else ""
+        out.append(Chunk(chunk_id=cid, doc=doc, heading=heading, text=body,
+                         evidence=ev, source_tier=tier, tier_status=tstat,
+                         evidence_eligible=_evidence_eligible(tier)))
+    return out
+
+
+def load_corpus(notes_dir: str = DEFAULT_NOTES_DIR) -> list[Chunk]:
+    """按语料注册表加载全部笔记并切块(缺省含 ht_kb/gf_kb/gf_texts/ht_digests 子库)。
+
+    doc 字段用相对 notes_dir 的路径(如 "ht_kb/ht01.md"), 溯源可直达子目录。
+    """
+    all_chunks: list[Chunk] = []
+    backfills = load_backfills(notes_dir)
+    for path in _iter_corpus_files(notes_dir):
+        rel = os.path.relpath(path, notes_dir).replace("\\", "/")
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        for ch in split_markdown(text, rel, backfill=backfills.get(rel)):
+            all_chunks.append(ch)
+    return all_chunks
+
+
+# ---------------------------------------------------------------------------
+# TF-IDF (字符 1-3 gram, 纯 numpy)
+# ---------------------------------------------------------------------------
+
+def _char_ngrams(text: str, low: int = 1, high: int = 3) -> list[str]:
+    t = re.sub(r"\s+", "", text.lower())
+    grams: list[str] = []
+    for n_ in range(low, high + 1):
+        grams.extend(t[i:i + n_] for i in range(len(t) - n_ + 1))
+    return grams
+
+
+class TfidfIndex:
+    def __init__(self, chunks: list[Chunk], max_features: int = 60000):
+        self.chunks = chunks
+        self._build(max_features)
+
+    # ------------------------------------------------------------------
+    def _build(self, max_features: int) -> None:
+        docs_grams = [_char_ngrams(c.text[:2000]) for c in self.chunks]
+        df_counts: dict[str, int] = {}
+        for grams in docs_grams:
+            for g in set(grams):
+                df_counts[g] = df_counts.get(g, 0) + 1
+        N = len(docs_grams)
+        # R5 修复: 保留全部 gram(含仅出现在一篇笔记的单文档专有术语), 不再用
+        # df>=2 过滤——后者会把"只出现在一篇研报"的专有名词整体丢弃, 导致该方向
+        # 无法被召回(检索缺陷)。当 gram 总数超过 max_features 时按文档频率**降序**
+        # 截断(高频信号词优先保留); 升序截断会丢信号词(旧 bug, 已修)。
+        items = sorted(df_counts.items(), key=lambda kv: kv[1], reverse=True)
+        if max_features and len(items) > max_features:
+            items = items[:max_features]
+        vocab_items = items
+        self.vocab = {g: i for i, (g, _) in enumerate(vocab_items)}
+        self.idf = np.zeros(len(self.vocab), dtype=np.float32)
+        for g, i in self.vocab.items():
+            self.idf[i] = np.log((1.0 + N) / (1.0 + df_counts[g])) + 1.0
+
+        # R16 优化: 稀疏行存储(list[dict col→val])替代稠密矩阵——
+        # 语料从26文档扩到注册表全量子库(数千chunk)后, 稠密 float32 矩阵会到
+        # 数百MB; 稀疏行按行累加打分, 内存 O(非零项), 查询仍为毫秒级。
+        self._rows: list[dict[int, float]] = []
+        for grams in docs_grams:
+            tf: dict[str, int] = {}
+            for g in grams:
+                j = self.vocab.get(g)
+                if j is not None:
+                    tf[g] = tf.get(g, 0) + 1
+            norm = float(np.sqrt(sum(v * v for v in tf.values()))) or 1.0
+            row: dict[int, float] = {}
+            for g, cnt in tf.items():
+                row[self.vocab[g]] = (1.0 + np.log(cnt)) / norm * self._idf_of(g)
+            self._rows.append(row)
+
+    def _idf_of(self, g: str) -> float:
+        return float(self.idf[self.vocab[g]])
+
+    # ------------------------------------------------------------------
+    def search(self, query: str, top_k: int = 5,
+               min_score: float = 1.5,
+               rel_floor: float = 0.3) -> list[tuple[Chunk, float]]:
+        """检索 top-k 命中。
+
+        min_score : 绝对阈值。校准到本语料的"噪声天花板"之上。
+                    语料 391 文档 / 6451 chunks 实测(2026-09-03 重校准):
+                      垃圾探针 "zzz完全不存在的术语qqq" top 分 1.001
+                      虚字垃圾串 0.911 / 随机串 0.495
+                      真实查询分数带 2.96 ~ 6.56(最低的是"SLP拐点反转因子 广发")
+                    → 取 1.5 = 垃圾天花板 + 余量, 且距真实最低分留 2 倍安全边际。
+                    (旧值 1.0 按 286 文档校准; 语料再扩容后 IDF 摊薄,
+                     垃圾探针 1.001 恰好越过 → R2c 失败。阈值随语料规模漂移,
+                     每次大幅扩容都须重跑探针重校准。)
+        rel_floor : 相对阈值——命中分 < top_score × rel_floor 的丢弃。
+                    (W2c 修复: 兜底"部分强匹配"查询混入的低分尾巴。)
+        """
+        q_tf: dict[str, int] = {}
+        for g in _char_ngrams(query):
+            j = self.vocab.get(g)
+            if j is not None:
+                q_tf[g] = q_tf.get(g, 0) + 1
+        if not q_tf:
+            return []
+        norm_q = float(np.sqrt(sum(v * v for v in q_tf.values()))) or 1.0
+        q_vec: dict[int, float] = {}
+        for g, cnt in q_tf.items():
+            q_vec[self.vocab[g]] = (1.0 + np.log(cnt)) / norm_q * self._idf_of(g)
+        scores = np.zeros(len(self._rows), dtype=np.float32)
+        for r, row in enumerate(self._rows):
+            s = 0.0
+            for j, w in q_vec.items():
+                rv = row.get(j)
+                if rv is not None:
+                    s += rv * w
+            scores[r] = s
+        order = np.argsort(-scores)[:top_k]
+        hits = []
+        top = float(scores[order[0]]) if len(order) else 0.0
+        for idx in order:
+            sc = float(scores[idx])
+            if sc >= min_score and sc >= top * rel_floor:
+                hits.append((self.chunks[int(idx)], round(sc, 4)))
+        return hits
+
+
+# ---------------------------------------------------------------------------
+# 知识库摘要组装 —— 接入 HypothesisAgent.kb_digest
+# ---------------------------------------------------------------------------
+
+def build_kb_digest(query: str, notes_dir: str = DEFAULT_NOTES_DIR,
+                    index: TfidfIndex | None = None, top_k: int = 4,
+                    per_chunk_chars: int = 260) -> tuple[str, list[str]]:
+    """检索并压缩成提示词友好的摘要。返回 (digest_text, cited_docs)。
+
+    R16 #8: 条目带证据级(从卡片头解析)——B 级以下条目只可作灵感来源,
+    不得作为结论引用(SYSTEM_PROMPT 约定), 摘要中显式标注级别。
+    2026-10-10 §六: 每条另标**来源级**(S1..S5 / 自产), 网页摘要与未声明出处
+    一律 S4, 令 LLM 在提示词层就能看到"哪些只是线索、哪些可作理论依据"。
+    """
+    idx = index or TfidfIndex(load_corpus(notes_dir))
+    hits = idx.search(query, top_k=top_k)
+    if not hits:
+        return "(知识库无相关条目)", []
+    lines, docs = [], []
+    for i, (ch, sc) in enumerate(hits, 1):
+        excerpt = re.sub(r"\s+", " ", ch.text)[:per_chunk_chars]
+        ev = f", 证据级{ch.evidence}" if ch.evidence else ""
+        tier = tier_label(ch.source_tier, ch.tier_status)
+        lines.append(f"[KB{i}] 出处 {ch.cite()} (相关度{sc}{ev}{tier})\n{excerpt}")
+        if ch.doc not in docs:
+            docs.append(ch.doc)
+    return "\n\n".join(lines), docs

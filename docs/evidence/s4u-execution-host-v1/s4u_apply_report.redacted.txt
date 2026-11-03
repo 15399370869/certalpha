@@ -1,0 +1,20 @@
+=== S4U TRANSACTION v3 (attempt 2, elevated) 2026-10-01T22:07:04.4890191+08:00 ===
+[0] user=<LOCAL_ACCOUNT_REDACTED> sid=<USER_SID_REDACTED> elevated=False integrity=Medium/other
+[1] GATE task_running = True
+[1] GATE single_root = True
+[1] GATE no_second_runner = True
+[1] baseline_pids=9 baseline_root_pid=<RECORDED_IN_RAW>
+[2] before: logon_ps=Interactive logon_xml=InteractiveToken sha=02bf147e1322c6adccc95dde42960f5e05531c35492c0566f8921b0a1c69ad45
+[3] after : logon_ps=S4U logon_xml=S4U sha=f1aa15136a2824ff31ac3508cb6b6a3a4c8c85cde986342cb60149726710196c
+[3] err=[] applied=True
+[4] full_sha_differs=True (预期成功=true)
+[4] leaf_diff_count=1
+    CHANGED Task[1]/Principals[1]/Principal[1]/LogonType[1] : [#text=InteractiveToken] -> [#text=S4U]
+[4] only_change_is_LogonType=True
+[4] normalized_sha_equal=True
+[4] normalized_before=f20cdc7b2be30e70297ace16783762962dcff9a13ba0b16786b23e7949ad53d1|matches=1 after=f20cdc7b2be30e70297ace16783762962dcff9a13ba0b16786b23e7949ad53d1|matches=1
+[5] baseline_pids_alive=9/9 start_time_mismatch=0
+[5] persistent=5/5 persistent_bad=0 transient_exited=0/4
+[5] task_state_after=Running run_all_count=2 chain_root_count=1
+[5] git_head=45cd6cc575ac61dd2bb519f830224c2446f5284e worktree_dirty_lines=0
+[7] record -> scheduled_task_s4u_delta_attempt2.json / .json / attempts.jsonl

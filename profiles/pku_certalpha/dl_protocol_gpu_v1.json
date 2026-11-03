@@ -1,0 +1,153 @@
+{
+  "version": "pku-dl-cloud-v1",
+  "amends": "dl_protocol_v1.1.json",
+  "task": "B",
+  "task_name": "DL (Kronos) 线上云执行",
+  "created": "2026-10-09",
+  "frozen_before_run": true,
+  "frozen_at": "2026-10-09 23:05",
+  "ruling": "用户裁定+2026-10-09: 先冻结 B 的协议再上云, 现在做",
+  "ruling_ref": "docs/裁定台账_云执行A_四折十臂_20261009.md",
+  "freeze_note": "env 全部为云容器实测读数, 零占位符; 数值主体逐字继承 dl_protocol_v1.1.json; 本文件落盘即冻结, 此后任何改动走修正案",
+  "env": {
+    "cloud_platform": "上财匡时云 ks1.sufe.edu.cn (JupyterLab, 无 docker, NFS 卷 /gemini/data-1)",
+    "container": "61525f230d6d7e7ed353ab87e529776a-taskrole1-0",
+    "python": "3.12.14 (GCC 12.2.0, /usr/local/lib/python3.12, root, 非venv)",
+    "device": "cuda",
+    "device_name": "NVIDIA A40 (46059 MiB)",
+    "n_dev": 1,
+    "torch": "2.14.1+cu130",
+    "threads": 8,
+    "cpu_cores": 48,
+    "disk_free": "24T (80T 总, /gemini/data-1 71% used)",
+    "pip": "26.2.1 (no-cache-dir=1, 无自定义 index-url, 走默认 PyPI)",
+    "network": {
+      "pypi": "可达 (pip index versions torch 成功, 首项 2.14.1)",
+      "download.pytorch.org": "可达 (18.65.14.98)",
+      "huggingface.co": "不可达 (IPv6 Errno 99 + IPv4 超时)",
+      "github.com": "超时",
+      "curl": "不存在",
+      "wget": "不存在",
+      "fetch_tool": "python urllib.request"
+    },
+    "env_pins_rule": "本节全部为探测实测读数, 无估计值"
+  },
+  "preload_remediation": {
+    "root_cause": "/etc/ld.so.preload 为只读 bind-mount, 注入 /opt/orion/orion_runtime/gpu/cuda/libnccl_preload.so; 该库缺 ncclCommResume 符号, 致 torch libtorch_cuda.so 报 undefined symbol: ncclCommResume",
+    "rejected_fix": "摘除 preload 行不可行 (实测 G4: Read-only file system; 原文件全程未被改动, 无需回滚)",
+    "applied_fix": "export LD_PRELOAD=/usr/local/lib/python3.12/site-packages/nvidia/nccl/lib/libnccl.so.2",
+    "evidence": "H1: H1_OK 2.14.1+cu130 cuda True n_dev 1; H2: dev0 NVIDIA A40 + GPU_MATMUL -603.5539",
+    "persist": "该 export 写入 /gemini/data-1/pku_abc/go.sh 的 env 列表, 容器重建与 orion 重新注入后仍有效"
+  },
+  "unchanged_from_v1_1": {
+    "pool": "top200 静态池 (2019 日均成交额, sha256 0bb6cc8426b1027c41a997da6f7e702dc654e2251139421178be4729ea7230cb)",
+    "anchor_end": "2023-08-07 (OOF 尾, holdout 不触)",
+    "anchor_freq_trading_days": 10,
+    "anchors_total": 123,
+    "horizon_days": 5,
+    "lookback": 128,
+    "sample_count": 4,
+    "seed": [
+      42,
+      43,
+      44,
+      45
+    ],
+    "temperature": 1.0,
+    "top_p": 0.9,
+    "input_fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "amount"
+    ],
+    "input_source": "input/data/pku_csmar/panel_train/{open,high,low,close,vol,amount}.parquet (6/6 已在包内, 实测 28-39MB/件)",
+    "factors": {
+      "DL01_Kronos_Expected_Return": "mean_paths(pred_close[t+5]/close_anchor - 1)",
+      "DL02_Kronos_Dispersion": "std_paths(pred_close[t+5]/close_anchor - 1)",
+      "DL03_Kronos_Direction_Confidence": "share_paths(pred_close[t+5] > close_anchor)",
+      "DL04_Kronos_Risk_Adjusted_Return": "DL01 / DL02 (DL02 == 0 -> NaN)"
+    },
+    "prefill_rule": "B2/组合腿前向填充 <= 10 交易日 (填充上限即锚点间隔)",
+    "must_tests": [
+      "same_seed_same_input_identical",
+      "future_data_mutation_no_effect",
+      "truncated_panel_common_anchor_consistency",
+      "input_fields_and_date_range_logged",
+      "mock_backend_excluded_from_report",
+      "compare_with_momentum_and_volatility"
+    ]
+  },
+  "binary_pins": {
+    "kronos_src": {
+      "commit": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+      "cloud_path": "/gemini/data-1/pku_abc/kronos_src",
+      "verified": "G7 rev-parse HEAD 与本 pin 逐位一致 (2026-10-09)",
+      "git_safe_directory": "已加白名单 (NFS 属主不匹配致 dubious ownership)",
+      "core_fileMode": "false"
+    },
+    "model": {
+      "id": "NeoQuasar/Kronos-small",
+      "params": "24.7M",
+      "context": 512,
+      "sha256": "b082dfcbd8e8c142a725c8bbb99781802f38fec81210e13479effb32b3c3e020",
+      "bytes": 98980656,
+      "cloud_path": "/gemini/data-1/pku_abc/kronos_weights/NeoQuasar--Kronos-small/model.safetensors",
+      "verified": "G5 逐位一致 (2026-10-09)"
+    },
+    "tokenizer": {
+      "id": "NeoQuasar/Kronos-Tokenizer-base",
+      "sha256": "59d85f6af76a2c3b8240ea06cb21db4213b4eeca053f246b23e29cf832fc6bee",
+      "bytes": 15842368,
+      "cloud_path": "/gemini/data-1/pku_abc/kronos_weights/NeoQuasar--Kronos-Tokenizer-base/model.safetensors",
+      "verified": "G5 逐位一致 (2026-10-09)"
+    },
+    "upload_bundle": {
+      "name": "Kronos_upload_20261009.tar.gz",
+      "bytes": 125348376,
+      "sha256": "25ed31df28e02f55a7aac47a31c3761086ba31c3007695f83b921328a3c21384",
+      "entries": 159
+    },
+    "deps_pin": {
+      "einops": "0.8.1",
+      "safetensors": "0.6.2",
+      "huggingface_hub": "0.33.1"
+    }
+  },
+  "cloud_gap_audit_local": {
+    "audited_at": "2026-10-09",
+    "audited_against": "D:/certalpha_cloud_staging/pku_run_001",
+    "present": [
+      "input/data/pku_csmar/panel_train/{open,high,low,close,vol,amount}.parquet 6/6",
+      "source/scripts/{pku_alpha_select,pku_manifests,pku_ml,pku_factor_runtime,pku_factor_validation,pku_model_kernels,pku_selection}.py 7件",
+      "kronos_src @ 67b630e6 (上传后 verified)",
+      "kronos_weights 2 件 (上传后 verified)",
+      "torch 2.14.1+cu130 (pip 安装 verified)"
+    ],
+    "missing_at_freeze": [
+      "scripts/pku_kronos_run.py (DL 正式跑批 runner) — 待上传",
+      "scripts/pku_kronos_smoke.py (冒烟) — 待上传",
+      "requirements.lock 中无 torch/einops/safetensors/huggingface_hub — 锁外追加安装"
+    ],
+    "constraint": "source/requirements.lock 是在册核验件 (8依赖逐位吻合), 严禁修改; torch 等 4 项锁外安装并在本节登记"
+  },
+  "fail_closed": [
+    "起跑前必须实测 torch.cuda.is_available()==True 且 GPU_MATMUL 出值, 否则 abort (已实测: H1/H2 通过)",
+    "LD_PRELOAD 必须等于 .../site-packages/nvidia/nccl/lib/libnccl.so.2, 缺失即 torch import 失败 (fail-fast)",
+    "权重 sha256 必须逐位等于 binary_pins, 否则 abort",
+    "kronos_src checkout 必须 == 67b630e6, 否则 abort",
+    "anchors_total 必须 == 123, 少一个即 abort",
+    "参数指纹 (lookback/anchor_freq/seed/T/top_p/sample_count/pool hash) 变更即 abort",
+    "全程真实权重, 无 Mock 分支进入报告",
+    "holdout 不触 (anchor_end 2023-08-07)"
+  ],
+  "amended_pre_run": [],
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}
