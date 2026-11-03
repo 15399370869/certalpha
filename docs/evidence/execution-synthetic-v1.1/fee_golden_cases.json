@@ -1,0 +1,142 @@
+{
+ "schema": "fee-golden-v1",
+ "generated_at": "2026-09-27T15:51:45Z",
+ "expected_convention": "bps=x/1e4; round_half_up (期望值=有理数 floor(x+1/2)); commission=max(base, min); 零成交=0",
+ "cases": [
+  {
+   "name": "stamp 100000 @ 2023-08-27 (10bps)",
+   "expected": 100,
+   "actual": 100,
+   "pass": true,
+   "notional_cents": 100000,
+   "date": "2023-08-27",
+   "rate_bps": 10
+  },
+  {
+   "name": "stamp 100000 @ 2023-08-28 (5bps)",
+   "expected": 50,
+   "actual": 50,
+   "pass": true,
+   "notional_cents": 100000,
+   "date": "2023-08-28",
+   "rate_bps": 5
+  },
+  {
+   "name": "stamp 10000000 @ 2023-08-27 (10bps)",
+   "expected": 10000,
+   "actual": 10000,
+   "pass": true,
+   "notional_cents": 10000000,
+   "date": "2023-08-27",
+   "rate_bps": 10
+  },
+  {
+   "name": "stamp 10000000 @ 2023-08-28 (5bps)",
+   "expected": 5000,
+   "actual": 5000,
+   "pass": true,
+   "notional_cents": 10000000,
+   "date": "2023-08-28",
+   "rate_bps": 5
+  },
+  {
+   "name": "stamp 12345678 @ 2023-08-27 (10bps)",
+   "expected": 12346,
+   "actual": 12346,
+   "pass": true,
+   "notional_cents": 12345678,
+   "date": "2023-08-27",
+   "rate_bps": 10
+  },
+  {
+   "name": "stamp 12345678 @ 2023-08-28 (5bps)",
+   "expected": 6173,
+   "actual": 6173,
+   "pass": true,
+   "notional_cents": 12345678,
+   "date": "2023-08-28",
+   "rate_bps": 5
+  },
+  {
+   "name": "stamp half-up 500@10bps 0.5→1",
+   "expected": 1,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "comm 2_100_000@2.5bps=525>min500",
+   "expected": 525,
+   "actual": 525,
+   "pass": true
+  },
+  {
+   "name": "comm 10_000_000@2.5bps=2500",
+   "expected": 2500,
+   "actual": 2500,
+   "pass": true
+  },
+  {
+   "name": "comm 1_500_000@2.5bps=375<min→500",
+   "expected": 500,
+   "actual": 500,
+   "pass": true
+  },
+  {
+   "name": "comm 0 → 0 (零成交不计提)",
+   "expected": 0,
+   "actual": 0,
+   "pass": true
+  },
+  {
+   "name": "comm half-up 100@50bps 0.5→1",
+   "expected": 1,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "stamp 负名义",
+   "expected": "E010_NEG_FEE",
+   "actual": "E010_NEG_FEE",
+   "pass": true
+  },
+  {
+   "name": "commission 负名义",
+   "expected": "E010_NEG_FEE",
+   "actual": "E010_NEG_FEE",
+   "pass": true
+  },
+  {
+   "name": "commission 负费率",
+   "expected": "E010_NEG_FEE",
+   "actual": "E010_NEG_FEE",
+   "pass": true
+  },
+  {
+   "name": "1/1000 → bps",
+   "expected": 10.0,
+   "actual": 10.0,
+   "pass": true
+  },
+  {
+   "name": "5/10000 → bps",
+   "expected": 5.0,
+   "actual": 5.0,
+   "pass": true
+  },
+  {
+   "name": "stamp bps→rate 10→0.001",
+   "expected": 0.001,
+   "actual": 0.001,
+   "pass": true
+  },
+  {
+   "name": "stamp bps→rate 5→0.0005",
+   "expected": 0.0005,
+   "actual": 0.0005,
+   "pass": true
+  }
+ ],
+ "passed": 19,
+ "total": 19,
+ "pass": true
+}

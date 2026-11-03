@@ -1,0 +1,195 @@
+{
+  "protocol": "pku_factor_lab_validation_v1",
+  "version": "1.0",
+  "frozen_at": "2026-10-10",
+  "status": "frozen_before_run",
+  "scope": "验证实验: 四策略对照 (A 分层随机/B 规则网格/C TPE-only/D CTS+TPE) 证明双层搜索器有效性。最终目标=验证搜索器, 不是产出正式因子。独立落盘, 不改写 D2/D3 冻结件; D2/D3 关键件哈希首尾守卫。",
+  "spec_source": "用户规格全文《如何证明新 AI 搜索器有效》2026-10-10 (章节引用以该文为准)",
+  "amended_pre_run_1": "2026-10-10 首跑前 (无任何 run 消耗): 补结构化 gates_mine 与 select_promotion.hard_gates_numeric 数值节 (值与 factor_lab_protocol_v1 逐字相同, 供 promote/账本消费); 10 项冻结清单第6条文本不变。",
+  "gates_mine": {
+    "lookahead": "certify_isolated verdict=certified 且 production_eligible",
+    "coverage_min": 0.5,
+    "n_days_min": 200,
+    "abs_ic_min": 0.01,
+    "icir_min": 0.1,
+    "turnover_max": 0.6,
+    "stability_min": 0.4
+  },
+  "select_promotion": {
+    "select_runs_once": true,
+    "pareto": "最大化 rank_ic/icir/stability/novelty/coverage; 最小化 turnover/complexity/max_corr; 非支配排序, front 内按 rank_ic 降序截取 <=20",
+    "hard_gates_numeric": {
+      "coverage_min": 0.5,
+      "n_days_min": 200,
+      "abs_ic_min": 0.01,
+      "pos_month_share_min": 0.55,
+      "worst_subsample_min": -0.01,
+      "turnover_max": 0.6,
+      "max_abs_corr": 0.8,
+      "top20_jaccard_max": 0.7,
+      "complexity_max": 8
+    }
+  },
+  "frozen_before_run_10_items": {
+    "1_dsl_fields": "继承 factor_lab_protocol_v1 dsl.fields (open/high/low/close/volume/amount 六原始字段); 派生字段与新算子扩展属另一裁定 (10-10 挂起菜单), 本实验不引入, 四策略共享同一因子语言。",
+    "2_operators_windows_complexity": "继承 factor_lab_protocol_v1 dsl: 21 算子白名单, W=(5,10,20,40,60), W_PAIR 8 组, max_depth=7, max_ops(n_call)=8, window_min=5, window_max=120, 分母+1e-9, canonical 去重 (交换律+负号嵌套+数值归一)。",
+    "3_date_boundaries": "mine/select 继承 pku_factor_evaluate 切分 (train 前60%=mine, 后40%=select, EMB=5 purge, 与 pku_alpha_select 逐字同式); outer=ml_protocol_v1.1 outer_folds val 段 (fold1 2020-01-01..2020-12-31 / fold2 2021 / fold3 2022-01-01..2022-12-30 / fold4 2023-01-01..2023-08-07); holdout=2023-08-08..2024-12-31 不打开。",
+    "4_budget": "每策略每外折 mine 生成数=120 (12 批 x 10); select 评估=该策略该折 mine 幸存者; select 晋级上限=20/折/策略; outer 只评估 select 晋级集合; 4 策略 x 4 折 x 120 = 1920 mine 候选; 外折/holdout 反馈给 agent = 0 次。",
+    "5_seeds": {
+      "base": 42,
+      "A_arm_shuffle": "42*100+fold (臂序打乱)",
+      "C_arm_order": "与 A 同序 (seed 同 A, 控制臂序效应, 唯一差异=参数 uniform vs TPE)",
+      "B": "无随机 (确定性网格遍历)",
+      "D_bandit_tpe": 42,
+      "label_shuffle": 4242,
+      "input_shuffle": 4343,
+      "block_bootstrap": 424242
+    },
+    "6_promotion_rule": "继承 factor_lab_protocol_v1 select_promotion: 10 硬门 (certified/coverage>=0.50/n_days>=200/|ic|>=0.01/pos_month>=0.55/worst_sub>=-0.01/turnover<=0.60/max|corr|<0.80/Jaccard<0.70/complexity<=8) + Pareto 前沿 (max: ic/icir/stability/novelty/coverage, min: turnover/complexity/max_corr), front 内按 rank_ic 降序截取 <=20; 四策略与三选择器均用同一上限; select_runs=1/策略/折。",
+    "7_endpoints": "主终点 delta_Y = Y_D - Y_A (Y=外样本合格产出率, 定义见 endpoints); 次终点: select_survival_rate, outer_survival_rate, outer_mean_rankic 差, mine_yield; 显著性: 日度 d_t 用 block bootstrap (block=20 交易日, B=2000, 95%CI), 汇总 delta_Y 用折级重采样 (B=2000, n=4 局限如实报告)。",
+    "8_stopping_rule": "固定预算耗尽即停; 无中期查看/无参数调整/无 early stop; 看门狗只判进程活性不读指标; 负对照与主实验同预算同规则。",
+    "9_ledger_fields": "candidate_ledger.jsonl 继承 fl_v1 全字段 + strategy 字段 (A/B/C/D/neg_label_shuffle/neg_input_noise); decision_trace.jsonl 每策略独立; 新增 mine_daily_ic.parquet (candidate_id x date, 供风险调整选择器与日度分析)。",
+    "10_no_outer_holdout_to_agent": "bandit.observe/tpe.observe 仅接 mine 结果 (代码调用点唯一); outer/holdout 文件路径与指标不出现在 agent 上下文; 收尾程序化审计: grep agent 轨迹与 decision_trace 无 outer/holdout 关键词, 计数=0。"
+  },
+  "depends_on": {
+    "dsl_protocol": {
+      "file": "profiles/pku_certalpha/factor_lab_protocol_v1.json",
+      "sha16": "9bea2fb91f01aab2"
+    },
+    "folds_protocol": {
+      "file": "profiles/pku_certalpha/ml_protocol_v1.1.json",
+      "note": "outer_folds + EMB=5 + holdout 边界"
+    },
+    "portfolio_rules": "pku_portfolio.py 固定规则 (REBAL_N=5, Top20 等权, t+1 开盘成交, 涨停不买/跌停不卖顺延, 停牌前收, Gross/固定费率Net/冲击Net)"
+  },
+  "strategies": {
+    "A_stratified_random": {
+      "generator": "臂序 seed 打乱后分层轮转 (20 臂循环 x6), 参数 dsl.sample_params 均匀随机, 无任何反馈",
+      "role": "组A: 没有智能分配时固定预算的基线水平; 同时其 120 候选即实验1的公共池 (随机生成无策略偏差)"
+    },
+    "B_rule_grid": {
+      "generator": "确定性规则搜索: 臂序 0..19 循环, 参数按臂 space 字典序做混合基数网格遍历 (无随机无反馈)",
+      "role": "组B: 现有规则/启发式系统性遍历水平 (AlphaScore 归属实验1选择器侧, 见 selector_experiment)"
+    },
+    "C_tpe_only": {
+      "generator": "臂序与 A 完全同序 (同 seed), 参数由 DiscreteTPE 逐臂选择 (observe mine reward)",
+      "role": "组C: 单变量测『参数智能』增量 (A->C 唯一差异 = uniform vs TPE)"
+    },
+    "D_cts_tpe": {
+      "generator": "ContextualThompson 选臂 (top_arms=6/批) + DiscreteTPE 选参数, 12 批全程带反馈 (batch1 先验+uniform=隐式探索)",
+      "role": "组D: 模板选择+参数优化双层; C->D 单变量测『模板智能』增量 (参数层同为 TPE)",
+      "note": "与 fl_v1 差异: fl_v1 有 40 冷启动段 (无反馈对照), 本实验对照职责归 A 组, 预算表无冷启动段 (规格第三章 120 纯生成)"
+    }
+  },
+  "shared_across_strategies": "候选数120、字段、算子、深度、窗口集合、mine/select/outer 边界、交易约束、去重规则 (活动内+4既有池, 跨策略不互查)、计算资源、晋级上限20、select 单跑。",
+  "selector_experiment": {
+    "pool": "公共冻结候选池 = 策略A 每折 120 (含静态拒绝前的生成全集; 选择器输入=其 mine 指标)",
+    "selectors": {
+      "alphascore": "现有 AlphaScore 公式 (0.4*IC带符号 + 0.3*excess_ann Top10-市场 + 0.3*(1-TO) + 0.2*clip(ICIR,-3,3)/3) 用于 mine 段指标 (excess_ann 在 mine 段现算, 同 pku_selection 口径)",
+      "pareto": "Pareto 前沿 (同 promote 规则, 基于 mine 指标)",
+      "risk_adjusted": "block-bootstrap 95%CI 下界排序 (对 mine 日度 IC, block=20, B=1000, seed=424242), 取 CI 下界 top-20"
+    },
+    "eval": "三选择器各选 top-20 -> 同一 select 段一次性评估 -> 比较 Select RankIC / Select Survival Rate / Select Worst-Period RankIC",
+    "answer": "实验1: 新选择规则是否比 AlphaScore 更会挑候选 (选择器维度)"
+  },
+  "generator_experiment": {
+    "metrics": {
+      "mine_qualified_yield": "#mine过闸 / 120",
+      "select_survival_rate": "#select过闸 / #mine过闸",
+      "outer_survival_rate": "#outer达标 / #select晋级",
+      "Y": "#(mine过闸 ∧ select过闸 ∧ outer达标) / 120  (outer达标 = outer ic_mean>0 且 |ic_mean|>=0.01)"
+    },
+    "acceptance_Efficiency": [
+      "1. 四折中 >=3 折 delta_Y(Y_D - Y_A) > 0",
+      "2. 汇总 delta_Y 折级 bootstrap 95%CI 下界 > 0 (n=4 局限如实报告)",
+      "3. 不增加平均表达式复杂度 (D 的 mean complexity <= A + 0.5)",
+      "4. 不增加平均换手 (D mean turnover <= A mean turnover + 0.05)",
+      "5. 不降低候选独立性 (D 的 mean novelty >= A mean novelty - 0.05)",
+      "6. outer/holdout 作为 agent reward 次数 = 0"
+    ]
+  },
+  "oos_quality": {
+    "aggregation": "每折 select 后固定保留 <=20; outer 报告 20 因子等权 rank 融合的 RankIC 序列与逐因子中位数; 不许 outer 后挑选最好 1 个",
+    "primary": "outer Mean RankIC 差 (D vs A): 日度 d_t = RankIC_D - RankIC_A, block=20d, B=2000, 95%CI 下界 > 0",
+    "secondary": [
+      "ICIR_outer",
+      "WorstFoldIC: min_k mean(IC_outer,k)",
+      "PositiveShare"
+    ],
+    "acceptance_Quality": [
+      "outer Mean RankIC 差 95% block-bootstrap CI 下界 > 0",
+      "WorstFoldRankIC 不低于随机基线超过 0.005",
+      "四折中 >=3 折 RankIC 差非负"
+    ]
+  },
+  "anti_overfit": {
+    "decay": "Decay_m->s = IC_mine - IC_select; Decay_s->o = IC_select - IC_outer; Retention = IC_outer/(IC_mine+eps); D 的衰减不高于 A, outer 存活率不低于 A",
+    "controls": [
+      "固定预算: ledger 候选数 <= 预注册上限, 程序断言",
+      "全量账本: 语法失败/拒绝因子全部入账",
+      "表达式去重: canonical + sha256",
+      "多重检验: 池级 FDR/q-value 报告 (复用 pku_alpha_audit 口径)",
+      "标签置换负对照: y5 按 20 日块置换 (seed=4242), D 策略 fold1 x120 -> 合格判据: mine_passed <= 6/120 且 <= 0.5 x 真实D折1过闸数",
+      "未来函数负对照: 植入 shift 型未来函数负例 10 个, 静态检查 100% 拒绝",
+      "输入噪声负对照: volume/amount 按 20 日块置换 (seed=4343, 保留边缘分布), D 策略 fold1 x120 -> 同标签置换判据",
+      "不可见性审计: decision_trace/agent 轨迹 grep outer|holdout 计数=0"
+    ]
+  },
+  "market_states": {
+    "pre_register": "4 主状态, 全部由 t 时可观察数据 expanding 分位形成 (无前视, 不用全样本分位):",
+    "S1_vol20": "市场日收益 std(20) 的 expanding 上/下四分位",
+    "S2_trend60": "过去 60 日市场累计收益 正/负",
+    "S3_csdisp": "当日个股收益截面 std 的 expanding 中位 上/下",
+    "S4_liquidity": "全市场成交额 20 日均的 expanding 上/下四分位",
+    "metrics": "每状态 IC_r / ICIR_r / PositiveShare_r / delta_IC_r (D vs A, outer 段)",
+    "acceptance_Robustness": [
+      "4 主状态 >=3 类 delta_IC >= 0",
+      "任一主状态不允许显著反号 (状态内日度差 block-bootstrap CI 下界 < -0.005 即判显著反号)",
+      "最差状态 D RankIC 不劣于随机基线超过 0.005",
+      "不允许仅单一状态有效 (>=2 状态 PositiveShare>0.5)"
+    ]
+  },
+  "independence_tests": {
+    "rho": "max_j |median_t Corr_cs(f_new, f_j)| < 0.80 (incumbent=该折 D2 top20, outer 训练期口径)",
+    "jaccard": "median(Top20 Jaccard vs incumbent) < 0.70",
+    "conditional_ic": "新因子对 incumbent 分数空间 OLS 残差化 (拟合仅用该折 train 段), RankIC(resid, y5) outer 段须为正且稳定",
+    "scope": "对每策略最终晋级集合逐因子执行"
+  },
+  "portfolio_experiment": {
+    "rules": "沿用 pku_portfolio.py 固定规则 (REBAL_N=5, Top20 等权, t+1 开盘, 涨停不买, 成本三口径)",
+    "arms": [
+      "基线1: B0 公式因子",
+      "基线2: B1 冻结 catr_RA",
+      "对照组: B1 + 策略A选出新因子腿",
+      "实验组: B1 + 策略D选出新因子腿"
+    ],
+    "leg_construction": "新因子腿 = 晋级因子逐日截面 pct-rank 等权 (同 dl_kronos 口径, direction 预乘)",
+    "comparison": "日度收益差 d_t block bootstrap (block=20, B=2000): 年化收益差/波动差/Sharpe差/maxdd/换手/总成本/两口径净值差",
+    "acceptance_Trading": "固定费率Net与冲击Net两口径: 实验组年化收益或Sharpe至少一项显著优于对照; 换手不显著更高; maxdd 不显著恶化; 增益不只来自单一外折",
+    "independence_precondition": "新腿与 B1 相关性未过 independence_tests 前不得宣传为独立腿",
+    "zero_promotion_note": "若某策略晋级数=0, 该组腿=空, 如实记录『无腿可比』并计入 A-G 判定 (E 项证据不足), 不得事后放宽晋级规则补腿"
+  },
+  "holdout": "NOT_RUN: 本协议冻结 holdout 一次性流程但不执行打开 (2023-08-08..2024-12-31); 打开条件=按预注册主终点选出唯一获胜策略并冻结其 DSL/posterior初始化/TPE配置/预算/选择规则/因子集合/组合规则后, 须另行用户裁定。holdout 失败的正确结论=『研究期有增量, 泛化未获确认』。",
+  "acceptance_A_to_G": {
+    "A_search_efficiency": "D 的 outer-qualified candidates/total trials 高于随机基线 A 且 95%CI 下界>0 (acceptance_Efficiency 六条全满足)",
+    "B_factor_quality": "outer Mean RankIC 差高于 A 且 >=3/4 外折不为负 (acceptance_Quality)",
+    "C_robustness": "WorstFoldRankIC 不显著恶化; 主要市场状态无系统性反号 (acceptance_Robustness)",
+    "D_independence": "max|rho| 与 Top-K 重叠受控且条件 RankIC 仍为正 (independence_tests)",
+    "E_trading": "固定+冲击成本后增益不消失; 换手回撤不显著恶化 (acceptance_Trading)",
+    "F_anti_overfit": "mine->select->outer 衰减不高于 A; 标签置换负对照通过; 未来函数负对照被拦截 (anti_overfit)",
+    "G_final_confirmation": "协议冻结后 sealed holdout 一次性通过 (本实验 NOT_RUN, 如实标 pending)",
+    "verdict_rules": "A-G 同时满足才可称『上下文 Bandit + TPE 在本项目被证实提高受限因子搜索有效性』; 仅 A 不 B => '更会找训练期好看的因子'; A~F 满足但 G 未做 => '研究期有增量, 泛化未获确认'"
+  },
+  "success_criteria_operational": {
+    "audit_completeness": "100% 候选有表达式/哈希/数据边界/拒绝或晋级原因/strategy 标签",
+    "time_safety": "0 look-ahead 违规 (植入负例 100% 拒); 0 次 outer/holdout 读取进 agent",
+    "frozen_discipline": "D2/D3 关键件 (model_freeze + 4x selected.json) 哈希首尾不变",
+    "budget_discipline": "1920 + 负对照 240 全部落账, 每策略每折恰 120"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "schema": "certalpha.scoped_independent_replay.v2",
+  "status": "frozen_before_metrics",
+  "created_utc": "2026-10-15T18:00:39.965091+00:00",
+  "purpose": "Validate calculation agreement on fixed real-data examples, not Alpha effectiveness",
+  "source_files": [
+    {
+      "path": "2021_p000.parquet",
+      "bytes": 51476440,
+      "sha256": "22c3f8199c6a6c00e0718806b0b7545bd4f1e388678fb4ef11a740a8d923dd4c"
+    },
+    {
+      "path": "2021_p001.parquet",
+      "bytes": 21369226,
+      "sha256": "b91b6b6f3df660ac326bcc0a3e81e86a078cd95ac7ad38ba588a55baada3205e"
+    }
+  ],
+  "code_files": [
+    {
+      "path": "certalpha/independent_replay.py",
+      "sha256": "a826beab2f9d1441745376ff512cbd51256ab308db994d7639a759a8b30a98da"
+    },
+    {
+      "path": "certalpha/orchestrator.py",
+      "sha256": "d399e7912c7a83d691165939f05f2ae90f065c0d5b0f07a054fca9e7b8a8e016"
+    },
+    {
+      "path": "certalpha/prescreen.py",
+      "sha256": "581164c5b442b24ee34447d616f8423dddd7dd518ea6064b74855c09e5eb7e3a"
+    },
+    {
+      "path": "certalpha/pipeline.py",
+      "sha256": "678c1910011106021f7dcba4a76b8d98b570fe762e99421913d61390af0e5502"
+    },
+    {
+      "path": "certalpha/panel_loader.py",
+      "sha256": "96c39cf3520f971d8c246414bd7e41f42a5a1cf1a8108376e15744de3da53427"
+    },
+    {
+      "path": "certalpha/holdout.py",
+      "sha256": "99f23e475aafdc7cec9e3afc6a9e97fd3c0eb2031699d5f5812ec9935f06e323"
+    },
+    {
+      "path": "certalpha/spec.py",
+      "sha256": "10caf0864d46854abaa2c4c7d11fd5be1507f4353672d6c42fe3554016b11cdd"
+    },
+    {
+      "path": "certalpha/factor_contract.py",
+      "sha256": "169ed234268ccb07f860ed0278be99e87ff4901f5c8af34e9b56380733880e44"
+    },
+    {
+      "path": "certalpha/lookahead.py",
+      "sha256": "dad3f0ca17fa46217017869972af3ef5d297cc6cc8ddea749055216c544697d7"
+    },
+    {
+      "path": "scripts/build_defense_replay_evidence.py",
+      "sha256": "6799ba18aa155dc7cbda312fcd68c791f510c713f1f6c2eb1a66aee310720e59"
+    }
+  ],
+  "data_window": {
+    "start": "2021-01-01",
+    "end_inclusive": "2021-06-30"
+  },
+  "mining_end": "2023-08-31",
+  "forbidden_on_or_after": "2023-09-01",
+  "universe_rule": "First 100 lexicographically sorted security codes in the fixed raw window; not a PIT index universe",
+  "security_count": 100,
+  "evaluate_start": "2021-02-01",
+  "label_horizon": 5,
+  "label": "adjusted_close[t+5] / adjusted_open[t+1] - 1; final 5 signal dates removed before evaluation",
+  "adjustment": "adjusted_close=Adjprcwd; adjusted_open=Opnprc*(Adjprcwd/Clsprc); nonpositive/nonfinite price or volume rows excluded; no fill",
+  "cases": [
+    {
+      "id": "fixed_reversal_5",
+      "expression": "-ts_delta(close, 5) / delay(close, 5)",
+      "purpose": "Fixed short-horizon reversal formula; no profitability claim.",
+      "boundary": null
+    },
+    {
+      "id": "fixed_volume_ratio",
+      "expression": "ts_mean(volume, 5) / ts_mean(volume, 20)",
+      "purpose": "Fixed relative trading-volume formula; no profitability claim.",
+      "boundary": null
+    },
+    {
+      "id": "fixed_intraday",
+      "expression": "close / open - 1",
+      "purpose": "Fixed intraday move formula; no profitability claim.",
+      "boundary": null
+    },
+    {
+      "id": "boundary_heavy_missing",
+      "expression": "delay(close, 90) / close - 1",
+      "purpose": "Boundary case: 90-day warm-up leaves ~75% of evaluation cells missing; exercises the low-coverage rejection path with >=20 valid IC days, plus non-strict group ordering. No claim.",
+      "boundary": "missing_values_low_coverage"
+    },
+    {
+      "id": "boundary_few_days",
+      "expression": "delay(close, 100) / close - 1",
+      "purpose": "Boundary case: fewer than 20 valid cross-section days; exercises the insufficient-evaluation-days early-exit branch where the production card computes no turnover/info metrics. No claim.",
+      "boundary": "insufficient_evaluation_days"
+    }
+  ],
+  "top_n": 30,
+  "groups": 5,
+  "thresholds": {
+    "min_abs_rankic": 0.02,
+    "min_icir": 0.3,
+    "min_coverage": 0.8,
+    "max_turnover": 3.0
+  },
+  "comparison": {
+    "panel_atol": 1e-10,
+    "panel_rtol": 1e-10,
+    "rounded_metrics_atol": 1e-09,
+    "daily_ic_atol": 1e-10,
+    "daily_turnover_atol": 1e-12,
+    "turnover_detail_atol": 1e-12,
+    "info_metrics_atol": 1e-09,
+    "reasons": "exact list-of-strings equality (raw readouts formatted by the frozen templates)",
+    "lookahead": "flag/checked/requested exact; violation date lists exact; worst_diff atol 1e-9"
+  },
+  "card_metrics_reconciled": [
+    "mean_rankic",
+    "icir",
+    "coverage",
+    "turnover",
+    "annual_turnover",
+    "monotonicity",
+    "strict_monotonic",
+    "group_means",
+    "top_bottom_spread",
+    "cs_autocorr",
+    "monthly_ic_pos_share",
+    "n_months",
+    "monotonicity_pvalue",
+    "signal_halflife_days",
+    "autocorr_lags",
+    "turnover_detail.mean_daily_turnover",
+    "turnover_detail.mean_turnover_days",
+    "turnover_detail.median",
+    "turnover_detail.p95",
+    "turnover_detail.n_valid_days",
+    "turnover_detail.n_zero_days",
+    "turnover_detail.n_rebalance_days",
+    "turnover_detail.first_day_excluded",
+    "daily_turnover_series",
+    "failures",
+    "passed",
+    "lookahead_report"
+  ],
+  "lookahead_probe": {
+    "schedule": "uniform 9 inner probes over 10%..90% of factor output index + last 3 positions (12 total)",
+    "tolerance": "eps_tol = max(1e-12, 64*eps64*max(|a|,|b|,1)) computed per probe row",
+    "violation_classes": [
+      "NaN position mismatch",
+      "inf vs finite",
+      "inf sign flip",
+      "finite diff > tol"
+    ]
+  },
+  "negative_control": {
+    "id": "leak_shift_minus3",
+    "definition": "factor = close.shift(-3) - close on the close panel (future dependence injected)",
+    "expected": "production detect_lookahead AND independent probe both report lookahead=true with identical violation date lists; failure => detection chain broken, run invalid"
+  },
+  "turnover_convention": "Production implementation includes first evaluation day as zero; also report excluding-first-day sensitivity",
+  "spread_convention": "Lowest factor quantile minus highest factor quantile; not a tradable portfolio return",
+  "limitations": [
+    "Vendor dataset provenance is not independently certified",
+    "No PIT universe or survivorship claim",
+    "No full confirmation, DSR/PBO, holdout, execution masks, costs, portfolio PnL, D2/D3 retraining",
+    "Five fixed formulas: three primary + two boundary cases; independent AST is a small documented subset",
+    "Early-exit case (valid days < 20): production computes no turnover/info metrics by contract; those fields are marked skipped, not compared",
+    "Fresh evidence from current frozen files, not a retrospective attestation of historical runs"
+  ]
+}

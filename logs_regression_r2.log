@@ -1,0 +1,81 @@
+[OK] S1a audit_completeness=false 拒绝写 promotion manifest (fl_v1 实况) :: [promote] fail-closed: 工件链完整性未过 → 拒绝写 promotion manifest: audit_completeness=false
+[OK] S1b budget_ok=false 拒绝
+[OK] S1c CAMPAIGN_STATUS verdict=INVALID 拒绝
+[OK] S1d 无负对照记录 → 默认拒绝 (fail-closed)
+[OK] S1e smoke=true 冒烟产物不得晋级
+[OK] S2a 调度器等负对照 (原实现缺失)
+[OK] S2b 调度器含负对照硬门 (原实现缺失)
+[OK] S2c 调度器 gate 每一步 rc (原实现只记录)
+[OK] S2d CHAIN_DONE 仅在 stepfail 为空时写
+[OK] S2e campaign verdict 门存在
+[OK] S2f 实测负对照被判失败 (D折1=15 → 阈值 ≤6 且 ≤7) :: {"neg_label": 11, "neg_input": 23}
+[OK] S3a VAL 四折互不重叠 :: [(1, '2020-01-01', '2020-12-31'), (2, '2021-01-01', '2021-12-31'), (3, '2022-01-01', '2022-12-30'), (4, '2023-01-01', '2023-08-07')]
+[OK] S3b 全部 outer 段止于 holdout 起点 (2023-08-08) 之前 :: max_outer_end=2023-08-07
+[OK] S3c 协议 holdout 原文标 NOT_RUN 且区间一致
+[OK] S4a canonical 交换律归一 (加法两元)
+[OK] S4b [登记缺口] 结合律未归一 (canonical 规则 = 交换律+负号+数值归一) :: distinct=1
+[OK] S4c 不同窗口不得被误归一 (防去重过宽)
+[OK] S4d 不同算子不得被误归一 (防去重过宽)
+[OK] S5a 对照组: 无限制时确有成交 (turnover>0) :: turnover=1.0159
+[OK] S5b 持续 t+1 涨停 → 顺延至 horizon 超时取消, 零成交 (审计 P0-4) :: turnover=0.000000 pending_cancelled=0
+[OK] S5c 持续停牌(无开盘价) → 顺延至 horizon 超时取消, 零成交 :: turnover=0.000000 pending_cancelled=0
+[OK] S5d 参与率上限截断成交 (审计 P0-3) :: tiny_amt turnover=0.002000 vs base=1.0159
+[OK] S5e AUM 统一币种 ⇒ 冲击成本非零且 > 固定费率 (审计 P0-5) :: fixed=7.910e-04 impact=2.259e-03
+[OK] S5f AUM 放大 10 倍 ⇒ 冲击成本上升 (容量敏感性) :: impact@1e8=2.847e-03
+[OK] S5g P1-1 已登记的设计例外: cap_policy=exception_allowed (非披露不一致) :: W_CAP=0.05; 候选=15 ⇒ 单票权重 0.0667 > 0.05, 声明存在=True ⇒ 待裁: 是否改为强制执行 cap
+
+[ALL PASS] 25/25
+{"passed": 25, "total": 25, "skipped": 0, "known_limits": ["canonical 结合律: 三元加法两种结合序 → 1 个 canonical (已归一)", "P1-1: cap_policy=exception_allowed (已登记设计例外, 非披露不一致)。当前口径 = Top-20 目标/候选<20 允许集中; 严格 5% 口径 (cap_policy=strict_5pct, 现金剩余或扩池) 未实现, 待容量/风控需求时另立版本"], "status": "pass"}
+SELFTEST_EXIT=0
+PASS H1a 基因库解析(种子2/基因3)
+PASS H1b 随机个体表达式含基因来源(abs(volume/ts_mean(volume,20)))
+PASS H1c 变异改变表达式(-rank((ts_delta(close,5))))
+PASS H2a GA产出候选(5)且收敛历史记录(3代)
+PASS H2b IS适应度有效(合成反转面板 top ICIR>0)
+PASS H2c 候选携带基因来源(rationale非空+genes_used非空)
+PASS H2d 候选表达式互不重复
+PASS H2e GA最优>=最强种子(1.985 vs [1.9847795021983876, 0.0])
+PASS H3 拒绝import
+PASS H3 拒绝open
+PASS H3 拒绝eval
+PASS H3 拒绝dunder
+PASS H3 拒绝缺factor
+PASS H3b 正常函数放行且可调用
+PASS H4a 反转函数RankIC>0且指标齐全(RankIC=0.3363055900621118)
+PASS H4b 失败如实记error不抛(RuntimeError: boom)
+PASS H5a 首个函数准入落盘(admitted)
+PASS H5b 行为去重拒克隆(与 f_rev RankIC相关1.00>0.6)
+PASS H5c 代码指纹去重(代码指纹重复(与 f_rev))
+PASS H5c2 弱信号不入库(信号过弱不入库: |RankIC|=0.0015 |ICIR|=0.008 (门槛 |RankIC|>=0.01 或 |ICIR|>=0.1))
+PASS H5c3 达标信号入库(admitted)
+PASS H5d tools_text回灌代码
+PASS H5e feedback_text含指标与结论
+PASS H5f 提示词包含反馈与工具库
+PASS H6 候选仅工件不入池(GACandidate无admit, 字段完整)
+
+== 汇总: 25 / 25 ==
+HYBRID_EXIT=0
+PASS E1a 抽取 Final Alpha 行
+PASS E1b 抽取 Crossover Alpha 行
+PASS E1c fallback 无 Final Alpha 时取末行
+PASS E2a 合法表达式放行
+PASS E2b 未知算子拒绝
+PASS E2c 负窗口拒绝
+PASS E2d 前视 shift(-N) 拒绝
+PASS E2e 白名单外变量拒绝
+PASS E2f 新变量 open/amount 放行
+PASS E3a 种子全部可编译({'rel_low_volume_reversal': True, 'alpha_127_variant': True, 'skew_turn_divergence': True, 'intraday_price_rejection': True})
+PASS E4a 进化产出候选(4)且收敛历史(3代)
+PASS E4b 候选带父代/思路且 IS ICIR 有效(4/4)
+PASS E4c 候选表达式互不重复
+PASS E4d 进化最优接近最强种子(0.830 vs 0.849)
+PASS E5a 模板GA对照产出候选(5)
+PASS E5b 两种方法均诚实(候选仅工件不入池)
+PASS E6a 想法打磨返回结构化假设
+PASS E7 表达式解释非空
+PASS E8 LLM故障不抛异常且返回(可能为空)候选
+
+== 汇总: 19 / 19 ==
+LLM_EXIT=0
+{"passed": 18, "total": 18, "fails": []}
+R14_EXIT=0

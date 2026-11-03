@@ -1,0 +1,2098 @@
+{
+  "schema": "certalpha.scoped_independent_replay.v2",
+  "plan_sha256": "e9da4f2eaf1ca5a0254c9c56020bd2e38b4946c58c8cc47ea6632379c903bf06",
+  "created_utc": "2026-10-15T18:00:52.497143+00:00",
+  "status": "COMPUTATIONAL_AGREEMENT",
+  "calculation_agreement": true,
+  "not_alpha_validity": true,
+  "no_holdout_access": true,
+  "no_global_trial_or_seal_writes": true,
+  "source_rows": 11759,
+  "security_count": 100,
+  "symbols": [
+    "000001",
+    "000002",
+    "000004",
+    "000005",
+    "000006",
+    "000007",
+    "000008",
+    "000009",
+    "000010",
+    "000011",
+    "000012",
+    "000014",
+    "000016",
+    "000017",
+    "000019",
+    "000020",
+    "000021",
+    "000023",
+    "000025",
+    "000026",
+    "000027",
+    "000028",
+    "000029",
+    "000030",
+    "000031",
+    "000032",
+    "000034",
+    "000035",
+    "000036",
+    "000037",
+    "000038",
+    "000039",
+    "000040",
+    "000042",
+    "000045",
+    "000046",
+    "000048",
+    "000049",
+    "000050",
+    "000055",
+    "000056",
+    "000058",
+    "000059",
+    "000060",
+    "000061",
+    "000062",
+    "000063",
+    "000065",
+    "000066",
+    "000068",
+    "000069",
+    "000070",
+    "000078",
+    "000088",
+    "000089",
+    "000090",
+    "000096",
+    "000099",
+    "000100",
+    "000150",
+    "000151",
+    "000153",
+    "000155",
+    "000156",
+    "000157",
+    "000158",
+    "000159",
+    "000166",
+    "000301",
+    "000333",
+    "000338",
+    "000400",
+    "000401",
+    "000402",
+    "000403",
+    "000404",
+    "000407",
+    "000408",
+    "000409",
+    "000410",
+    "000411",
+    "000413",
+    "000415",
+    "000416",
+    "000417",
+    "000419",
+    "000420",
+    "000421",
+    "000422",
+    "000423",
+    "000425",
+    "000426",
+    "000428",
+    "000429",
+    "000430",
+    "000488",
+    "000498",
+    "000501",
+    "000502",
+    "000503"
+  ],
+  "source_date_min": "2021-01-04",
+  "source_date_max": "2021-06-30",
+  "evaluation_start": "2021-02-01",
+  "evaluation_end": "2021-06-23",
+  "evaluation_days": 93,
+  "label_purge_rows": 5,
+  "input_panel_comparison": {
+    "open": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 0.0,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "close": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 0.0,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "volume": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 0.0,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    }
+  },
+  "label_comparison": {
+    "passed": true,
+    "axes_equal": true,
+    "nan_positions_equal": true,
+    "max_absolute_difference": 0.0,
+    "atol": 1e-10,
+    "rtol": 1e-10
+  },
+  "raw_snapshot_sha256": "e93488769539981b351fb732466795b25de74d1a23dc05c04e1d9268482cba9f",
+  "cases": [
+    {
+      "id": "fixed_reversal_5",
+      "expression": "-ts_delta(close, 5) / delay(close, 5)",
+      "purpose": "Fixed short-horizon reversal formula; no profitability claim.",
+      "boundary": null,
+      "early_exit": false,
+      "calculation_agreement": true,
+      "production_prescreen_passed": false,
+      "production_rejection_reasons": [
+        "ICIR=0.243 < 0.3"
+      ],
+      "metrics": {
+        "mean_rankic": {
+          "production": 0.04322,
+          "independent": 0.04322,
+          "difference": 0.0,
+          "passed": true
+        },
+        "icir": {
+          "production": 0.2428,
+          "independent": 0.2428,
+          "difference": 0.0,
+          "passed": true
+        },
+        "coverage": {
+          "production": 0.9932,
+          "independent": 0.9932,
+          "difference": 0.0,
+          "passed": true
+        },
+        "turnover": {
+          "production": 0.3086,
+          "independent": 0.3086,
+          "difference": 0.0,
+          "passed": true
+        },
+        "annual_turnover": {
+          "production": 75.3,
+          "independent": 75.3,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity": {
+          "production": 0.3,
+          "independent": 0.3,
+          "difference": 0.0,
+          "passed": true
+        },
+        "top_bottom_spread": {
+          "production": -0.003085,
+          "independent": -0.003085,
+          "difference": 0.0,
+          "passed": true
+        }
+      },
+      "checks": {
+        "factor_panel": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 0.0,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "daily_rankic": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 5.551115123125783e-17,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "group_means": true,
+        "strict_monotonic": true,
+        "prescreen_decision": true,
+        "early_exit_agreement": true
+      },
+      "info_metrics": {
+        "applicable": true,
+        "cs_autocorr": {
+          "production": 0.7906,
+          "independent": 0.7906,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monthly_ic_pos_share": {
+          "production": 0.6,
+          "independent": 0.6,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity_pvalue": {
+          "production": 0.581,
+          "independent": 0.581,
+          "difference": 0.0,
+          "passed": true
+        },
+        "signal_halflife_days": {
+          "production": 2.06,
+          "independent": 2.06,
+          "difference": 0.0,
+          "passed": true
+        },
+        "n_months": {
+          "production": 5,
+          "independent": 5,
+          "passed": true
+        },
+        "autocorr_lags": {
+          "production": {
+            "1": 0.7906,
+            "2": 0.5791,
+            "3": 0.3723,
+            "5": -0.01,
+            "10": 0.0381
+          },
+          "independent": {
+            "1": 0.7906,
+            "2": 0.5791,
+            "3": 0.3723,
+            "5": -0.01,
+            "10": 0.0381
+          },
+          "passed": true
+        }
+      },
+      "turnover_reconciliation": {
+        "applicable": true,
+        "daily_series": {
+          "n_days": 93,
+          "production": [
+            0.0,
+            0.16666666666666669,
+            0.2,
+            0.16666666666666669,
+            0.30000000000000004,
+            0.30000000000000004,
+            0.2,
+            0.2666666666666667,
+            0.5666666666666668,
+            0.4,
+            0.3666666666666667,
+            0.23333333333333336,
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666,
+            0.3666666666666667,
+            0.3,
+            0.33333333333333337,
+            0.4,
+            0.36666666666666664,
+            0.3333333333333333,
+            0.33333333333333337,
+            0.1,
+            0.26666666666666666,
+            0.3,
+            0.2666666666666667,
+            0.3666666666666667,
+            0.23333333333333334,
+            0.33333333333333337,
+            0.2666666666666667,
+            0.4666666666666667,
+            0.39999999999999997,
+            0.3666666666666667,
+            0.3666666666666667,
+            0.2,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.3666666666666667,
+            0.2666666666666667,
+            0.2666666666666667,
+            0.3333333333333333,
+            0.36666666666666664,
+            0.3333333333333333,
+            0.3666666666666667,
+            0.4,
+            0.26666666666666666,
+            0.36666666666666664,
+            0.4,
+            0.26666666666666666,
+            0.33333333333333337,
+            0.33333333333333337,
+            0.43333333333333335,
+            0.2,
+            0.36666666666666664,
+            0.3666666666666667,
+            0.3333333333333333,
+            0.23333333333333334,
+            0.23333333333333334,
+            0.26666666666666666,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.2,
+            0.2,
+            0.30000000000000004,
+            0.2666666666666667,
+            0.30000000000000004,
+            0.4,
+            0.26666666666666666,
+            0.36666666666666664,
+            0.3666666666666667,
+            0.33333333333333337,
+            0.43333333333333335,
+            0.3666666666666667,
+            0.39999999999999997,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.4,
+            0.30000000000000004,
+            0.3666666666666667,
+            0.33333333333333337,
+            0.30000000000000004,
+            0.33333333333333337,
+            0.2,
+            0.3,
+            0.23333333333333334,
+            0.4,
+            0.23333333333333334,
+            0.3,
+            0.3,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.33333333333333337,
+            0.23333333333333334
+          ],
+          "independent": [
+            0.0,
+            0.16666666666666669,
+            0.2,
+            0.16666666666666669,
+            0.30000000000000004,
+            0.30000000000000004,
+            0.2,
+            0.2666666666666667,
+            0.5666666666666668,
+            0.4,
+            0.3666666666666667,
+            0.23333333333333336,
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666,
+            0.3666666666666667,
+            0.3,
+            0.33333333333333337,
+            0.4,
+            0.36666666666666664,
+            0.3333333333333333,
+            0.33333333333333337,
+            0.1,
+            0.26666666666666666,
+            0.3,
+            0.2666666666666667,
+            0.3666666666666667,
+            0.23333333333333334,
+            0.33333333333333337,
+            0.2666666666666667,
+            0.4666666666666667,
+            0.39999999999999997,
+            0.3666666666666667,
+            0.3666666666666667,
+            0.2,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.3666666666666667,
+            0.2666666666666667,
+            0.2666666666666667,
+            0.3333333333333333,
+            0.36666666666666664,
+            0.3333333333333333,
+            0.3666666666666667,
+            0.4,
+            0.26666666666666666,
+            0.36666666666666664,
+            0.4,
+            0.26666666666666666,
+            0.33333333333333337,
+            0.33333333333333337,
+            0.43333333333333335,
+            0.2,
+            0.36666666666666664,
+            0.3666666666666667,
+            0.3333333333333333,
+            0.23333333333333334,
+            0.23333333333333334,
+            0.26666666666666666,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.2,
+            0.2,
+            0.30000000000000004,
+            0.2666666666666667,
+            0.30000000000000004,
+            0.4,
+            0.26666666666666666,
+            0.36666666666666664,
+            0.3666666666666667,
+            0.33333333333333337,
+            0.43333333333333335,
+            0.3666666666666667,
+            0.39999999999999997,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.4,
+            0.30000000000000004,
+            0.3666666666666667,
+            0.33333333333333337,
+            0.30000000000000004,
+            0.33333333333333337,
+            0.2,
+            0.3,
+            0.23333333333333334,
+            0.4,
+            0.23333333333333334,
+            0.3,
+            0.3,
+            0.33333333333333337,
+            0.3666666666666667,
+            0.33333333333333337,
+            0.23333333333333334
+          ],
+          "atol": 1e-12,
+          "max_abs_difference": 0.0,
+          "passed": true
+        },
+        "detail_floats": {
+          "mean_daily_turnover": {
+            "production": 0.30860215053763446,
+            "independent": 0.30860215053763446,
+            "passed": true
+          },
+          "mean_turnover_days": {
+            "production": 0.31195652173913047,
+            "independent": 0.31195652173913047,
+            "passed": true
+          },
+          "median": {
+            "production": 0.3333333333333333,
+            "independent": 0.3333333333333333,
+            "passed": true
+          },
+          "p95": {
+            "production": 0.4,
+            "independent": 0.4,
+            "passed": true
+          }
+        },
+        "detail_ints": {
+          "n_valid_days": {
+            "production": 93,
+            "independent": 93,
+            "passed": true
+          },
+          "n_zero_days": {
+            "production": 1,
+            "independent": 1,
+            "passed": true
+          },
+          "n_rebalance_days": {
+            "production": 92,
+            "independent": 92,
+            "passed": true
+          },
+          "first_day_excluded": {
+            "production": 0,
+            "independent": 0,
+            "passed": true
+          }
+        },
+        "passed": true
+      },
+      "reasons_reconciliation": {
+        "production": [
+          "ICIR=0.243 < 0.3"
+        ],
+        "independent": [
+          "ICIR=0.243 < 0.3"
+        ],
+        "equal": true,
+        "production_passed": false,
+        "independent_passed": false,
+        "early_exit_agrees": true,
+        "icir_valid_agrees": true
+      },
+      "lookahead_reconciliation": {
+        "production": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "production_violations": [],
+        "independent": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "independent_violations": [],
+        "flag_equal": true,
+        "checked_equal": true,
+        "requested_equal": true,
+        "violation_dates_equal": true,
+        "worst_diff_equal": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "fixed_volume_ratio",
+      "expression": "ts_mean(volume, 5) / ts_mean(volume, 20)",
+      "purpose": "Fixed relative trading-volume formula; no profitability claim.",
+      "boundary": null,
+      "early_exit": false,
+      "calculation_agreement": true,
+      "production_prescreen_passed": false,
+      "production_rejection_reasons": [
+        "|RankIC|=0.0063 < 0.02",
+        "ICIR=-0.052 < 0.3"
+      ],
+      "metrics": {
+        "mean_rankic": {
+          "production": -0.00633,
+          "independent": -0.00633,
+          "difference": 0.0,
+          "passed": true
+        },
+        "icir": {
+          "production": -0.0522,
+          "independent": -0.0522,
+          "difference": 0.0,
+          "passed": true
+        },
+        "coverage": {
+          "production": 0.9737,
+          "independent": 0.9737,
+          "difference": 0.0,
+          "passed": true
+        },
+        "turnover": {
+          "production": 0.1538,
+          "independent": 0.1538,
+          "difference": 0.0,
+          "passed": true
+        },
+        "annual_turnover": {
+          "production": 37.52,
+          "independent": 37.52,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity": {
+          "production": 0.7,
+          "independent": 0.7,
+          "difference": 0.0,
+          "passed": true
+        },
+        "top_bottom_spread": {
+          "production": -0.004992,
+          "independent": -0.004992,
+          "difference": 0.0,
+          "passed": true
+        }
+      },
+      "checks": {
+        "factor_panel": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 0.0,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "daily_rankic": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 5.551115123125783e-17,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "group_means": true,
+        "strict_monotonic": true,
+        "prescreen_decision": true,
+        "early_exit_agreement": true
+      },
+      "info_metrics": {
+        "applicable": true,
+        "cs_autocorr": {
+          "production": 0.935,
+          "independent": 0.935,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monthly_ic_pos_share": {
+          "production": 0.2,
+          "independent": 0.2,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity_pvalue": {
+          "production": 0.107,
+          "independent": 0.107,
+          "difference": 0.0,
+          "passed": true
+        },
+        "signal_halflife_days": {
+          "production": 2.59,
+          "independent": 2.59,
+          "difference": 0.0,
+          "passed": true
+        },
+        "n_months": {
+          "production": 5,
+          "independent": 5,
+          "passed": true
+        },
+        "autocorr_lags": {
+          "production": {
+            "1": 0.935,
+            "2": 0.808,
+            "3": 0.652,
+            "5": 0.327,
+            "10": -0.0328
+          },
+          "independent": {
+            "1": 0.935,
+            "2": 0.808,
+            "3": 0.652,
+            "5": 0.327,
+            "10": -0.0328
+          },
+          "passed": true
+        }
+      },
+      "turnover_reconciliation": {
+        "applicable": true,
+        "daily_series": {
+          "n_days": 93,
+          "production": [
+            0.0,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.16666666666666666,
+            0.23333333333333334,
+            0.19999999999999998,
+            0.06666666666666667,
+            0.23333333333333334,
+            0.1,
+            0.26666666666666666,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.2,
+            0.13333333333333336,
+            0.06666666666666667,
+            0.2,
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666,
+            0.16666666666666669,
+            0.2,
+            0.13333333333333336,
+            0.13333333333333336,
+            0.1,
+            0.23333333333333334,
+            0.13333333333333333,
+            0.1,
+            0.1,
+            0.06666666666666667,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.1,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.16666666666666669,
+            0.06666666666666667,
+            0.1,
+            0.2,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.16666666666666666,
+            0.2,
+            0.16666666666666669,
+            0.13333333333333336,
+            0.1,
+            0.13333333333333333,
+            0.2,
+            0.06666666666666667,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.23333333333333334,
+            0.1,
+            0.23333333333333334,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.06666666666666667,
+            0.1,
+            0.13333333333333333,
+            0.16666666666666669,
+            0.13333333333333336,
+            0.06666666666666667,
+            0.09999999999999999,
+            0.16666666666666666,
+            0.2,
+            0.2,
+            0.1,
+            0.23333333333333336,
+            0.13333333333333333,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.2,
+            0.2,
+            0.30000000000000004,
+            0.2,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.2,
+            0.2666666666666667,
+            0.16666666666666669,
+            0.1,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.16666666666666666,
+            0.16666666666666666
+          ],
+          "independent": [
+            0.0,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.16666666666666666,
+            0.23333333333333334,
+            0.19999999999999998,
+            0.06666666666666667,
+            0.23333333333333334,
+            0.1,
+            0.26666666666666666,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.2,
+            0.13333333333333336,
+            0.06666666666666667,
+            0.2,
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666,
+            0.16666666666666669,
+            0.2,
+            0.13333333333333336,
+            0.13333333333333336,
+            0.1,
+            0.23333333333333334,
+            0.13333333333333333,
+            0.1,
+            0.1,
+            0.06666666666666667,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.1,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.16666666666666669,
+            0.06666666666666667,
+            0.1,
+            0.2,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.16666666666666666,
+            0.2,
+            0.16666666666666669,
+            0.13333333333333336,
+            0.1,
+            0.13333333333333333,
+            0.2,
+            0.06666666666666667,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.23333333333333334,
+            0.1,
+            0.23333333333333334,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.06666666666666667,
+            0.1,
+            0.13333333333333333,
+            0.16666666666666669,
+            0.13333333333333336,
+            0.06666666666666667,
+            0.09999999999999999,
+            0.16666666666666666,
+            0.2,
+            0.2,
+            0.1,
+            0.23333333333333336,
+            0.13333333333333333,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.2,
+            0.2,
+            0.30000000000000004,
+            0.2,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.2,
+            0.2666666666666667,
+            0.16666666666666669,
+            0.1,
+            0.16666666666666669,
+            0.16666666666666669,
+            0.13333333333333333,
+            0.16666666666666666,
+            0.16666666666666666
+          ],
+          "atol": 1e-12,
+          "max_abs_difference": 0.0,
+          "passed": true
+        },
+        "detail_floats": {
+          "mean_daily_turnover": {
+            "production": 0.153763440860215,
+            "independent": 0.153763440860215,
+            "passed": true
+          },
+          "mean_turnover_days": {
+            "production": 0.15543478260869564,
+            "independent": 0.15543478260869564,
+            "passed": true
+          },
+          "median": {
+            "production": 0.16666666666666666,
+            "independent": 0.16666666666666666,
+            "passed": true
+          },
+          "p95": {
+            "production": 0.23333333333333334,
+            "independent": 0.23333333333333334,
+            "passed": true
+          }
+        },
+        "detail_ints": {
+          "n_valid_days": {
+            "production": 93,
+            "independent": 93,
+            "passed": true
+          },
+          "n_zero_days": {
+            "production": 1,
+            "independent": 1,
+            "passed": true
+          },
+          "n_rebalance_days": {
+            "production": 92,
+            "independent": 92,
+            "passed": true
+          },
+          "first_day_excluded": {
+            "production": 0,
+            "independent": 0,
+            "passed": true
+          }
+        },
+        "passed": true
+      },
+      "reasons_reconciliation": {
+        "production": [
+          "|RankIC|=0.0063 < 0.02",
+          "ICIR=-0.052 < 0.3"
+        ],
+        "independent": [
+          "|RankIC|=0.0063 < 0.02",
+          "ICIR=-0.052 < 0.3"
+        ],
+        "equal": true,
+        "production_passed": false,
+        "independent_passed": false,
+        "early_exit_agrees": true,
+        "icir_valid_agrees": true
+      },
+      "lookahead_reconciliation": {
+        "production": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "production_violations": [],
+        "independent": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "independent_violations": [],
+        "flag_equal": true,
+        "checked_equal": true,
+        "requested_equal": true,
+        "violation_dates_equal": true,
+        "worst_diff_equal": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "fixed_intraday",
+      "expression": "close / open - 1",
+      "purpose": "Fixed intraday move formula; no profitability claim.",
+      "boundary": null,
+      "early_exit": false,
+      "calculation_agreement": true,
+      "production_prescreen_passed": false,
+      "production_rejection_reasons": [
+        "ICIR=-0.262 < 0.3"
+      ],
+      "metrics": {
+        "mean_rankic": {
+          "production": -0.03835,
+          "independent": -0.03835,
+          "difference": 0.0,
+          "passed": true
+        },
+        "icir": {
+          "production": -0.2619,
+          "independent": -0.2619,
+          "difference": 0.0,
+          "passed": true
+        },
+        "coverage": {
+          "production": 0.9957,
+          "independent": 0.9957,
+          "difference": 0.0,
+          "passed": true
+        },
+        "turnover": {
+          "production": 0.6839,
+          "independent": 0.6839,
+          "difference": 0.0,
+          "passed": true
+        },
+        "annual_turnover": {
+          "production": 166.86,
+          "independent": 166.86,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity": {
+          "production": -0.9,
+          "independent": -0.9,
+          "difference": 0.0,
+          "passed": true
+        },
+        "top_bottom_spread": {
+          "production": 0.002957,
+          "independent": 0.002957,
+          "difference": 0.0,
+          "passed": true
+        }
+      },
+      "checks": {
+        "factor_panel": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 0.0,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "daily_rankic": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 5.551115123125783e-17,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "group_means": true,
+        "strict_monotonic": true,
+        "prescreen_decision": true,
+        "early_exit_agreement": true
+      },
+      "info_metrics": {
+        "applicable": true,
+        "cs_autocorr": {
+          "production": -0.0187,
+          "independent": -0.0187,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monthly_ic_pos_share": {
+          "production": 0.0,
+          "independent": 0.0,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity_pvalue": {
+          "production": 0.065,
+          "independent": 0.065,
+          "difference": 0.0,
+          "passed": true
+        },
+        "signal_halflife_days": {
+          "production": null,
+          "independent": null,
+          "difference": null,
+          "passed": true
+        },
+        "n_months": {
+          "production": 5,
+          "independent": 5,
+          "passed": true
+        },
+        "autocorr_lags": {
+          "production": {
+            "1": -0.0187,
+            "2": 0.0051,
+            "3": 0.0187,
+            "5": 0.0168,
+            "10": 0.0152
+          },
+          "independent": {
+            "1": -0.0187,
+            "2": 0.0051,
+            "3": 0.0187,
+            "5": 0.0168,
+            "10": 0.0152
+          },
+          "passed": true
+        }
+      },
+      "turnover_reconciliation": {
+        "applicable": true,
+        "daily_series": {
+          "n_days": 93,
+          "production": [
+            0.0,
+            0.6666666666666667,
+            0.7000000000000001,
+            0.6333333333333334,
+            0.7333333333333334,
+            0.7333333333333333,
+            0.6,
+            0.6666666666666666,
+            0.6666666666666666,
+            0.5666666666666668,
+            0.5333333333333333,
+            0.7333333333333335,
+            0.7666666666666667,
+            0.5333333333333333,
+            0.6666666666666667,
+            0.6333333333333334,
+            0.7000000000000001,
+            0.7,
+            0.7333333333333334,
+            0.7000000000000001,
+            0.7666666666666667,
+            0.5666666666666668,
+            0.7333333333333333,
+            0.8,
+            0.7666666666666667,
+            0.6333333333333334,
+            0.6333333333333334,
+            0.7666666666666668,
+            0.7000000000000002,
+            0.6333333333333334,
+            0.6,
+            0.7000000000000001,
+            0.5666666666666668,
+            0.8,
+            0.7000000000000001,
+            0.6,
+            0.7000000000000001,
+            0.8000000000000002,
+            0.7999999999999999,
+            0.6666666666666669,
+            0.7666666666666667,
+            0.6666666666666666,
+            0.7333333333333333,
+            0.7333333333333333,
+            0.6666666666666666,
+            0.7666666666666667,
+            0.8000000000000002,
+            0.7333333333333334,
+            0.6333333333333334,
+            0.6000000000000001,
+            0.6333333333333334,
+            0.6333333333333334,
+            0.7,
+            0.7000000000000001,
+            0.6666666666666666,
+            0.6666666666666669,
+            0.7333333333333334,
+            0.7000000000000001,
+            0.7,
+            0.7333333333333333,
+            0.5,
+            0.5,
+            0.7000000000000001,
+            0.7000000000000001,
+            0.6666666666666667,
+            0.7000000000000001,
+            0.6666666666666669,
+            0.7666666666666666,
+            0.6666666666666666,
+            0.7333333333333333,
+            0.8,
+            0.7000000000000001,
+            0.6,
+            0.7000000000000002,
+            0.6666666666666669,
+            0.7333333333333334,
+            0.6666666666666667,
+            0.7000000000000002,
+            0.7666666666666667,
+            0.9000000000000001,
+            0.7666666666666667,
+            0.6333333333333333,
+            0.6666666666666667,
+            0.7333333333333334,
+            0.6666666666666669,
+            0.7000000000000001,
+            0.7666666666666667,
+            0.8000000000000002,
+            0.7666666666666667,
+            0.6666666666666667,
+            0.7000000000000001,
+            0.6333333333333334,
+            0.7000000000000001
+          ],
+          "independent": [
+            0.0,
+            0.6666666666666667,
+            0.7000000000000001,
+            0.6333333333333334,
+            0.7333333333333334,
+            0.7333333333333333,
+            0.6,
+            0.6666666666666666,
+            0.6666666666666666,
+            0.5666666666666668,
+            0.5333333333333333,
+            0.7333333333333335,
+            0.7666666666666667,
+            0.5333333333333333,
+            0.6666666666666667,
+            0.6333333333333334,
+            0.7000000000000001,
+            0.7,
+            0.7333333333333334,
+            0.7000000000000001,
+            0.7666666666666667,
+            0.5666666666666668,
+            0.7333333333333333,
+            0.8,
+            0.7666666666666667,
+            0.6333333333333334,
+            0.6333333333333334,
+            0.7666666666666668,
+            0.7000000000000002,
+            0.6333333333333334,
+            0.6,
+            0.7000000000000001,
+            0.5666666666666668,
+            0.8,
+            0.7000000000000001,
+            0.6,
+            0.7000000000000001,
+            0.8000000000000002,
+            0.7999999999999999,
+            0.6666666666666669,
+            0.7666666666666667,
+            0.6666666666666666,
+            0.7333333333333333,
+            0.7333333333333333,
+            0.6666666666666666,
+            0.7666666666666667,
+            0.8000000000000002,
+            0.7333333333333334,
+            0.6333333333333334,
+            0.6000000000000001,
+            0.6333333333333334,
+            0.6333333333333334,
+            0.7,
+            0.7000000000000001,
+            0.6666666666666666,
+            0.6666666666666669,
+            0.7333333333333334,
+            0.7000000000000001,
+            0.7,
+            0.7333333333333333,
+            0.5,
+            0.5,
+            0.7000000000000001,
+            0.7000000000000001,
+            0.6666666666666667,
+            0.7000000000000001,
+            0.6666666666666669,
+            0.7666666666666666,
+            0.6666666666666666,
+            0.7333333333333333,
+            0.8,
+            0.7000000000000001,
+            0.6,
+            0.7000000000000002,
+            0.6666666666666669,
+            0.7333333333333334,
+            0.6666666666666667,
+            0.7000000000000002,
+            0.7666666666666667,
+            0.9000000000000001,
+            0.7666666666666667,
+            0.6333333333333333,
+            0.6666666666666667,
+            0.7333333333333334,
+            0.6666666666666669,
+            0.7000000000000001,
+            0.7666666666666667,
+            0.8000000000000002,
+            0.7666666666666667,
+            0.6666666666666667,
+            0.7000000000000001,
+            0.6333333333333334,
+            0.7000000000000001
+          ],
+          "atol": 1e-12,
+          "max_abs_difference": 0.0,
+          "passed": true
+        },
+        "detail_floats": {
+          "mean_daily_turnover": {
+            "production": 0.6838709677419357,
+            "independent": 0.6838709677419357,
+            "passed": true
+          },
+          "mean_turnover_days": {
+            "production": 0.6913043478260871,
+            "independent": 0.6913043478260871,
+            "passed": true
+          },
+          "median": {
+            "production": 0.7000000000000001,
+            "independent": 0.7000000000000001,
+            "passed": true
+          },
+          "p95": {
+            "production": 0.8,
+            "independent": 0.8,
+            "passed": true
+          }
+        },
+        "detail_ints": {
+          "n_valid_days": {
+            "production": 93,
+            "independent": 93,
+            "passed": true
+          },
+          "n_zero_days": {
+            "production": 1,
+            "independent": 1,
+            "passed": true
+          },
+          "n_rebalance_days": {
+            "production": 92,
+            "independent": 92,
+            "passed": true
+          },
+          "first_day_excluded": {
+            "production": 0,
+            "independent": 0,
+            "passed": true
+          }
+        },
+        "passed": true
+      },
+      "reasons_reconciliation": {
+        "production": [
+          "ICIR=-0.262 < 0.3"
+        ],
+        "independent": [
+          "ICIR=-0.262 < 0.3"
+        ],
+        "equal": true,
+        "production_passed": false,
+        "independent_passed": false,
+        "early_exit_agrees": true,
+        "icir_valid_agrees": true
+      },
+      "lookahead_reconciliation": {
+        "production": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "production_violations": [],
+        "independent": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "independent_violations": [],
+        "flag_equal": true,
+        "checked_equal": true,
+        "requested_equal": true,
+        "violation_dates_equal": true,
+        "worst_diff_equal": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "boundary_heavy_missing",
+      "expression": "delay(close, 90) / close - 1",
+      "purpose": "Boundary case: 90-day warm-up leaves ~75% of evaluation cells missing; exercises the low-coverage rejection path with >=20 valid IC days, plus non-strict group ordering. No claim.",
+      "boundary": "missing_values_low_coverage",
+      "early_exit": false,
+      "calculation_agreement": true,
+      "production_prescreen_passed": false,
+      "production_rejection_reasons": [
+        "覆盖率=24.69% < 80%"
+      ],
+      "metrics": {
+        "mean_rankic": {
+          "production": 0.04348,
+          "independent": 0.04348,
+          "difference": 0.0,
+          "passed": true
+        },
+        "icir": {
+          "production": 0.5089,
+          "independent": 0.5089,
+          "difference": 0.0,
+          "passed": true
+        },
+        "coverage": {
+          "production": 0.2469,
+          "independent": 0.2469,
+          "difference": 0.0,
+          "passed": true
+        },
+        "turnover": {
+          "production": 0.0312,
+          "independent": 0.0312,
+          "difference": 0.0,
+          "passed": true
+        },
+        "annual_turnover": {
+          "production": 7.61,
+          "independent": 7.61,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity": {
+          "production": 0.0,
+          "independent": 0.0,
+          "difference": 0.0,
+          "passed": true
+        },
+        "top_bottom_spread": {
+          "production": 0.007384,
+          "independent": 0.007384,
+          "difference": 0.0,
+          "passed": true
+        }
+      },
+      "checks": {
+        "factor_panel": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 0.0,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "daily_rankic": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 5.551115123125783e-17,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "group_means": true,
+        "strict_monotonic": true,
+        "prescreen_decision": true,
+        "early_exit_agreement": true
+      },
+      "info_metrics": {
+        "applicable": true,
+        "cs_autocorr": {
+          "production": 0.9833,
+          "independent": 0.9833,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monthly_ic_pos_share": {
+          "production": 1.0,
+          "independent": 1.0,
+          "difference": 0.0,
+          "passed": true
+        },
+        "monotonicity_pvalue": {
+          "production": 0.579,
+          "independent": 0.579,
+          "difference": 0.0,
+          "passed": true
+        },
+        "signal_halflife_days": {
+          "production": 33.45,
+          "independent": 33.45,
+          "difference": 0.0,
+          "passed": true
+        },
+        "n_months": {
+          "production": 2,
+          "independent": 2,
+          "passed": true
+        },
+        "autocorr_lags": {
+          "production": {
+            "1": 0.9833,
+            "2": 0.9648,
+            "3": 0.9446,
+            "5": 0.9064,
+            "10": 0.8166
+          },
+          "independent": {
+            "1": 0.9833,
+            "2": 0.9648,
+            "3": 0.9446,
+            "5": 0.9064,
+            "10": 0.8166
+          },
+          "passed": true
+        }
+      },
+      "turnover_reconciliation": {
+        "applicable": true,
+        "daily_series": {
+          "n_days": 93,
+          "production": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.5,
+            0.13333333333333336,
+            0.06666666666666667,
+            0.1,
+            0.16666666666666669,
+            0.1,
+            0.1,
+            0.13333333333333336,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333336,
+            0.1,
+            0.1,
+            0.1,
+            0.1,
+            0.06666666666666667,
+            0.1,
+            0.1,
+            0.2,
+            0.06666666666666667,
+            0.06666666666666667
+          ],
+          "independent": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.5,
+            0.13333333333333336,
+            0.06666666666666667,
+            0.1,
+            0.16666666666666669,
+            0.1,
+            0.1,
+            0.13333333333333336,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.1,
+            0.13333333333333336,
+            0.1,
+            0.1,
+            0.1,
+            0.1,
+            0.06666666666666667,
+            0.1,
+            0.1,
+            0.2,
+            0.06666666666666667,
+            0.06666666666666667
+          ],
+          "atol": 1e-12,
+          "max_abs_difference": 0.0,
+          "passed": true
+        },
+        "detail_floats": {
+          "mean_daily_turnover": {
+            "production": 0.03118279569892474,
+            "independent": 0.03118279569892474,
+            "passed": true
+          },
+          "mean_turnover_days": {
+            "production": 0.12608695652173918,
+            "independent": 0.12608695652173918,
+            "passed": true
+          },
+          "median": {
+            "production": 0.0,
+            "independent": 0.0,
+            "passed": true
+          },
+          "p95": {
+            "production": 0.13333333333333336,
+            "independent": 0.13333333333333336,
+            "passed": true
+          }
+        },
+        "detail_ints": {
+          "n_valid_days": {
+            "production": 93,
+            "independent": 93,
+            "passed": true
+          },
+          "n_zero_days": {
+            "production": 70,
+            "independent": 70,
+            "passed": true
+          },
+          "n_rebalance_days": {
+            "production": 23,
+            "independent": 23,
+            "passed": true
+          },
+          "first_day_excluded": {
+            "production": 0,
+            "independent": 0,
+            "passed": true
+          }
+        },
+        "passed": true
+      },
+      "reasons_reconciliation": {
+        "production": [
+          "覆盖率=24.69% < 80%"
+        ],
+        "independent": [
+          "覆盖率=24.69% < 80%"
+        ],
+        "equal": true,
+        "production_passed": false,
+        "independent_passed": false,
+        "early_exit_agrees": true,
+        "icir_valid_agrees": true
+      },
+      "lookahead_reconciliation": {
+        "production": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "production_violations": [],
+        "independent": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "independent_violations": [],
+        "flag_equal": true,
+        "checked_equal": true,
+        "requested_equal": true,
+        "violation_dates_equal": true,
+        "worst_diff_equal": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "boundary_few_days",
+      "expression": "delay(close, 100) / close - 1",
+      "purpose": "Boundary case: fewer than 20 valid cross-section days; exercises the insufficient-evaluation-days early-exit branch where the production card computes no turnover/info metrics. No claim.",
+      "boundary": "insufficient_evaluation_days",
+      "early_exit": true,
+      "calculation_agreement": true,
+      "production_prescreen_passed": false,
+      "production_rejection_reasons": [
+        "有效截面日不足(13<20)"
+      ],
+      "metrics": {
+        "mean_rankic": {
+          "skipped": "production_early_exit_not_computed"
+        },
+        "icir": {
+          "skipped": "production_early_exit_not_computed"
+        },
+        "coverage": {
+          "production": 0.1394,
+          "independent": 0.1394,
+          "difference": 0.0,
+          "passed": true
+        },
+        "turnover": {
+          "skipped": "production_early_exit_not_computed"
+        },
+        "annual_turnover": {
+          "skipped": "production_early_exit_not_computed"
+        },
+        "monotonicity": {
+          "skipped": "production_early_exit_not_computed"
+        },
+        "top_bottom_spread": {
+          "skipped": "production_early_exit_not_computed"
+        }
+      },
+      "checks": {
+        "factor_panel": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 0.0,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "daily_rankic": {
+          "passed": true,
+          "axes_equal": true,
+          "nan_positions_equal": true,
+          "max_absolute_difference": 2.7755575615628914e-17,
+          "atol": 1e-10,
+          "rtol": 1e-10
+        },
+        "group_means": null,
+        "strict_monotonic": null,
+        "prescreen_decision": true,
+        "early_exit_agreement": true
+      },
+      "info_metrics": {
+        "applicable": false,
+        "note": "production early exit: info metrics not computed by contract"
+      },
+      "turnover_reconciliation": {
+        "applicable": false,
+        "note": "production early exit: turnover not computed by contract",
+        "independent_profile_recorded": {
+          "mean_daily_turnover": 0.017562724014336915,
+          "mean_turnover_days": 0.1256410256410256,
+          "median": 0.0,
+          "p95": 0.11333333333333305,
+          "n_valid_days": 93,
+          "n_zero_days": 80,
+          "n_rebalance_days": 13,
+          "first_day_excluded": 0
+        }
+      },
+      "reasons_reconciliation": {
+        "production": [
+          "有效截面日不足(13<20)"
+        ],
+        "independent": [
+          "有效截面日不足(13<20)"
+        ],
+        "equal": true,
+        "production_passed": false,
+        "independent_passed": false,
+        "early_exit_agrees": true,
+        "icir_valid_agrees": true
+      },
+      "lookahead_reconciliation": {
+        "production": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "production_violations": [],
+        "independent": {
+          "lookahead": false,
+          "worst_diff": 0.0,
+          "tol": 1e-12,
+          "checked_points": 12,
+          "requested_points": 12
+        },
+        "independent_violations": [],
+        "flag_equal": true,
+        "checked_equal": true,
+        "requested_equal": true,
+        "violation_dates_equal": true,
+        "worst_diff_equal": true,
+        "passed": true
+      }
+    }
+  ],
+  "card_metrics_reconciled": [
+    "mean_rankic",
+    "icir",
+    "coverage",
+    "turnover",
+    "annual_turnover",
+    "monotonicity",
+    "strict_monotonic",
+    "group_means",
+    "top_bottom_spread",
+    "cs_autocorr",
+    "monthly_ic_pos_share",
+    "n_months",
+    "monotonicity_pvalue",
+    "signal_halflife_days",
+    "autocorr_lags",
+    "turnover_detail.mean_daily_turnover",
+    "turnover_detail.mean_turnover_days",
+    "turnover_detail.median",
+    "turnover_detail.p95",
+    "turnover_detail.n_valid_days",
+    "turnover_detail.n_zero_days",
+    "turnover_detail.n_rebalance_days",
+    "turnover_detail.first_day_excluded",
+    "daily_turnover_series",
+    "failures",
+    "passed",
+    "lookahead_report"
+  ],
+  "boundary_cases": [
+    {
+      "id": "boundary_heavy_missing",
+      "boundary": "missing_values_low_coverage",
+      "early_exit": false
+    },
+    {
+      "id": "boundary_few_days",
+      "boundary": "insufficient_evaluation_days",
+      "early_exit": true
+    }
+  ],
+  "lookahead_negative_control": {
+    "purpose": "negative control: injected close.shift(-3)-close future dependence; both detectors must flag it with identical violation dates",
+    "production": {
+      "lookahead": true,
+      "checked_points": 12,
+      "requested_points": 12
+    },
+    "production_violations": [
+      {
+        "date": "2021-01-19 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      },
+      {
+        "date": "2021-02-03 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      },
+      {
+        "date": "2021-02-26 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-03-16 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-04-01 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-04-20 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-05-11 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 98
+      },
+      {
+        "date": "2021-05-27 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      },
+      {
+        "date": "2021-06-15 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      }
+    ],
+    "independent": {
+      "lookahead": true,
+      "checked_points": 12,
+      "requested_points": 12
+    },
+    "independent_violations": [
+      {
+        "date": "2021-01-19 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      },
+      {
+        "date": "2021-02-03 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      },
+      {
+        "date": "2021-02-26 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-03-16 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-04-01 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-04-20 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 99
+      },
+      {
+        "date": "2021-05-11 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 98
+      },
+      {
+        "date": "2021-05-27 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      },
+      {
+        "date": "2021-06-15 00:00:00",
+        "tol": 1e-12,
+        "n_nan_mismatch": 100
+      }
+    ],
+    "violation_dates": {
+      "production": [
+        "2021-01-19 00:00:00",
+        "2021-02-03 00:00:00",
+        "2021-02-26 00:00:00",
+        "2021-03-16 00:00:00",
+        "2021-04-01 00:00:00",
+        "2021-04-20 00:00:00",
+        "2021-05-11 00:00:00",
+        "2021-05-27 00:00:00",
+        "2021-06-15 00:00:00"
+      ],
+      "independent": [
+        "2021-01-19 00:00:00",
+        "2021-02-03 00:00:00",
+        "2021-02-26 00:00:00",
+        "2021-03-16 00:00:00",
+        "2021-04-01 00:00:00",
+        "2021-04-20 00:00:00",
+        "2021-05-11 00:00:00",
+        "2021-05-27 00:00:00",
+        "2021-06-15 00:00:00"
+      ],
+      "equal": true
+    },
+    "both_flagged": true,
+    "checked_equal": true,
+    "passed": true
+  },
+  "elapsed_seconds": 2.1523491999978432,
+  "environment": {
+    "python": "3.12.13",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.2"
+  },
+  "limitations": [
+    "Vendor dataset provenance is not independently certified",
+    "No PIT universe or survivorship claim",
+    "No full confirmation, DSR/PBO, holdout, execution masks, costs, portfolio PnL, D2/D3 retraining",
+    "Five fixed formulas: three primary + two boundary cases; independent AST is a small documented subset",
+    "Early-exit case (valid days < 20): production computes no turnover/info metrics by contract; those fields are marked skipped, not compared",
+    "Fresh evidence from current frozen files, not a retrospective attestation of historical runs"
+  ]
+}

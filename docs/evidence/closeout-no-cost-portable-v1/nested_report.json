@@ -1,0 +1,158 @@
+{
+ "folds": [
+  {
+   "nested_k": 1,
+   "elapsed_s": 11404,
+   "inner_frozen": {
+    "families": {
+     "linear": "ridge_RA",
+     "tree": "lgbm_RA"
+    },
+    "weights": {
+     "linear": 0.25,
+     "tree": 0.75
+    },
+    "lam": 0.05,
+    "weight_arm": "row",
+    "arm_comparison": {
+     "row": {
+      "best_obj": 0.35211,
+      "reps": {
+       "linear": "ridge_RA",
+       "tree": "lgbm_RA"
+      }
+     },
+     "daynorm": {
+      "best_obj": 0.35187,
+      "reps": {
+       "linear": "ridge_RA",
+       "tree": "lgbm_RA"
+      }
+     }
+    },
+    "inner_protocol_hash": "cbf5bae50d8ff33f31159e710f289cbea40f6cc4c7b87581a70142c36a3cfac0"
+   },
+   "outer_once": {
+    "final_score": 0.34297,
+    "ic_mean": 0.05002,
+    "annual_excess": 0.22786,
+    "mean_turnover": 0.15132
+   },
+   "window": "2021-01-04~2021-12-31",
+   "batch_hash": "c6740b32011b9bc88437774a58e508fd85d6b750d52fedce1b6a96b3c736fafe",
+   "protocol_manifest_sha256": "c6740b32011b9bc88437774a58e508fd85d6b750d52fedce1b6a96b3c736fafe",
+   "engineering_trial": false
+  },
+  {
+   "nested_k": 2,
+   "elapsed_s": 30052,
+   "inner_frozen": {
+    "families": {
+     "linear": "ridge_RA",
+     "tree": "catr_R"
+    },
+    "weights": {
+     "linear": 0.25,
+     "tree": 0.75
+    },
+    "lam": 0.05,
+    "weight_arm": "row",
+    "arm_comparison": {
+     "row": {
+      "best_obj": 0.35545,
+      "reps": {
+       "linear": "ridge_RA",
+       "tree": "catr_R"
+      }
+     },
+     "daynorm": {
+      "best_obj": 0.35481,
+      "reps": {
+       "linear": "ridge_RA",
+       "tree": "catr_R"
+      }
+     }
+    },
+    "inner_protocol_hash": "4aecc19c6bb4b8a9d664a0b38b7c9a2c86434e68ce23354bc5cde1b5879dedc2"
+   },
+   "outer_once": {
+    "final_score": 0.38511,
+    "ic_mean": 0.07181,
+    "annual_excess": 0.29523,
+    "mean_turnover": 0.10727
+   },
+   "window": "2022-01-04~2022-12-30",
+   "batch_hash": "c6740b32011b9bc88437774a58e508fd85d6b750d52fedce1b6a96b3c736fafe",
+   "protocol_manifest_sha256": "c6740b32011b9bc88437774a58e508fd85d6b750d52fedce1b6a96b3c736fafe",
+   "engineering_trial": false
+  },
+  {
+   "nested_k": 3,
+   "elapsed_s": 34130,
+   "inner_frozen": {
+    "families": {
+     "linear": "ridge_RA",
+     "tree": "catr_R"
+    },
+    "weights": {
+     "linear": 0.25,
+     "tree": 0.75
+    },
+    "lam": 0.05,
+    "weight_arm": "row",
+    "arm_comparison": {
+     "row": {
+      "best_obj": 0.37681,
+      "reps": {
+       "linear": "ridge_RA",
+       "tree": "catr_R"
+      }
+     },
+     "daynorm": {
+      "best_obj": 0.37468,
+      "reps": {
+       "linear": "ridge_RA",
+       "tree": "catr_R"
+      }
+     }
+    },
+    "inner_protocol_hash": "f2a5176ea2cdf1a6a02c5344d75fd7ffd2ff04399e2e2cceb9547b903a9c762d"
+   },
+   "outer_once": {
+    "final_score": 0.37678,
+    "ic_mean": 0.07934,
+    "annual_excess": 0.25766,
+    "mean_turnover": 0.10751
+   },
+   "window": "2023-01-03~2023-08-07",
+   "batch_hash": "c6740b32011b9bc88437774a58e508fd85d6b750d52fedce1b6a96b3c736fafe",
+   "protocol_manifest_sha256": "c6740b32011b9bc88437774a58e508fd85d6b750d52fedce1b6a96b3c736fafe",
+   "engineering_trial": false
+  }
+ ],
+ "formal_folds": [
+  1,
+  2,
+  3
+ ],
+ "mean_scores": 0.36829,
+ "min_scores": 0.34297,
+ "J_low10_block_bootstrap": 0.35198,
+ "pipeline_A_jaccard": {
+  "1v2": 0.6,
+  "1v3": 0.429,
+  "2v3": 0.667
+ },
+ "pipeline_A_dir_flips": [],
+ "state_stratification": {
+  "high_vol": {
+   "days": 220,
+   "mean_J": 0.38257
+  },
+  "low_vol": {
+   "days": 406,
+   "mean_J": 0.35655
+  }
+ },
+ "caveat": "各外折窗口不同, 均值≠总成绩; J_low10 仅固定管线条件下的抽样不确定性 (v2 §2); 工程试跑折不计入"
+}

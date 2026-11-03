@@ -1,0 +1,169 @@
+{
+ "schema": "closeout-evidence-index-v1",
+ "built_utc": "2026-09-26T18:17:38+00:00",
+ "root_marker": "PROJECT_ROOT=ai挖掘因子 (path-relative; 换盘可重定位)",
+ "authoritative_items": [
+  {
+   "roles": [
+    "prereg"
+   ],
+   "path": "certalpha/FUSION_PREREG_v1.3.md",
+   "sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+   "bytes": 8705
+  },
+  {
+   "roles": [
+    "harness_code",
+    "thread_contract_code"
+   ],
+   "path": "certalpha/certalpha/task5_determinism.py",
+   "sha256": "f751e51bfe20714098677d535adf62407b9189f336c8257ad5a8a7359b570990",
+   "bytes": 3223
+  },
+  {
+   "roles": [
+    "dep_lock"
+   ],
+   "path": "certalpha/requirements.lock",
+   "sha256": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d",
+   "bytes": 2115
+  },
+  {
+   "roles": [
+    "ml_contract_code"
+   ],
+   "path": "certalpha/scripts/task5_ml.py",
+   "sha256": "0ffc15362e0410f671b4c87237d8d7635cf0308f2a36b0295f881def4f85d066",
+   "bytes": 35696
+  },
+  {
+   "roles": [
+    "amendment"
+   ],
+   "path": "task5_data/fusion/FUSION_PREREG_v1.3.1_amendment.md",
+   "sha256": "9f1203a4e7e277876aa3e990ca515b7e51d104e1c5d6d37e3388a5748eb9a300",
+   "bytes": 3013
+  },
+  {
+   "roles": [
+    "verdict"
+   ],
+   "path": "task5_data/fusion/determinism_v13/DETERMINISM_VERDICT.json",
+   "sha256": "dd4a01c165f08430da01a951ec3e73fba87df2db78df5887398a7c8b5e3821e0",
+   "bytes": 423
+  },
+  {
+   "roles": [
+    "comparison"
+   ],
+   "path": "task5_data/fusion/determinism_v13/bitwise_comparison.json",
+   "sha256": "a8b6590884677b6521126dfe442b105f4cfbf0cfcd22ee7765e9dfd88b3a8406",
+   "bytes": 4849
+  },
+  {
+   "roles": [
+    "closure"
+   ],
+   "path": "task5_data/fusion/determinism_v13/closure.json",
+   "sha256": "59b15a20c5644458ddc973f0dc959efce6211acfb04bfdc4501e465daadb4d41",
+   "bytes": 748
+  },
+  {
+   "roles": [
+    "run_environment"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run1/environment.json",
+   "sha256": "54b4945b8c644d8e9410aeb0cd0c8be509db30b0cc754d4d001644e010079da6",
+   "bytes": 658
+  },
+  {
+   "roles": [
+    "run_predictions"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run1/predictions_manifest.json",
+   "sha256": "1fd3a803d8da5d7d98445866402c48bed374fff8102f346c6fc125eb42d0fdd8",
+   "bytes": 10935
+  },
+  {
+   "roles": [
+    "run_selection"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run1/selection_result.json",
+   "sha256": "34fe7d96ec65183db69f0e8c5a77f4306389a6bdb404b4aab40856677507c4d3",
+   "bytes": 3059
+  },
+  {
+   "roles": [
+    "run_environment"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run2/environment.json",
+   "sha256": "54b4945b8c644d8e9410aeb0cd0c8be509db30b0cc754d4d001644e010079da6",
+   "bytes": 658
+  },
+  {
+   "roles": [
+    "run_predictions"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run2/predictions_manifest.json",
+   "sha256": "1fd3a803d8da5d7d98445866402c48bed374fff8102f346c6fc125eb42d0fdd8",
+   "bytes": 10935
+  },
+  {
+   "roles": [
+    "run_selection"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run2/selection_result.json",
+   "sha256": "f19102f9ba0b181f166037f064aa7713f008efdd5fdc13fb7b28abd3c968cb17",
+   "bytes": 3059
+  },
+  {
+   "roles": [
+    "run_environment"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run3/environment.json",
+   "sha256": "54b4945b8c644d8e9410aeb0cd0c8be509db30b0cc754d4d001644e010079da6",
+   "bytes": 658
+  },
+  {
+   "roles": [
+    "run_predictions"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run3/predictions_manifest.json",
+   "sha256": "1fd3a803d8da5d7d98445866402c48bed374fff8102f346c6fc125eb42d0fdd8",
+   "bytes": 10935
+  },
+  {
+   "roles": [
+    "run_selection"
+   ],
+   "path": "task5_data/fusion/determinism_v13/run3/selection_result.json",
+   "sha256": "e68ddf0427ca8766531d4f13a4e6b99afd007f2c5353b959a2310aa855d4d0a3",
+   "bytes": 3059
+  }
+ ],
+ "cross_checks": {
+  "prereg_sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+  "comparison_sha256": "a8b6590884677b6521126dfe442b105f4cfbf0cfcd22ee7765e9dfd88b3a8406",
+  "gates": 16,
+  "runs": 3,
+  "independent_processes": true,
+  "all_checks_passed": true
+ },
+ "superseded_disclosure": [
+  {
+   "path": "task5_data/fusion/determinism_v13/_superseded_v1manifest",
+   "exists": true,
+   "files": 6
+  },
+  {
+   "path": "task5_data/fusion/determinism_v13/_superseded_v1modelguid",
+   "exists": true,
+   "files": 11
+  },
+  {
+   "path": "task5_data/fusion/determinism_v13/_superseded_v1timefix",
+   "exists": true,
+   "files": 11
+  }
+ ]
+}

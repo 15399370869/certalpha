@@ -1,0 +1,39 @@
+{
+ "schema": "atomic-publish-test-v1",
+ "generated_at": "2026-09-27T15:51:45Z",
+ "checks": [
+  {
+   "name": "publish_idempotent",
+   "states": [
+    "published",
+    "unchanged",
+    "unchanged"
+   ],
+   "pass": true
+  },
+  {
+   "name": "verify_clean",
+   "issues": [],
+   "pass": true
+  },
+  {
+   "name": "interrupt_self_heal",
+   "state": "published",
+   "stage_gone": true,
+   "pass": true
+  },
+  {
+   "name": "tamper_refused_zero_change",
+   "refused": true,
+   "pass": true
+  },
+  {
+   "name": "tamper_detected",
+   "issues": [
+    "产物哈希不匹配: ledger.json"
+   ],
+   "pass": true
+  }
+ ],
+ "pass": true
+}

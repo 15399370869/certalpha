@@ -1,0 +1,56 @@
+{
+ "schema": "project-status-v1",
+ "generated_at_utc": "2026-10-01T15:54:45Z",
+ "generator": "scripts/build_execution_preflight.py",
+ "axes": {
+  "no_cost_closeout": {
+   "status": "CLOSED-PROVISIONAL-EVIDENCE-COMPLETE",
+   "tags": [
+    "closeout-no-cost-v1",
+    "closeout-no-cost-v1.1"
+   ],
+   "metric_note": "fold_equal 为 provisional (0.36829), 权威数值见 closeout 证据件与 checker 结果"
+  },
+  "formal_fusion": {
+   "status": "BLOCKED-BY-G16-AND-AUTHORIZATION",
+   "preflight": {
+    "path": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\fusion\\PREFLIGHT_V2_LATEST.json",
+    "available": true,
+    "file_sha256": "92339b1f7bb71f9cdd3d8d8feb96d12fd67caa760879d6268e3e7688869d0c72",
+    "overall": "FAIL",
+    "g16": {
+     "id": "g16",
+     "name": "A8-4 ledger 三折齐/算法树同/legacy 阻断",
+     "state": "RED",
+     "problems": [
+      "ledger missing folds: [2]",
+      "legacy snapshot ledger rows (auto-blocked): ['fold1', 'fold3']",
+      "A8-4 pre-migration legacy ledger; FAIL expected until line A candidate applied by separate user ruling"
+     ],
+     "notes": [],
+     "detail": {}
+    },
+    "observed_at_utc": "2026-10-01T15:54:45Z",
+    "observed_via": "所绑 run ended_at (非墙钟)",
+    "source_generated_utc": "2026-09-26T20:58:02+00:00",
+    "file_mtime_utc": "2026-09-26T20:58:02Z",
+    "freshness_note": "时效标注: 本块记录的是**观测时点**而非新鲜判定。该 fusion 冻结件受 P11 裁定不可修改, source_generated_utc/file_mtime_utc 若显著早于 observed_at_utc, 说明它是**陈旧件被只读引用**; 消费方不得据此推断当前时点的融合状态。",
+    "note": "只读引用; 本脚本不改 fusion 任何记录"
+   }
+  },
+  "execution_synthetic": {
+   "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+   "preflight_path": "docs\\execution_preflight_v1.1.json",
+   "preflight_sha256": "86358c9da174c2201bb46d844e7cf9bfcae77823d2688e7b88e1feca51e991ce",
+   "bound_run_head": "70649009e202e1dc80885e296708825916582236"
+  }
+ },
+ "authorizations": {
+  "outer_execution_apply": "NOT-AUTHORIZED",
+  "g16_migration_apply": "RED-NOT-APPROVED",
+  "batch5": "PENDING",
+  "c5_cost_aware_reselect": "NOT-STARTED",
+  "holdout_final": "SEALED",
+  "note": "五项互不推导, 各自独立书面授权"
+ }
+}

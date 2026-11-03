@@ -1,0 +1,64 @@
+{
+ "folds": [
+  {
+   "nested_k": 1,
+   "outer_once": {
+    "final_score": 0.35
+   },
+   "engineering_trial": false
+  },
+  {
+   "nested_k": 2,
+   "outer_once": {
+    "final_score": 0.4
+   },
+   "engineering_trial": false
+  },
+  {
+   "nested_k": 3,
+   "outer_once": {
+    "final_score": 0.3
+   },
+   "engineering_trial": true
+  }
+ ],
+ "formal_folds": [
+  1,
+  2
+ ],
+ "mean_scores": 0.375,
+ "mean_scores_status": "deprecated_alias_of_fold_equal_mean_score",
+ "aggregation": {
+  "primary_metric": "fold_equal_mean_score",
+  "fold_equal_mean_score": 0.375,
+  "pooled_oof_score": 0.3656,
+  "fold_scores": {
+   "OF1": 0.35,
+   "OF2": 0.4
+  },
+  "aggregation_rule_frozen_before_comparison": true,
+  "n_oof_days": 54,
+  "n_ic_days": 56,
+  "n_turnover_days": 54,
+  "primary_aggregation": "fold_equal_mean",
+  "primary_rule_source": "R17-RULING-1 (09-24 用户裁定): 主口径=fold-equal, 规则先于数值比较钉死; pooled 为强制次级敏感性 披露, 禁两口径择优 (R16 审计点1 闭环)"
+ },
+ "min_scores": 0.35,
+ "diagnostic_block_q10": 0.3656,
+ "pipeline_A_jaccard": {
+  "1v2": 0.333,
+  "1v3": 0.0,
+  "2v3": 0.0
+ },
+ "pipeline_A_dir_flips": [
+  {
+   "fold_pair": "1v2",
+   "expression": "e1_0"
+  }
+ ],
+ "state_stratification": {
+  "thresholds_per_fold": {},
+  "rule": "per-fold: median(vol20 | date < fold val_start) — 分类阈值只用该折训练期分布 (R16 去未来信息)"
+ },
+ "caveat": "各外折窗口不同, 均值≠总成绩; diagnostic_block_q10 为固定管线条件下的块重抽诊断统计 (非官方分数置信下界, v2 §2); 折等权与按日拼接是两个不同统计量, 主口径=fold_equal_mean (先于披露已定); 工程试跑折不计入"
+}

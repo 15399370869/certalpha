@@ -1,0 +1,343 @@
+{
+ "stage": "FROZEN-BY-R20-AUDIT",
+ "prereg_file": "FUSION_PREREG_v1.2.md",
+ "prereg_sha256": "7c40d2776a4fca0397ed5bc08858c9d5d1c09ca86bff264c3cc3d8dd369d6d3f",
+ "prereg_prev": {
+  "file": "FUSION_PREREG_v1.1.md",
+  "sha256": "5a2824ada00b57c5798bd94c39ce1a2e8ffbc747fe19b3b57b87fa9896c9d1ff",
+  "status": "superseded-by-R18 执行定义勘误, 原样留档"
+ },
+ "prereg_prev2": {
+  "file": "FUSION_PREREG_v1.0.md",
+  "sha256": "c9d5c18bffbc7e60ffe7e2e151e500fa38773389905cd69fcfb6d05f3a43dd03",
+  "status": "superseded-by-R17, 原样留档"
+ },
+ "prereg_diff": "task5_data/fusion/FUSION_PREREG_v1.1_to_v1.2.diff.md",
+ "rulings_R17": {
+  "date": "2026-09-24",
+  "RULING-1": "主口径=fold_equal_mean_score=0.36829 (规则先于比较钉死); pooled_oof_score≈0.36692 强制次级并列披露; 禁按数值择优; mean_scores=deprecated别名; diagnostic_block_q10=诊断统计非置信下界",
+  "RULING-2": "λ=EWMA当期信息权重 s_t=λ·r_t+(1−λ)·s_{t−1}, λ∈{0.05,0.10,0.20}; 无平滑=method:none+lambda:null (禁λ=0); 字段=ewma_current_weight; Ridge正则独立字段ridge_alpha; 改v1.0文档不改实现(smooth_panel已核对同向)",
+  "RULING-3": "Ridge代表∈{ridge_R,ridge_RA}; Cat代表∈{cat_R,cat_RA,catr_R,catr_RA}对称完整枚举; inner-only选择(≥2/3折AlphaScore>0且均值>0, stability=mean−0.5·std, 六级平分规则); dry run {ridge_RA,catr_R}=forbidden诊断",
+  "RULING-4": "A8 3→4 仅增一个 REPLAY-CERTIFICATION 批(治理驱动非性能重试); behavior-changing须运行前列入protocol diff; 验收只看证据不设性能门槛; 无法解释差异=REPLAY_DIVERGED停融合不自动加第5批; 新批=replay-certified development OOF非independent; holdout/final继续封存"
+ },
+ "ruling_R18": {
+  "date": "2026-09-24",
+  "scope": "阶段0执行定义勘误, 不改任何数值阈值/枚举/网格",
+  "变更A": "ML_INNER_FOLDS_V2 §2.0: outer训练段60/40; I1-I3连续等分(余数归后段); expanding fit; fit_end=val_start前第EMB+1交易日; val≥60日/fit≥200日 fail-closed; 禁outer-val/final-val; manifest绑定calendar/parent/manifest三SHA; 单一事实源=certalpha/fusion_splits.py; 生产可行性已实测(OF1 97/97/98, OF2 130/130/130, OF3 162/162/162)",
+  "变更B": "§2.2 '≥2/3外折'→逐折化: 每outer fold k只在该折I1-I3上执行, ≥2/3 inner subfold Δscore>0 (防OF1引用OF2/OF3晚期证据)",
+  "变更C": "§2.1 n_common_days在当前折I1∪I2∪I3并集算, 禁跨折; <200日=insufficient_evidence不判重复也不判不重复",
+  "变更D": "C01-C12平分: stability→mean→std→C编号较小(与§2.3六级规则分层)"
+ },
+ "change_progress": {
+  "变更1": "DONE commit a51106e: FUSION_PREREG v1.2 冻结(7c40d277) + ML_INNER_FOLDS_V2 单一事实源 certalpha/fusion_splits.py + 骨架门 v1.2 (PROTOCOL-AND-INNER-FOLDS-FROZEN)",
+  "变更2": "DONE commit c8511ac: fusion_core §2.1/§2.2 纯函数(冗余聚类/条件边际选择, 不读文件/不碰标签/不触官方评分入口) + 全合成测试 tests/test_fusion_selection_core.py 35/35; 全量回归 59 件 1187/1187 EXIT=0 (INNER-SELECTION-CODE-READY)",
+  "变更3-7": "PENDING (证据链 → formal preflight → A8-4 replay → 融合 inner → outer score-once)",
+  "变更3": "DONE commit 9eb9930: r17-3 证据链修复批 — batch data manifest(自校验SHA/三折共用/幂等重验) + scope-meta-v2 生产/消费端 fail-closed 绑定 + 子进程只读在册件(CERTALPHA_BATCH_DATA_MANIFEST) + 折凭证两scope在册核验 + environment 正式模式全量重验 + tests/test_r18_evidence_chain.py 51断言入册; 全量回归 60 件 1238/1238 EXIT=0 (EVIDENCE-CHAIN-READY)",
+  "变更4-7": "PENDING (formal preflight → A8-4 replay → 融合 inner → outer score-once)",
+  "变更4": "DONE commit fbad20c: formal preflight 门 scripts/task5_preflight.py 八判据 G1-G8 全绿 + protocol_diff 分类器 (白名单 R-R19) + 验收件 39/39; 生产报告 PREFLIGHT_LATEST.json content_sha256=299050bfd5fad2ed8d7eebe519c9fb128c2f1b84e9ab23f1123a586d58f5b435 verdict=FORMAL-PREFLIGHT-PASS; 全量回归 61 件 1277/1277 EXIT=0",
+  "变更5-7": "PENDING (A8-4 REPLAY-CERTIFICATION 上云 → 融合 inner freeze → outer score-once → development OOF 报告); 启动命令须携带 preflight 报告 SHA 299050bfd5fa… + next_batch_hash 513cfa1a6abb4664…",
+  "R19修复批": "DONE commit 40788c4: 证据链死代码清除 + 批次清单在册门扩至数据面 (load_panel panel/dev 分支 + task5_ml features/close 直读点); test_r18 57/57 + test_r19 39/39; 双跑门 61 件 1283/1283 EXIT=0x2; preflight 重落 PASS content_sha256=040483a933eb...; next_batch_hash=e715258b448f2f22...",
+  "变更5": "IN PROGRESS (09-25 23:0x): A8-4 云链两折 DONE + fold3 已回收验收; fold1 差异已判因(非协议性, 见 ruling 待裁)。 ①fold3(1e1351): 链 DONE(outer_result.json 28,908B) -> collect PACK-OK 274,159,646B / n=43 / zip_sha256=3ab8f2cc8abbd2b77fb6d569b95fdc8bf3bdd23c442dd1896128ece971cdedea -> 下载(contents API JSON信封375,166,171B -> 本地 base64 解码还原真包, 落 task5_data/收件_replay/replay_fold3_return_v6.true.zip) -> 本机 a 阶段 A-STAGE-OK (zip SHA 命中/MANIFEST 43件全中/解包41件零冲突/快照记账) -> 落 nested/batches/e715258b448f/fold3/; 批次级件同步落地: environment.json 605B + batch_data_manifest.json 22,602B + snapshot_sha_ledger.json 207B + source_snapshot.zip 1,288,766B。 fold3 outer_result: final_score=0.37678 / weight_arm=row / 批次哈希 e715258b448f 与云 D 门一致。 ②fold1(ef2fd8): 链 DONE(outer_result.json 47,760B), 未 collect。复跑对比(旧 corrected 批 c6740b32011b vs 新批 e715258b448f): factory/selected.json 逐字节相同(sha16=4249f908082620e0); 内层 8 rep 中 ridge_R/ridge_RA/cat_R/cat_RA/catr_R/catr_RA 六者逐位相同, 仅 lgbm_R/lgbm_RA 漂移(row臂 exc 0.6644->0.6642 / 0.6916->0.6948; daynorm臂 0.6691->0.6695 / 0.7086->0.7102); fit/val 形状完全一致(1489671x134 / 1357800x134); 臂对比 row 0.35211->0.35137, daynorm 0.35187->0.35204 => 胜出臂 row->daynorm 翻转(旧 margin 2.4e-4, 新 margin 6.7e-4) => outer final_score 0.34297->0.3557 (+0.0127)。 ③fold3 同法对照: lgbm 也漂(0.4833->0.4838 / 0.4535->0.4539)但 catr_R 以 0.2640 vs 0.2051 大幅胜出、臂 margin 2.1e-3 顶得住, 结局不变; refit_prediction_sha256 逐位相同(linear 89b19df6... / tree 9d3a40c1...), ens_fold3.parquet 逐字节同(2ffb4ad950af3476)。 ④判因结论: 非协议性数值差异。机制 = scripts/task5_ml.py:515-547 全部 num_threads=0(吃满宿主核数)且未设 deterministic=true -> LightGBM 多线程直方图归约非确定性; preflight protocol_diff.behavior_changing=[] (三条 governance-only 均注明'训练/评估数值路径未变'), 故差异不能归因 protocol diff。结构性对应铁证: 三折中唯一冻结树rep=lgbm_RA 的折 = 唯一发生翻转的折(fold1); fold2/fold3 树rep=catr_R(确定性) -> 预期逐位复现。新批 environment.json: cpu.count=48 / threads_env 全 null / python 3.12.14 / 七包版本与旧批锁一致。 ⑤排障: 下载件 375,166,171B 首字节 {\"name\": 实为 contents API 的 JSON 信封(base64 内嵌), download=1 不换道 -> 本地 base64 解码; 旧版 collect_replay_v6.sh 打的 MANIFEST 无顶层 zip_sha256 -> task5_replay_verify.py stage_a 增 expect_sha 外部权威入参。 ⑥fold1(ef2fd8) 09-25 23:1x 回收闭环: collect PACK-OK 159,825,565B / n=43 / zip_sha256=1725ce837169f524d9c66b0f7837e237b5b71acf134e3ac176c79e077e65d4d7 -> 信封下载+base64还原(实算SHA逐位命中贴回值) -> A-STAGE-OK(zip-SHA/MANIFEST 43件/解包); 唯一同名冲突件 source_snapshot.zip 按保护另存 .cloud, 逐条目对比 510件全同 (外层字节差=打包mtime元数据, ledger 内容哈希 2a7024ae… 两台一致) => 源码零漂移实证。 fold1 落位复核: weight_arm=daynorm(row 0.35137/daynorm 0.35204), outer final_score=0.3557 ic=0.05012 exc=0.27296 to=0.15413; fold3 复核: arm=row(0.37681/0.37468) final=0.37678。两折已齐, 待 fold2。 ⑦09-25 23:2x R20 审计裁定落档(用户): 判词=NUMERICAL_REPLAY_DIVERGED + 阶段0冻结; RULING-5-CANDIDATE 撤销。 ⑧23:3x 阶段2回收原件: protocol_manifest.json(两台同件sha16=8bf1f987; 自哈希命中e715258b448f✓) + nested_score_once.jsonl(fold1:auth1/scored1 result_hash=1449aca1✓; fold3:auth1/scored1 result_hash=440cf0f3✓, 均与本机outer_result逐位绑定) + 云侧A8台账(fold1机2条/fold3机3条含23:12:14 fold2起折新发现) + fold3链尾日志(NESTED_FOLD3_DONE 22707s), 全部Jupyter contents API原件只读照搬, 无本机重建; fold_credentials() 实测两折全齐PASS → provenance缺口闭合。launch_receipt 原件不存在=如实gap。 collect白名单漏批次级两件 = 根因, 工具包v7修。PROVENANCE_COMPLETE / NUMERICAL_REPLAY_DIVERGED。 ⑨09-26 10:0x fold2 回收闭环(1e1351机, 链09-26 04:25 DONE 18763s): collect PACK-OK 219MB n=43 zip_sha=818da026…; 按R20纪律走隔离staging全流程不经旧verifier: 信封base64解码→zip-SHA命中→MANIFEST=zip成员集合严格相等(43=43, 额外0缺0)→路径安全门(穿越/绝对/盘符/NUL/重复成员)全过→staging解包43件逐件SHA+bytes全中→content_tree_sha=8e9f658b…。 fold2 判决性发现: 与旧corrected批逐位全等 — arm=row/0.35545vs0.35481(flip margin 6.4e-4未动摇)、refit linear=992b9d0c tree=50141019 逐位同、metrics final=0.38511 ic=0.07181 icir=0.64091 全同、boundary/window/module 同; 仅lgbm_R exc 0.5062→0.5076(不入配方)、inner_protocol_hash字符串因lgbm漂移变(4aecc19c→7609ee3c)但配方与预测逐位不变 => 机制判因的受控验证: 确定性树rep折逐位复现。 score_once(1e1351整本4事件原件): fold2 auth=1/scored=04:25:20 result_hash=2ec8e7dd=本机staging outer_result字节哈希✓。 三折快照同一性: fold2包内snapshot raw=2a7024ae=fold3逐字节同件(同机同批目录复用未重写), fold1机=e543f3ce(raw差=mtime)但510成员内容树全同 → 三机源码零漂移终证。canonical发布暂缓(R20冻结令6: 旧verifier禁改写canonical), staging件=完整证据, 阶段1原子发布。",
+  "变更6": "PENDING→R20重定义: 阶段1 verifier重写 (certalpha/replay_package.py + task5_replay_verify + 负向安全测试 + 原子发布), 本机可先行"
+ },
+ "awaiting_user_ruling": null,
+ "updated": "2026-09-26 10:10",
+ "next_action": "等用户对 BATCH5_AUTHORIZATION_PACK v1.0 裁决; 批准后本机=导出实算两zip SHA→渲染v7命令块→呈渲染件",
+ "prereq_status": {
+  "P1": "DONE v1.1 口径修订: v7全局24键/指纹a27f54bd/协议task5-ml-v7-auditfix/三折×8齐",
+  "P2": "DONE 批c6740b32011b三折CLEAN+freeze n=19+双口径报告; 运行时证据缺口=回收失败如实记(云机不可达), 该批定位=provisional runtime evidence",
+  "P3": "DONE: v1.2 SHA=7c40d277…6d3f 已登记(链: v1.0 c9d5c18b → v1.1 5a2824ad → v1.2 7c40d277)",
+  "P4": "DIVERGED-RECORDED: replay 批 = PROVENANCE_COMPLETE / NUMERICAL_REPLAY_DIVERGED(FOLD1); 旧 corrected = PROVISIONAL DEVELOPMENT OOF; 正式融合继续阻断, 修复路径=USER_RULINGS_R20 阶段1-9"
+ },
+ "stage0_gates": {
+  "v1_1_unchanged": "PASS (SHA 复验 5a2824ad…d1ff)",
+  "v1_2_registered": "PASS (实现内 EXPECTED_PREREG_SHA256=7c40d277…; --stage plan 通过)",
+  "diff_scope": "PASS (v1.1→v1.2 只含变更A/B/C/D执行定义, 不变清单声明在diff与v1.2文内)",
+  "production_freeze_blocked": "PASS (freeze-inner 非合成仍硬阻断; outer-apply/score 硬阻断)",
+  "inner_folds_tests": "PASS 22/22 (tests/test_fusion_inner_folds_v2.py, 全合成)",
+  "skeleton_tests": "PASS 17/17 (design_task5_fusion_formal_skeleton.py)"
+ },
+ "snapshot_gap": {
+  "batch": "c6740b32011b",
+  "status": "RECOVERY-FAILED (云机实例不可达, 无法下载回收包)",
+  "cloud_evidence": "f0638b stdout 记录 source_snapshot.zip sha256=a031730881d689614ea558f02fdf1329a5669b751cccdde8d28438cea1fb263b (1190307B) + environment.json sha256=eddfbdb24e25f2f119f487eb53e12a7ed71612e4cbdd54213da66ab7a49e355a (286B)",
+  "policy": "不补拍; 该批维持 provisional runtime evidence 标签; 完整证据链由 RULING-4 replay 批承担",
+  "date": "2026-09-24"
+ },
+ "a8_budget": {
+  "budget": 4,
+  "used": 4,
+  "used_batches": [
+   "68596b7e5634",
+   "81a6bf7e1bad",
+   "219bcf00beb8",
+   "1d47891886a4 (e715258b448f 目录键双标识, A8-4 REPLAY-CERT, 物理消费 09-25)"
+  ],
+  "next_reason": "禁止第五批 — 需用户前瞻性扩批裁定 (R20)"
+ },
+ "ruling_R20": {
+  "date": "2026-09-25",
+  "source": "task5_data/fusion/USER_RULINGS_R20.md",
+  "verdict_project": "当前 = provisional development OOF; 不得称 replay-certified / 正式融合 / 独立验证",
+  "verdict_replay_batch": "PROVENANCE_COMPLETE (原件已回收, fold_credentials 两折实测全齐PASS) / NUMERICAL_REPLAY_DIVERGED (FOLD1)",
+  "verdict_fold2": "仅回收既有工件; 禁止新评分; 不可用于 2/3 复现论证",
+  "verdict_old_batch": "0.36829 = PROVISIONAL DEVELOPMENT OOF 历史基线, 不升级",
+  "verdict_batch5": "禁止; 确定性修复=新protocol+新prereg+前瞻扩批",
+  "stage0_freeze": "不跑b阶段 / 不启动outer apply / 不读holdout-final / A8-4登记已消费 / 原始包只读 / canonical目录禁旧verifier改写",
+  "ruling5_withdrawn": "RULING-5-CANDIDATE (A/B/C) 撤销; '无路径所以C→A'不被接受为理由",
+  "gap_launch_receipt": "原件不存在(云端从未写过) = 如实 evidence gap, 不补拍",
+  "new_finding": "1e1351 台账 23:12:14 有 fold2 起折记录 — 只回收不新评分"
+ },
+ "stage0_freeze_status": {
+  "不跑b": "维持 (task5_replay_verify.py b 未运行)",
+  "A8消费登记": "DONE (used=4)",
+  "原始包只读": "DONE (fold1/fold3/收件_replay + staging_fold2 完整)",
+  "canonical零改写": "DONE (fold2 新证据仅落 staging_fold2/tree; 旧verifier自09-25后未再执行a/b)",
+  "fold2只回收不重跑": "DONE (链自然完成04:25, 仅回收工件; 未触发任何新评分)"
+ },
+ "r20_progress": {
+  "milestone": "R20-1 REPLAY-VERIFIER-V2-READY",
+  "commit": "3d67635 (branch r20-replay-hardening @ wt_r20, base 40788c4)",
+  "date": "2026-09-26",
+  "scope": "replay_package v2 + verify_v2 CLI + 31负向测试 + schema文档",
+  "p0_fixes": [
+   "P0-1 ZIP穿越全门",
+   "P0-2 冲突整包拒绝(canonical零变化)",
+   "P0-3 return-zip+content-tree双哈希",
+   "P0-4 空/残台账FAIL",
+   "P0-5 cloud原件external通道显式标源"
+  ],
+  "live_ammo": "三包全过: fold1/fold3 临时树; fold2 真发布40件+3幂等; fold_credentials 3/3 PASS",
+  "verdict_anchor": "task5_data/fusion/R20_REPLAY_VERDICT_e715258b448f.json",
+  "verdict_text": "R20_NUMERICAL_REPLAY_DIVERGED (f1 DIV/f2 MATCH/f3 MATCH) PROVENANCE_COMPLETE SNAPSHOT CONSISTENT 3_OF_3 — 与 R20 冻结判词吻合, 冻结令维持",
+  "regression": "62文件 1314/1314 全绿",
+  "ledger_merge": "nested_score_once.jsonl fold2事件并入canonical(append-only, 存 prefold2merge+MERGE_PROVENANCE)"
+ },
+ "updated_utc": "2026-09-26T07:30:07+00:00",
+ "r20_progress_stage2": {
+  "milestone": "R20-阶段2 STAGE2_ARCHIVE_COMPLETE + R20-2 云工具v7",
+  "date": "2026-09-26",
+  "archive": "task5_data/replay_archive/e715258b448f/ 6件(3矩阵+BATCH_SUMMARY+VERDICT+INDEX)+README; INDEX逐件SHA回读全命中; 只读拷贝无补拍无新outer调用",
+  "commits_wt_r20": "3681065 (归档生成器) + inventory时间戳刷新; 工作树干净",
+  "clean_regression": "62文件 1314/1314 pass (2026-09-26 12:08:05 封存)",
+  "cloud_tools_v7": "Desktop\\深圳\\certalpha_replay云工具_v7.zip sha256=0d68fb632e30939ac3673f64eeb34a0cd5ea191b0330ffdbd32d2d4402044fc9 (8298B 4件); 三脚本 bash -n + 内嵌PY块 AST-OK",
+  "v7_scope": "仅对未来批生效, e715258b448f 不回刷",
+  "v7_fixes": "launch_receipt起链前原子落盘 / collect显式白名单assert拒收(R20三犯) / MANIFEST带zip_sha256+hostname / RENDER_占位守卫 / 陈旧树移开不删+坏名断言 / 批目录扫盘定位"
+ },
+ "ruling_R21": {
+  "id": "R-R21 DETERMINISM-PREP-AND-FORMAL-READINESS",
+  "date": "2026-09-26",
+  "file": "task5_data/fusion/USER_RULINGS_R21.md",
+  "file_sha256": "04c5386ee1efce2aa9f9ce974117489a50c22ac003708596baf8697b337d1976",
+  "granted": [
+   "R20-3本机PREP(合成+inner-scope bitwise≤不触outer)",
+   "R20-4~R20-6本机推进",
+   "只读回收fold2原件"
+  ],
+  "denied": [
+   "A8第5批",
+   "云replay",
+   "正式outer apply",
+   "outer score",
+   "holdout/final读取(继续封存)"
+  ],
+  "batch5_gate": "v1.3 prereg SHA+protocol hash+bitwise证据+全量回归+preflight v2+云工具v7+命令+停止条件 → 不可变审查包 → 单独前瞻授权",
+  "prereq_rule": "先冻结v1.3再跑bitwise实验(禁反向选参); 失败=DETERMINISM-BITWISE-FAIL不调容差",
+  "preflight_v2_semantics": "readiness与authorization分离: FORMAL-CODE-READY / DETERMINISM-LOCAL-PASS / A8-EXTENSION-NOT-AUTHORIZED / CLOUD-LAUNCH-BLOCKED"
+ },
+ "prereg_v13_sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+ "prereg_v13_file": "certalpha@wt_r20:FUSION_PREREG_v1.3.md",
+ "prereg_v13_amendment": {
+  "file": "task5_data/fusion/FUSION_PREREG_v1.3.1_amendment.md",
+  "sha256": "9f1203a4e7e277876aa3e990ca515b7e51d104e1c5d6d37e3388a5748eb9a300",
+  "scope": "仅 §7.2/§7.3 测量定义澄清 (canonical dump 非语义键剥离集+文件级计时字段不入门); 零模型/性能参数变更"
+ },
+ "r20_progress_r21": {
+  "date": "2026-09-26",
+  "R20-3": {
+   "status": "DETERMINISM-LOCAL-PASS",
+   "harness": "scripts/r21_det_run.py + scripts/r21_bitwise_compare.py (wt_r20)",
+   "runs": 3,
+   "independent_processes": true,
+   "gates": 16,
+   "all_three_way_equal": true,
+   "verdict": "DETERMINISM-BITWISE-PASS",
+   "verdict_sha256": "dd4a01c165f08430da01a951ec3e73fba87df2db78df5887398a7c8b5e3821e0",
+   "failed_rounds_isolated": [
+    "_superseded_v1manifest",
+    "_superseded_v1modelguid",
+    "_superseded_v1timefix"
+   ],
+   "consumes_A8": false,
+   "outer_scorer_called": false,
+   "closure_sha256": "59b15a20c5644458ddc973f0dc959efce6211acfb04bfdc4501e465daadb4d41"
+  },
+  "R20-4": {
+   "status": "INNER-MANIFEST-V3-READY",
+   "builder_validator": "certalpha/fusion_splits.py v3 (builder 重建全字段比较+严格递增+参数钉+prereg/builder/parent 三绑定)",
+   "tests": "test_fusion_inner_folds_v3.py 23/23 + v2 件复跑 22/22 (v3 上)"
+  },
+  "R20-5": {
+   "status": "FORMAL-INNER-FREEZE-READY (adapter 层)",
+   "adapter": "scripts/task5_inner_adapter.py A1-A7",
+   "tests": "test_inner_adapter_v1.py 26/26 (含 freeze_inner synthetic 消费闭环)"
+  },
+  "R20-6": {
+   "status": "PREFLIGHT-V2-READY (15/15 GREEN, 四轴分列)",
+   "report_sha256": "ecaa66c7a83673b206949ce81464d1c138c61350625868b7105173338609b071",
+   "axes": {
+    "readiness": "FORMAL-CODE-READY",
+    "determinism": "DETERMINISM-LOCAL-PASS",
+    "authorization": "A8-EXTENSION-NOT-AUTHORIZED",
+    "cloud_launch": "CLOUD-LAUNCH-BLOCKED"
+   }
+  },
+  "R20-7_regression": {
+   "status": "CLEAN-FULL-GREEN",
+   "files": 64,
+   "passed": 1363,
+   "total": 1363,
+   "log": "task5_data/收件_replay/r21_reg_final.log",
+   "commits": [
+    "79e25a7",
+    "dc1f1a1",
+    "e963432"
+   ],
+   "batch5_new_hash": "a8f2385f6ec91ddec40e783488b3fc76bb2e3c67dd1654ae187d58569b1e4472"
+  },
+  "batch5_pack": {
+   "file": "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+   "sha256": "ce2ec1851e4952d76d0b7510010549fe9a018c6999cf15a17073ca4a7882f7a8",
+   "version": "v1.0",
+   "status": "PENDING-USER-RULING (A8 4→5)"
+  }
+ },
+ "numerical_evidence_freeze": {
+  "frozen_utc": "2026-09-26T11:59:20Z",
+  "batch": "e715258b448f",
+  "index_sha256": "5ff9fabd5c8ac35117c14840b0889099386ad2ea5610e19b18aa4e7f72f2ad07",
+  "matrix_shas_from_index": {
+   "fold1": "7db3973c3d7f01a852b1289b44871b68f86a81ff7d37ffe198b68658aae96a63",
+   "fold2": "b49f4f7627fad060fbf369bca460c3a8a313a871d2bd83dff4c00a0657408462",
+   "fold3": "7c6e80ffa7c5b799595d1cf1450ef406def17f6a0e02417d40341970d7830b5e",
+   "REPLAY_R20_VERDICT.json": "2bee89f7d6a1197b49f950f39ed6aa8069f049b58d7b06b902b77f78a702e51f"
+  },
+  "channel": "sha256sum on-disk → hand-copy → R23-B 节落档 (无内容级哈希引用者, 追加安全已程序化核验)",
+  "b2_rerun": {
+   "integrity_gate": false,
+   "attributed_to": "pre-migration legacy ledger (line A target), not archive damage",
+   "statuses": {
+    "1": "DIVERGED",
+    "2": "BITWISE_MATCH",
+    "3": "BITWISE_MATCH"
+   },
+   "output_matrix_tmp_sha256": "b19e5d8ee32a96cc73e5ca06767e511724d3bc1c715c44b34f4c9f1150d4e122"
+  },
+  "user_rulings_r20_old_sha": "b47edfff5ce2eeebb4e72ac8395a2368bcc2bfe813eb0f73b7d7be5fe2d32e38",
+  "user_rulings_r20_new_sha": "fce9fbc24983dc9faec494fe6a1c8313f0f6bd8c5d625228dcf31f74e43fcb4e",
+  "rule": "任何 A8-4 数值证据引用须逐字节等于 index_sha256; 改写 INDEX = 冻结失效",
+  "r23a_appended_at": "2026-09-26"
+ },
+ "r23_migration_candidate": {
+  "registered_at": "2026-09-26",
+  "status": "PENDING-USER-RULING (审批单 docs/replay_legacy_migration_approval_v1.md 四条件+显式apply令; 未apply)",
+  "out_dir": "task5_data/replay_archive/e715258b448f/migration_candidate_v1/",
+  "candidate_file_sha256": "e61f7ca3e662444b921464c45388b3933dda901a01d39e88785740cb000fdd0d",
+  "plan_file_sha256": "0b3545f1ac50b505a4d049e733f51d529ad37c81ed8b3b01b9fc0a31ac522a37",
+  "plan_semantic_sha256": "5ba4ce36b4f07149a381e06ff610970cdc05f08f8a4e364343826390238610f0",
+  "content_tree_sha256_all3": "beb55a6f3cf408999b7529c79939b375ac69210f81811cc8c3ac579417b6b5d2",
+  "bound_snapshots": {
+   "fold1": "e543f3ce60c36f4f2113cfea5c977611df894557559993ddd9b3377b1ea62bdb",
+   "fold2": "2a7024aecd3cec809d006077f30bcc9ef6b7595baffaecca10109573397d017f",
+   "fold3": "2a7024aecd3cec809d006077f30bcc9ef6b7595baffaecca10109573397d017f"
+  },
+  "note": "09-26 23:24 重跑复现字节恒等 e61f7ca3… (与早先现场实跑一致); fold1=原件 e543f3 语义, legacy 旧值 previous_legacy_sha256 保留披露; 原件零写入"
+ },
+ "r23_block_confirmation": {
+  "confirmed_at": "2026-09-26",
+  "ruling": "阻断面维持5条 + 两份裁决件独立不可互替 + apply须单独授权令(引用e61f7ca3/5ba4ce36) + 边界内允许清单6项",
+  "user_rulings_new_sha": "fce9fbc24983dc9faec494fe6a1c8313f0f6bd8c5d625228dcf31f74e43fcb4e"
+ },
+ "schema_version": "state-schema-v1",
+ "state_dimensions": {
+  "research_stage": {
+   "stage": "FROZEN-BY-R20-AUDIT",
+   "frozen": true,
+   "updated_utc": "2026-09-26T07:30:07+00:00"
+  },
+  "determinism_protocol": {
+   "prereg_current_file": "certalpha@wt_r20:FUSION_PREREG_v1.3.md",
+   "prereg_current_sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+   "amendment": {
+    "file": "task5_data/fusion/FUSION_PREREG_v1.3.1_amendment.md",
+    "sha256": "9f1203a4e7e277876aa3e990ca515b7e51d104e1c5d6d37e3388a5748eb9a300",
+    "scope": "仅 §7.2/§7.3 测量定义澄清 (canonical dump 非语义键剥离集+文件级计时字段不入门); 零模型/性能参数变更"
+   },
+   "lineage": [
+    {
+     "file": "FUSION_PREREG_v1.1.md",
+     "sha256": "5a2824ada00b57c5798bd94c39ce1a2e8ffbc747fe19b3b57b87fa9896c9d1ff"
+    },
+    {
+     "file": "FUSION_PREREG_v1.2.md",
+     "sha256": "7c40d2776a4fca0397ed5bc08858c9d5d1c09ca86bff264c3cc3d8dd369d6d3f"
+    }
+   ],
+   "prereg_current_actual_sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+   "prereg_current_path": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\FUSION_PREREG_v1.3.md",
+   "amendment_actual_sha256": "9f1203a4e7e277876aa3e990ca515b7e51d104e1c5d6d37e3388a5748eb9a300",
+   "bitwise_verdict": "DETERMINISM-BITWISE-PASS",
+   "bitwise_verdict_sha256": "dd4a01c165f08430da01a951ec3e73fba87df2db78df5887398a7c8b5e3821e0",
+   "bitwise_consumes_A8": false,
+   "bitwise_outer_scorer_called": false
+  },
+  "authorization_budget": {
+   "a8_total": 4,
+   "a8_used": 4,
+   "a8_used_batches": [
+    "68596b7e5634",
+    "81a6bf7e1bad",
+    "219bcf00beb8",
+    "1d47891886a4 (e715258b448f 目录键双标识, A8-4 REPLAY-CERT, 物理消费 09-25)"
+   ],
+   "batch5": {
+    "pack_file": "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+    "pack_sha256": "ce2ec1851e4952d76d0b7510010549fe9a018c6999cf15a17073ca4a7882f7a8",
+    "authorized": false,
+    "status": "PENDING",
+    "basis": "STATE.next_action + USER_RULINGS_R21 §R20-6⑭"
+   }
+  },
+  "migration_ruling": {
+   "approval_file": "docs/replay_legacy_migration_approval_v1.md",
+   "approval_sha256": "58765ac662a1b44ef8891443fbb8126b30bee386f5ae2d1c6f8943adfdf59590",
+   "candidate_sha256": "e61f7ca3e662444b921464c45388b3933dda901a01d39e88785740cb000fdd0d",
+   "plan_file_sha256": "0b3545f1ac50b505a4d049e733f51d529ad37c81ed8b3b01b9fc0a31ac522a37",
+   "plan_semantic_sha256": "5ba4ce36b4f07149a381e06ff610970cdc05f08f8a4e364343826390238610f0",
+   "legacy_status": "PENDING-USER-RULING (审批单 docs/replay_legacy_migration_approval_v1.md 四条件+显式apply令; 未apply)",
+   "status": "PENDING",
+   "apply_authorized": false
+  },
+  "cloud_actions": {
+   "replay_run": "NOT-AUTHORIZED",
+   "outer_apply": "NOT-RUN",
+   "outer_score": "NOT-RUN",
+   "basis": {
+    "r21_denied_keys": [
+     "A8第5批",
+     "holdout/final读取(继续封存)",
+     "outer score",
+     "云replay",
+     "正式outer apply"
+    ],
+    "r23_block_confirmation": true
+   }
+  },
+  "final_label_seal": {
+   "holdout": "SEALED",
+   "final_labels": "SEALED",
+   "mounted": false,
+   "basis": "r23_block_confirmation 第5条 + USER_RULINGS_R21 §R20-6⑪"
+  }
+ }
+}

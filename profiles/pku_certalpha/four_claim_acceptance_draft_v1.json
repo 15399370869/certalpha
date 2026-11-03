@@ -1,0 +1,31 @@
+{
+  "protocol_id": "four_claim_acceptance",
+  "version": "1.0.0",
+  "status": "DRAFT_NOT_REGISTERED",
+  "scope": "CSMAR new chain; existing development observations cannot become fresh confirmation evidence",
+  "candidate_efficacy": {
+    "unit": "held-out campaign or time block, never individual correlated daily observations",
+    "comparators": ["equal-budget random selection", "frozen existing heuristic"],
+    "primary": "paired held-out candidate acceptance-rate improvement",
+    "pass": "simultaneous 95% block-bootstrap lower bounds greater than zero against both comparators",
+    "requirements": ["freeze candidate budget and family clusters", "feature snapshots precede all evaluation labels", "purge parent and similarity clusters", "failures remain in budget denominator", "freeze direction on training only", "pre-experiment power analysis determines sample size", "negative controls pass frozen criteria"],
+    "pending": ["fresh evaluation campaigns", "sample-size and block-length justification", "fixed acceptance definition and candidate shortlist"]
+  },
+  "net_profit": {
+    "primary": "cumulative net return of a frozen strategy on an untouched evaluation interval",
+    "pass": "net return > 0 with reconciled positions, fills, cash and costs",
+    "requirements": ["same universe, interval and fills for gross/net", "commissions and dated stamp tax", "spread, slippage and impact", "participation limits and delayed/partial fills", "suspension and buy/sell blocks", "corporate actions and delisting", "independent cash and position reconciliation"],
+    "claim_boundary": "historical simulated net profit under the declared assumptions; not actual trading profit or future profitability",
+    "pending": ["frozen tradable strategy and execution contract", "cost stress scenarios and uncertainty estimation"]
+  },
+  "pit": {
+    "pass": "all required fields pass source availability, vintage, lineage and prefix-invariance checks for the exact strategy scope",
+    "requirements": ["historical universe and status events", "publication and revision times", "adjustment-factor vintages", "industry and calendar versions", "raw-to-clean lineage", "full-pipeline truncated recomputation"],
+    "claim_boundary": "validated for the listed fields, instruments, dates and availability assumptions; no unrestricted complete-correctness claim"
+  },
+  "sealed_holdout": {
+    "prerequisites": ["development gates passed", "freeze model, shortlist, code, data and execution contract", "independent dataset-lineage exposure audit", "immutable consume-once claim before reading", "freeze pass criteria before reading"],
+    "pass": "all pre-registered criteria pass on one recorded execution",
+    "on_failure": "record FAIL without retuning or relabeling the same interval as untouched"
+  }
+}

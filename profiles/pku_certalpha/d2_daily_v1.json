@@ -1,0 +1,33 @@
+{
+  "schema": "d2-daily-input-update/v1",
+  "inputs": "certalpha_runs/d2_factor_learning_20261030/inputs_v1",
+  "models": "certalpha_runs/d2_factor_learning_20261030/matrix_v1",
+  "history_start": "2024-01-01",
+  "calendar": "certalpha_runs/csmar_dividend_refresh_20261030/fractional_simulation_v1/forward/collection/calendar_2026.json",
+  "deps": "C:/Users/17479/Documents/Codex/2026-10-09/d3-freeze/upstream_probe_20261030/deps",
+  "frozen_files": {
+    "certalpha_runs/d2_factor_learning_20261030/inputs_v1/manifest.json": "6faa9bb2ff3868ca3d6df5392bc3541e9d67513e418230891dd1a76440b23a0e",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p101_s17_f0/model.json": "db25e24f724010e03b91800e41ac6be0a0d68c4afecbe6adc4712ad7fc6215fb",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p101_s17_f1/model.json": "d42888b6813a83421a3576dc5cbb76a6a56ee391389507f544635d4b553d91e8",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p101_s17_f2/model.json": "9d29ba674a1b3401041c3ef34c4362622388a85e0b0b7bff71581abd8af7f4a7",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p101_s29_f0/model.json": "f043f2268cc73fa504903bb1d84f79072123e82f8592aac7eb47e7aa80ed4482",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p101_s29_f1/model.json": "9fe6449d5bc580c87f306ada84ee9c0c58a4cf473f0d6932d3aeb541b6e20ac7",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p101_s29_f2/model.json": "d10255dcb38f00ead5024730dc6f10245cf8b67cf2685f684612a0d0661ff498",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p202_s17_f0/model.json": "246439d022bd0dac9e9983d97e6ce85344b67cffb8fd51f0a37e51858744e2d3",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p202_s17_f1/model.json": "29c678cdaa632174ba3d3e2e247abeaf1b2a653be7257c335dc4f6775a893672",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p202_s17_f2/model.json": "6604e76d7bebdd1d4dce55d05f79da7a15a65a6bfed328966abfc731bd45ffc9",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p202_s29_f0/model.json": "e38c43ea511c1956f462019aeacebb35d1176b0fe79d2cba6a4f491beb4b4850",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p202_s29_f1/model.json": "2a4e60010ed4323fe136f84ae486f8f8539bd0762699bfb1cc5bac7f766dcfe1",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p202_s29_f2/model.json": "c3cf9d5ff28c7c3c41a827319356a6c61d4d3cd769a37fd1b0b245b87559df92",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p303_s17_f0/model.json": "a715748bd3b8e4a659bf9877ed88ebd9402c222cb8f4e929eff125c91ea7486b",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p303_s17_f1/model.json": "3f70126a97eb8137096d94bdf98bb71b99255455f8274c5ff4ae372694b5b86d",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p303_s17_f2/model.json": "46a30a9713f4fcc7b116af64f35ecf3349ab800b6a8e6603daa0d23fbf3eb79d",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p303_s29_f0/model.json": "817a8226700e2a9486920420a89e143aae113b9189d7cfbb6961325f97a02d2e",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p303_s29_f1/model.json": "1a4093a8692f615ee6f816304c5fb0e23bc99cc38a9e58edb425bbcc8a07f677",
+    "certalpha_runs/d2_factor_learning_20261030/matrix_v1/p303_s29_f2/model.json": "042e77bb5dbcc7a29acc2a474c2b8ad6083b96eeaf310fe6fa130dfbf973ac1c",
+    "certalpha_runs/csmar_dividend_refresh_20261030/fractional_simulation_v1/forward/collection/calendar_2026.json": "ae8c213930e24da6f7daf8b7ae68661fd4160dab700c28205eb0c6a4fb2124b6"
+  },
+  "mode": "DAILY_INPUT_VALIDATION_ONLY",
+  "model_retraining": false,
+  "prediction_publication": "BLOCKED_UNTIL_SOURCE_EQUIVALENCE_AND_PIT_EVIDENCE"
+}

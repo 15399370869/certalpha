@@ -1,0 +1,170 @@
+{
+ "schema": "execution-synthetic-acceptance-v1",
+ "status": "EXECUTION-SYNTHETIC-ACCEPTANCE-PASS",
+ "provisional_dev": false,
+ "generated_at_utc": "2026-10-01T15:54:45Z",
+ "generator": "scripts/task5_execution_synthetic_acceptance.py",
+ "run": {
+  "manifest_path": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\.runtime\\test-manifests\\c4d8e42087809cee\\70649009e202\\test_count.json",
+  "manifest_sha256": "e19d572d3644f5829e4c4d6c6cc09c8246618a85cb230af71a2ed564133e7c16",
+  "head_sha": "70649009e202e1dc80885e296708825916582236",
+  "dirty": false,
+  "files": 96,
+  "passed": 1691,
+  "total": 1691,
+  "skipped": 0,
+  "failed_files": [],
+  "inventory_sha256": "f2191d6957fcd7c83690ba95d3da675918ee3b9d317f74e9b6cd287504edb0e6",
+  "started_at": "2026-10-01T15:05:13Z",
+  "ended_at": "2026-10-01T15:54:45Z"
+ },
+ "negative_matrix": {
+  "axes": {
+   "data": {
+    "sources": [
+     {
+      "file": "test_execution_production_world_gates.py",
+      "cases_label": "PW-3..14 生产世界负向 (结构/日历/universe/as-of 状态/流动性/折窗/PIT/对象契约)",
+      "passed": 14,
+      "total": 14,
+      "status": "pass"
+     },
+     {
+      "file": "test_execution_adapter_gates.py",
+      "cases_label": "AD-1..10 清单模板态/sha/路径逃逸/未来渗入 负向",
+      "passed": 10,
+      "total": 10,
+      "status": "pass"
+     }
+    ],
+    "status": "pass"
+   },
+   "ledger": {
+    "sources": [
+     {
+      "file": "test_execution_ledger_concurrency_gates.py",
+      "cases_label": "LC-1..8 能力拆分/token 全哈希/状态机/并发单胜/锁超时/缺文件零创建",
+      "passed": 8,
+      "total": 8,
+      "status": "pass"
+     },
+     {
+      "file": "test_execution_p1_gates.py",
+      "cases_label": "CAP-1..4 能力级授权 (伪造/错配/多能力未显式) + 一次性账本生命周期负向",
+      "passed": 10,
+      "total": 10,
+      "status": "pass"
+     }
+    ],
+    "status": "pass"
+   },
+   "execution": {
+    "sources": [
+     {
+      "file": "test_execution_joint_preflight_gates.py",
+      "cases_label": "JP-1..8 check 零写 / reserve DENIED 零写 / fusion 只读 / 状态件互钉",
+      "passed": 9,
+      "total": 9,
+      "status": "pass"
+     },
+     {
+      "file": "test_execution_outer_path_gates.py",
+      "cases_label": "OP-1..7 外层路径物理阻断 + G13 拒 + 拒绝路径零副作用",
+      "passed": 7,
+      "total": 7,
+      "status": "pass"
+     },
+     {
+      "file": "test_execution_c3_gates.py",
+      "cases_label": "G8 零成本等价 / G12 官方不干扰 / G13 授权拒绝",
+      "passed": 9,
+      "total": 9,
+      "status": "pass"
+     },
+     {
+      "file": "test_execution_candidate_pack_gates.py",
+      "cases_label": "CP-1..10 活动候选包契约/漂移拒改/发布幂等",
+      "passed": 10,
+      "total": 10,
+      "status": "pass"
+     },
+     {
+      "file": "test_execution_candidate_pack_v3_gates.py",
+      "cases_label": "CP-V3-1..8 v2 冻结钉/supersedes/drift fail-closed/幂等/CLI-v3/五项授权不变",
+      "passed": 8,
+      "total": 8,
+      "status": "pass"
+     }
+    ],
+    "status": "pass"
+   }
+  },
+  "n_cases": 85,
+  "n_passed": 85,
+  "n_sources": 9,
+  "note": "负向闸为既有测试自述范围, 本矩阵不做新增覆盖声明; 新增活体探针见 loader_probe"
+ },
+ "determinism": {
+  "temp_root": "C:\\Users\\17479\\AppData\\Local\\Temp\\e6acc_z8_1hmeg",
+  "provisional_dev": false,
+  "preflight_two_runs": {
+   "sha256_run1": "86358c9da174c2201bb46d844e7cf9bfcae77823d2688e7b88e1feca51e991ce",
+   "sha256_run2": "86358c9da174c2201bb46d844e7cf9bfcae77823d2688e7b88e1feca51e991ce",
+   "identical": true
+  },
+  "preflight_official": {
+   "sha256": "86358c9da174c2201bb46d844e7cf9bfcae77823d2688e7b88e1feca51e991ce",
+   "identical_to_double_run": true
+  },
+  "joint_two_runs": {
+   "sha256_runA": "ccc1d74b6b240e97a2a9226d7549fde4578f91987277178b62cf11972fc4b810",
+   "sha256_runB": "ccc1d74b6b240e97a2a9226d7549fde4578f91987277178b62cf11972fc4b810",
+   "identical": true,
+   "changed_vs_previous": true
+  },
+  "pack_double_publish": {
+   "first": "published",
+   "second": "unchanged",
+   "verify": "PASS",
+   "idempotent": true
+  },
+  "loader_probe": [
+   {
+    "label": "audit_preflight",
+    "rc": 1,
+    "observed": []
+   },
+   {
+    "label": "joint",
+    "rc": 1,
+    "observed": []
+   }
+  ]
+ },
+ "code_manifest": {
+  "explicit": true,
+  "hash": "9a5004a187dcdb756f4a8a1607388565646483d06c835a52fb82e7ead45fdc76",
+  "hash_algo": "sha256( 排序(relpath\u0000||content) )",
+  "n_files": 223,
+  "n_pkg": 76,
+  "n_entry": 147,
+  "scope": [
+   "certalpha/**/*.py",
+   "scripts/*.py",
+   "tests/run_all.py"
+  ],
+  "entry_scripts_covered": true,
+  "pkg_only_hash": "45ce91bf8831758bfdc2bdfc8a993ea150e3208d37049907042fa17fb06dbce5",
+  "manifest_file": "exec_code_9a5004a187dcdb75.json",
+  "manifest_dir": "PROJECT_ROOT/data/manifests",
+  "source": "certalpha.manifests.ensure_execution_code_manifest",
+  "matches_preflight": true
+ },
+ "loader_calls": {
+  "outer": 0,
+  "holdout": 0,
+  "final": 0,
+  "note": "合成态声明值; 活体证据见 determinism.loader_probe"
+ },
+ "failures": []
+}

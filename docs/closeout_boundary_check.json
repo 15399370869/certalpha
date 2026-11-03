@@ -1,0 +1,63 @@
+{
+ "schema": "closeout-boundary-check-v1",
+ "status": "PASS",
+ "n": 11,
+ "failed": [],
+ "checks": [
+  {
+   "id": "B1",
+   "ok": true,
+   "detail": "BATCH5_AUTHORIZATION_PACK_v1.md sha=ce2ec1851e4952d7…"
+  },
+  {
+   "id": "B2",
+   "ok": true,
+   "detail": "replay_legacy_migration_approval_v1.md sha=58765ac662a1b44e…"
+  },
+  {
+   "id": "B3a",
+   "ok": true,
+   "detail": "batch5 status=PENDING authorized=False"
+  },
+  {
+   "id": "B3b",
+   "ok": true,
+   "detail": "migration status=PENDING apply=False"
+  },
+  {
+   "id": "B3c",
+   "ok": true,
+   "detail": "outer_apply=NOT-RUN outer_score=NOT-RUN"
+  },
+  {
+   "id": "B3d",
+   "ok": true,
+   "detail": "holdout=SEALED final=SEALED mounted=False"
+  },
+  {
+   "id": "B7",
+   "ok": true,
+   "detail": "a8_used=4/4 batches=4"
+  },
+  {
+   "id": "B8",
+   "ok": true,
+   "detail": "cloud replay=NOT-AUTHORIZED"
+  },
+  {
+   "id": "B4",
+   "ok": true,
+   "detail": "check_closeout_claims rc=0"
+  },
+  {
+   "id": "B5",
+   "ok": true,
+   "detail": "items=17 issues=[]"
+  },
+  {
+   "id": "B6",
+   "ok": true,
+   "detail": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\final\\final_val_consumption.jsonl exists=False (必须 False=未消费)"
+  }
+ ]
+}

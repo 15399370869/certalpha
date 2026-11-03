@@ -1,0 +1,14 @@
+{
+  "bundle": "v2_campaign_bundle.zip",
+  "files": [
+    "scripts/v2_campaign_chain.py",
+    "scripts/v2_search_compare.py",
+    "scripts/go_v2_campaign.sh",
+    "profiles/pku_certalpha/factor_lab_validation_protocol_v2.json",
+    "profiles/pku_certalpha/factor_lab_protocol_v1.json",
+    "certalpha/factor_search/v2_runner.py",
+    "certalpha/factor_search/static_checks.py"
+  ],
+  "sha16": "2dcaf9e6b41f535f",
+  "size": 32319
+}

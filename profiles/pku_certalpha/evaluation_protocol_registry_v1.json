@@ -1,0 +1,847 @@
+{
+  "schema_version": "certalpha.evaluation-protocol-registry/v1",
+  "registry_id": "certalpha_unified_evaluation",
+  "registry_version": "1.3.0",
+  "status": "registered",
+  "registered_at": "2026-10-20",
+  "defaults": {
+    "prescreen": "workspace_prescreen@3.0.0",
+    "confirm": "workspace_confirm_pit@3.0.0",
+    "outer": "pku_factor_outer@1.0.0",
+    "portfolio": "portfolio_execution@6.0.0"
+  },
+  "protocols": [
+    {
+      "protocol_id": "workspace_prescreen",
+      "protocol_version": "3.0.0",
+      "stage": "prescreen",
+      "status": "registered",
+      "description": "探索轨单因子廉价预筛；结果不是正式确证。",
+      "universe": {
+        "allowed_ids": [
+          "hs300",
+          "zz1000",
+          "a500",
+          "all",
+          "demo"
+        ],
+        "allowed_types": [
+          "point_in_time",
+          "snapshot_padded",
+          "none",
+          "synthetic",
+          "post_launch_descriptive"
+        ],
+        "data_sources": [
+          "static",
+          "csmar",
+          "demo"
+        ],
+        "selection_rule": "运行时绑定；有按日 mask 时只评价 mask 内证券"
+      },
+      "date_range": {
+        "rule": "运行时绑定，探索窗物理截止 2023-08-31",
+        "max_end": "2023-08-31",
+        "exceptions": [
+          {
+            "universe_ids": [
+              "a500"
+            ],
+            "rule": "发布后描述性评价；不得进入候选选择、DSR 台账或待确认队列",
+            "min_start": "2024-09-23"
+          }
+        ]
+      },
+      "folds": {
+        "scheme": "none",
+        "count": 0,
+        "purge_days": 0,
+        "embargo_days": 0
+      },
+      "label": {
+        "name": "next_5d_ret_rank",
+        "target": "cross_sectional_rank",
+        "horizon_trading_days": 5,
+        "formula": "open(t+1) to close(t+5)"
+      },
+      "entry_time": "t+1_open",
+      "exit_time": "t+5_close",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "trading"
+      },
+      "winsorization": {
+        "enabled": false,
+        "scope": "none"
+      },
+      "neutralization": {
+        "enabled": false,
+        "fields": []
+      },
+      "top_k": {
+        "value": 30,
+        "purpose": "turnover_proxy",
+        "weighting": "equal"
+      },
+      "rebalance_frequency": {
+        "trading_days": 1,
+        "rule": "daily signal observation"
+      },
+      "cost_model": {
+        "enabled": false,
+        "role": "gross factor IC gate",
+        "platform_replica": "informational_only_not_gate"
+      },
+      "tradability_mask": {
+        "signal_day_universe": "use_when_available",
+        "entry": false,
+        "exit": false
+      },
+      "metrics": [
+        "mean_rankic",
+        "icir",
+        "coverage",
+        "mean_daily_turnover",
+        "annual_turnover",
+        "monotonicity",
+        "top_bottom_spread",
+        "lookahead"
+      ],
+      "thresholds": {
+        "min_abs_rankic": 0.02,
+        "min_icir": 0.3,
+        "min_coverage": 0.8,
+        "max_mean_daily_turnover": 3.0,
+        "min_valid_days": 20
+      },
+      "claim_boundary": "仅说明在绑定区间、股票池、代码和数据版本下通过或拒绝预筛。"
+    },
+    {
+      "protocol_id": "workspace_confirm_pit",
+      "protocol_version": "3.0.0",
+      "stage": "confirm",
+      "status": "registered",
+      "description": "独立 worker 执行的严格 PIT 确证链。",
+      "universe": {
+        "allowed_ids": [
+          "hs300",
+          "zz1000",
+          "all"
+        ],
+        "allowed_types": [
+          "point_in_time"
+        ],
+        "data_sources": [
+          "static",
+          "csmar"
+        ],
+        "selection_rule": "按日 point-in-time 成分与退市存活 mask"
+      },
+      "date_range": {
+        "rule": "训练/评价窗运行时绑定；固定封存起点 2023-09-01",
+        "max_end": "2024-12-31",
+        "holdout_start": "2023-09-01"
+      },
+      "folds": {
+        "scheme": "walk_forward",
+        "count": 5,
+        "purge_days": 5,
+        "embargo_days": 5,
+        "final_holdout_once": true
+      },
+      "label": {
+        "name": "next_5d_ret_rank",
+        "target": "cross_sectional_rank",
+        "horizon_trading_days": 5,
+        "formula": "open(t+1) to close(t+5)"
+      },
+      "entry_time": "t+1_open",
+      "exit_time": "t+5_close",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "trading"
+      },
+      "winsorization": {
+        "enabled": true,
+        "method": "cross_section_quantile_clip",
+        "lower": 0.01,
+        "upper": 0.99
+      },
+      "neutralization": {
+        "enabled": true,
+        "fields": [
+          "log_amount_mean_20d"
+        ]
+      },
+      "top_k": {
+        "value": 30,
+        "purpose": "tail_portfolio_information",
+        "weighting": "equal"
+      },
+      "rebalance_frequency": {
+        "trading_days": 5,
+        "rule": "non_overlapping_tail_diagnostic"
+      },
+      "cost_model": {
+        "enabled": true,
+        "base_bps": 1.5,
+        "small_cap_spread_bps": 3.0,
+        "commission_bps": 2.5,
+        "sell_stamp_bps": 5.0,
+        "role": "research_diagnostic"
+      },
+      "tradability_mask": {
+        "signal_day_universe": true,
+        "entry_limit_up": true,
+        "exit_limit_down_or_suspend": true
+      },
+      "metrics": [
+        "mean_rankic",
+        "icir",
+        "coverage",
+        "walk_forward_icir",
+        "worst_segment_z",
+        "dsr_probability",
+        "pbo",
+        "holdout_mean_ic",
+        "tail_sharpe",
+        "tail_max_drawdown",
+        "tail_turnover"
+      ],
+      "thresholds": {
+        "min_abs_rankic": 0.02,
+        "min_icir": 0.3,
+        "min_coverage": 0.8,
+        "min_walk_forward_icir": 0.3,
+        "min_worst_segment_z": -1.96,
+        "min_dsr_probability": 0.95,
+        "max_pbo": 0.5,
+        "min_holdout_abs_ic": 0.005
+      },
+      "claim_boundary": "只适用于绑定的 PIT 数据、封存合同及一次性 holdout 权限。"
+    },
+    {
+      "protocol_id": "workspace_confirm_snapshot",
+      "protocol_version": "3.0.0",
+      "stage": "confirm",
+      "status": "registered",
+      "description": "快照补齐研究确证；必须显著披露非严格 PIT。",
+      "universe": {
+        "allowed_ids": [
+          "hs300",
+          "zz1000",
+          "all"
+        ],
+        "allowed_types": [
+          "snapshot_padded"
+        ],
+        "data_sources": [
+          "static",
+          "csmar"
+        ],
+        "selection_rule": "单期快照按纳入日期补齐；非严格 PIT"
+      },
+      "date_range": {
+        "rule": "训练/评价窗运行时绑定；固定封存起点 2023-09-01",
+        "max_end": "2024-12-31",
+        "holdout_start": "2023-09-01"
+      },
+      "folds": {
+        "scheme": "walk_forward",
+        "count": 5,
+        "purge_days": 5,
+        "embargo_days": 5,
+        "final_holdout_once": true
+      },
+      "label": {
+        "name": "next_5d_ret_rank",
+        "target": "cross_sectional_rank",
+        "horizon_trading_days": 5,
+        "formula": "open(t+1) to close(t+5)"
+      },
+      "entry_time": "t+1_open",
+      "exit_time": "t+5_close",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "trading"
+      },
+      "winsorization": {
+        "enabled": true,
+        "method": "cross_section_quantile_clip",
+        "lower": 0.01,
+        "upper": 0.99
+      },
+      "neutralization": {
+        "enabled": true,
+        "fields": [
+          "log_amount_mean_20d"
+        ]
+      },
+      "top_k": {
+        "value": 30,
+        "purpose": "tail_portfolio_information",
+        "weighting": "equal"
+      },
+      "rebalance_frequency": {
+        "trading_days": 5,
+        "rule": "non_overlapping_tail_diagnostic"
+      },
+      "cost_model": {
+        "enabled": true,
+        "base_bps": 1.5,
+        "small_cap_spread_bps": 3.0,
+        "commission_bps": 2.5,
+        "sell_stamp_bps": 5.0,
+        "role": "research_diagnostic"
+      },
+      "tradability_mask": {
+        "signal_day_universe": true,
+        "entry_limit_up": true,
+        "exit_limit_down_or_suspend": true
+      },
+      "metrics": [
+        "mean_rankic",
+        "icir",
+        "coverage",
+        "walk_forward_icir",
+        "worst_segment_z",
+        "dsr_probability",
+        "pbo",
+        "holdout_mean_ic",
+        "tail_sharpe",
+        "tail_max_drawdown",
+        "tail_turnover"
+      ],
+      "thresholds": {
+        "min_abs_rankic": 0.02,
+        "min_icir": 0.3,
+        "min_coverage": 0.8,
+        "min_walk_forward_icir": 0.3,
+        "min_worst_segment_z": -1.96,
+        "min_dsr_probability": 0.95,
+        "max_pbo": 0.5,
+        "min_holdout_abs_ic": 0.005
+      },
+      "claim_boundary": "不得升级为严格 PIT、独立 OOS 或可交易有效性的证据。"
+    },
+    {
+      "protocol_id": "pku_csmar_exploration",
+      "protocol_version": "1.0.0",
+      "stage": "prescreen",
+      "status": "registered",
+      "description": "CSMAR 开发窗探索评价；统一口径、PIT 股票池和信号日可交易约束，结果不得作为独立确证。",
+      "universe": {
+        "allowed_ids": ["pku_all_a"],
+        "allowed_types": ["point_in_time"],
+        "data_sources": ["pku_csmar"],
+        "selection_rule": "universe_member and feature_valid and is_tradable and flag_limit_up == 0"
+      },
+      "date_range": {
+        "rule": "CSMAR 开发窗；禁止触及 2023-08-08 起的保留区间",
+        "min_start": "2018-01-02",
+        "max_end": "2023-08-07"
+      },
+      "folds": {
+        "scheme": "single_development_prescreen",
+        "count": 1,
+        "purge_days": 5,
+        "embargo_days": 5,
+        "final_holdout_once": false
+      },
+      "label": {
+        "name": "y5_development",
+        "target": "raw_return",
+        "horizon_trading_days": 5,
+        "formula": "close(t+5)/close(t)-1"
+      },
+      "entry_time": "after_close_research_signal",
+      "exit_time": "t+5_close",
+      "holding_period": {"trading_days": 5, "calendar": "trading"},
+      "winsorization": {"enabled": false, "scope": "factor_native_only"},
+      "neutralization": {"enabled": false, "fields": []},
+      "top_k": {"value": 30, "purpose": "turnover_diagnostic", "weighting": "equal"},
+      "rebalance_frequency": {"trading_days": 1, "rule": "daily factor observation"},
+      "cost_model": {"enabled": false, "role": "factor_prescreen_not_portfolio_pnl"},
+      "tradability_mask": {
+        "signal_day_universe": true,
+        "signal_day_tradable": true,
+        "entry_limit_up": true,
+        "exit_limit_down_or_suspend": false
+      },
+      "metrics": ["mean_rankic", "icir", "coverage", "mean_daily_turnover", "daily_rankic"],
+      "thresholds": {
+        "min_abs_rankic": 0.02,
+        "min_icir": 0.3,
+        "min_coverage": 0.8,
+        "max_mean_daily_turnover": 3.0,
+        "min_valid_days": 20,
+        "min_cross_section_stocks": 30
+      },
+      "claim_boundary": "只用于 CSMAR 开发窗探索预筛；历史开发期结果不是独立样本证据，也不是可交易收益证明。"
+    },
+    {
+      "protocol_id": "pku_factor_outer",
+      "protocol_version": "1.0.0",
+      "stage": "outer",
+      "status": "registered",
+      "description": "FactorLab 晋级候选的四折只读 outer 评价。",
+      "universe": {
+        "allowed_ids": [
+          "pku_all_a"
+        ],
+        "allowed_types": [
+          "point_in_time"
+        ],
+        "data_sources": [
+          "pku_csmar"
+        ],
+        "selection_rule": "feature_valid and flag_limit_up == 0"
+      },
+      "date_range": {
+        "rule": "四个冻结 outer 窗",
+        "min_start": "2020-01-01",
+        "max_end": "2023-08-07"
+      },
+      "folds": {
+        "scheme": "fixed_outer",
+        "count": 4,
+        "purge_days": 5,
+        "embargo_days": 5,
+        "items": [
+          {
+            "fold": 1,
+            "train_end": "2019-12-31",
+            "outer_start": "2020-01-01",
+            "outer_end": "2020-12-31"
+          },
+          {
+            "fold": 2,
+            "train_end": "2020-12-31",
+            "outer_start": "2021-01-01",
+            "outer_end": "2021-12-31"
+          },
+          {
+            "fold": 3,
+            "train_end": "2021-12-31",
+            "outer_start": "2022-01-01",
+            "outer_end": "2022-12-30"
+          },
+          {
+            "fold": 4,
+            "train_end": "2022-12-31",
+            "outer_start": "2023-01-01",
+            "outer_end": "2023-08-07"
+          }
+        ]
+      },
+      "label": {
+        "name": "y5",
+        "target": "raw_return",
+        "horizon_trading_days": 5,
+        "formula": "close(t+5)/close(t)-1"
+      },
+      "entry_time": "t_close",
+      "exit_time": "t+5_close",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "trading"
+      },
+      "winsorization": {
+        "enabled": false,
+        "scope": "factor_native_only"
+      },
+      "neutralization": {
+        "enabled": false,
+        "fields": []
+      },
+      "top_k": {
+        "value": 20,
+        "purpose": "overlap_and_redundancy_diagnostic",
+        "weighting": "equal"
+      },
+      "rebalance_frequency": {
+        "trading_days": 1,
+        "rule": "daily factor observation"
+      },
+      "cost_model": {
+        "enabled": false,
+        "role": "outer_factor_quality_not_portfolio_pnl"
+      },
+      "tradability_mask": {
+        "signal_day_universe": true,
+        "entry_limit_up": true,
+        "exit_limit_down_or_suspend": false
+      },
+      "metrics": [
+        "outer_ic_mean",
+        "outer_icir",
+        "outer_positive_share",
+        "outer_worst_month",
+        "outer_top20_overlap",
+        "outer_redundancy",
+        "fusion_rankic"
+      ],
+      "thresholds": {
+        "min_outer_ic_mean": 0.0,
+        "min_abs_outer_ic_mean": 0.01,
+        "min_cross_section_stocks": 30
+      },
+      "claim_boundary": "outer 只读且不反馈搜索器；不读取 sealed holdout。"
+    },
+    {
+      "protocol_id": "pku_portfolio",
+      "protocol_version": "4.0.0",
+      "stage": "portfolio",
+      "status": "registered",
+      "description": "D3 三腿组合与成本研究级回测。",
+      "universe": {
+        "allowed_ids": [
+          "pku_all_a"
+        ],
+        "allowed_types": [
+          "point_in_time"
+        ],
+        "data_sources": [
+          "pku_csmar"
+        ],
+        "selection_rule": "signal mask plus execution-day tradability"
+      },
+      "date_range": {
+        "rule": "开发窗，不触 sealed holdout",
+        "max_end": "2023-08-07"
+      },
+      "folds": {
+        "scheme": "single_development_backtest",
+        "count": 1,
+        "purge_days": 5,
+        "embargo_days": 5
+      },
+      "label": {
+        "name": "portfolio_pnl",
+        "target": "gross_and_net_equity",
+        "horizon_trading_days": 5,
+        "formula": "executed holdings marked to close"
+      },
+      "entry_time": "t+1_open",
+      "exit_time": "next_rebalance_or_pending_execution",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "trading"
+      },
+      "winsorization": {
+        "enabled": false,
+        "scope": "input_scores_already_frozen"
+      },
+      "neutralization": {
+        "enabled": false,
+        "fields": []
+      },
+      "top_k": {
+        "value": 20,
+        "purpose": "portfolio_construction",
+        "weighting": "equal_capped",
+        "single_name_cap": 0.05,
+        "cap_policy": "strict_5pct_with_cash_residual"
+      },
+      "rebalance_frequency": {
+        "trading_days": 5,
+        "rule": "signal t close; execute t+1 open"
+      },
+      "cost_model": {
+        "enabled": true,
+        "version": "v3",
+        "commission_bps": 2.5,
+        "minimum_commission_cny": 5.0,
+        "transfer_bps": 0.1,
+        "fixed_slippage_bps_per_edge": 5.0,
+        "stamp_bps_before_2023_08_28": 10.0,
+        "stamp_bps_after_2023_08_27": 5.0,
+        "stamp_change_date": "2023-08-28",
+        "initial_aum_cny": 50000000.0,
+        "participation_cap": 0.05,
+        "order_horizon_trading_days": 5,
+        "impact_k": 0.5,
+        "impact_cap_bps": 100.0,
+        "impact_formula": "min(cap, k*sigma20*sqrt(order_cny/ADV20)*1e4)"
+      },
+      "tradability_mask": {
+        "entry_limit_up": true,
+        "exit_limit_down": true,
+        "suspension_no_price": true,
+        "pending_order_days": 5,
+        "adv_sigma_asof": "shift(1)_t_close"
+      },
+      "metrics": [
+        "gross_return",
+        "net_fixed_return",
+        "net_impact_return",
+        "annual_return",
+        "sharpe",
+        "max_drawdown",
+        "turnover",
+        "cost",
+        "cash_weight",
+        "cap_binding_count",
+        "unfilled_orders"
+      ],
+      "thresholds": {
+        "single_name_weight_cap": 0.05,
+        "max_participation": 0.05,
+        "max_order_horizon_days": 5,
+        "impact_cap_bps": 100.0
+      },
+      "claim_boundary": "研究级交易评估；未覆盖整手、公司行动、券商成交回放与成交概率。"
+    },
+    {
+      "protocol_id": "portfolio_execution",
+      "protocol_version": "5.0.0",
+      "stage": "portfolio",
+      "status": "registered",
+      "description": "统一 PIT 组合执行层；同一批实际成交同时生成 gross/net、成本、未成交与容量证据。",
+      "universe": {
+        "allowed_ids": [
+          "hs300",
+          "zz1000",
+          "a500",
+          "all",
+          "pku_all_a"
+        ],
+        "allowed_types": [
+          "point_in_time",
+          "all_market_daily"
+        ],
+        "data_sources": [
+          "csmar",
+          "pku_csmar"
+        ],
+        "selection_rule": "signal-day PIT universe; execution-day state and side-specific permission"
+      },
+      "date_range": {
+        "rule": "运行时绑定；不得越过调用轨道已经授权的日期窗口"
+      },
+      "folds": {
+        "scheme": "caller_bound; no cross-fold positions",
+        "count": 1,
+        "purge_days": 0,
+        "embargo_days": 0
+      },
+      "label": {
+        "name": "portfolio_joint_evidence",
+        "target": "factor_ic_to_executed_net_return",
+        "horizon_trading_days": 5,
+        "formula": "RankIC on vendor total-return-adjusted open(t+1)-to-close(t+5); portfolio executes and marks on raw prices with corporate actions booked separately"
+      },
+      "entry_time": "t+1_open",
+      "exit_time": "next_rebalance_or_delayed_fill",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "bound_trading_calendar"
+      },
+      "winsorization": {
+        "enabled": false,
+        "scope": "input score already frozen by caller"
+      },
+      "neutralization": {
+        "enabled": false,
+        "fields": []
+      },
+      "top_k": {
+        "value": 30,
+        "purpose": "portfolio_construction",
+        "weighting": "equal",
+        "percentile": 0.1
+      },
+      "rebalance_frequency": {
+        "trading_days": 5,
+        "rule": "signal t close; execute t+1 open; pending orders retry daily"
+      },
+      "cost_model": {
+        "enabled": true,
+        "version": "execution-core-v1.2+portfolio-layer-v1",
+        "commission_bps": 2.5,
+        "minimum_commission_cny": 5.0,
+        "half_spread_bps_per_edge": 2.0,
+        "residual_slippage_bps_per_edge": 3.0,
+        "stamp_bps_before_2023_08_28": 10.0,
+        "stamp_bps_after_2023_08_27": 5.0,
+        "stamp_change_date": "2023-08-28",
+        "initial_aum_cny": 50000000.0,
+        "participation_cap": 0.05,
+        "order_horizon_trading_days": 5,
+        "lot_size": 100,
+        "new_listing_min_days": 20,
+        "impact_k": 0.5,
+        "impact_cap_bps": 100.0,
+        "impact_formula": "min(cap, k*sigma20_asof_t*sqrt(intent_value/ADV20_asof_t)*1e4)",
+        "gross_rule": "same actual fills as net; add back commission, stamp, spread, slippage and impact"
+      },
+      "tradability_mask": {
+        "signal_day_universe": true,
+        "execution_day_buy_permission": true,
+        "execution_day_sell_permission": true,
+        "suspension": "block and retry",
+        "one_price_limit_up": "block buy and retry",
+        "one_price_limit_down": "block sell and retry",
+        "delisted": "block both sides; existing position is conservatively written off at zero recovery on the PIT-confirmed delisting effective date when no verified settlement price exists",
+        "st": "block new buy; allow risk exit",
+        "corporate_actions": "cash dividend and split from implemented ex-date events",
+        "adjustment": "trade and value on raw prices reconstructed from frozen adjustment factor"
+      },
+      "metrics": [
+        "factor_rankic",
+        "gross_return",
+        "net_return",
+        "turnover",
+        "commission",
+        "stamp_tax",
+        "spread_cost",
+        "slippage_cost",
+        "impact_cost",
+        "unfilled_weight",
+        "cash_weight",
+        "blocked_buy_count",
+        "blocked_sell_count",
+        "capacity_estimate",
+        "delisting_writeoff_count",
+        "delisting_writeoff"
+      ],
+      "thresholds": {
+        "max_participation": 0.05,
+        "max_order_horizon_days": 5,
+        "impact_cap_bps": 100.0,
+        "minimum_company_action_evidence": "explicit query result, including an explicitly empty result"
+      },
+      "claim_boundary": "日线级、协议情景下的可交易性证据；不等同逐笔盘口回放、券商成交概率或未来实盘保证。"
+    },
+    {
+      "protocol_id": "portfolio_execution",
+      "protocol_version": "6.0.0",
+      "stage": "portfolio",
+      "status": "registered",
+      "description": "方向区分、前收盘历史成交量封顶的次日开盘参考价日线事后回放；不是开盘逐笔成交认证。",
+      "universe": {
+        "allowed_ids": [
+          "hs300",
+          "zz1000",
+          "a500",
+          "all",
+          "pku_all_a"
+        ],
+        "allowed_types": [
+          "point_in_time",
+          "all_market_daily"
+        ],
+        "data_sources": [
+          "csmar",
+          "pku_csmar"
+        ],
+        "selection_rule": "signal-day PIT universe; execution-day state and side-specific permission"
+      },
+      "date_range": {
+        "rule": "运行时绑定；不得越过调用轨道已经授权的日期窗口"
+      },
+      "folds": {
+        "scheme": "caller_bound; no cross-fold positions",
+        "count": 1,
+        "purge_days": 0,
+        "embargo_days": 0
+      },
+      "label": {
+        "name": "portfolio_joint_evidence",
+        "target": "factor_ic_to_executed_net_return",
+        "horizon_trading_days": 5,
+        "formula": "RankIC on vendor total-return-adjusted open(t+1)-to-close(t+5); portfolio executes and marks on raw prices with corporate actions booked separately"
+      },
+      "entry_time": "t+1_open",
+      "exit_time": "next_rebalance_or_delayed_fill",
+      "holding_period": {
+        "trading_days": 5,
+        "calendar": "bound_trading_calendar"
+      },
+      "winsorization": {
+        "enabled": false,
+        "scope": "input score already frozen by caller"
+      },
+      "neutralization": {
+        "enabled": false,
+        "fields": []
+      },
+      "top_k": {
+        "value": 30,
+        "purpose": "portfolio_construction",
+        "weighting": "equal",
+        "percentile": 0.1
+      },
+      "rebalance_frequency": {
+        "trading_days": 5,
+        "rule": "signal t close; execute t+1 open; pending orders retry daily"
+      },
+      "cost_model": {
+        "enabled": true,
+        "version": "execution-core-v1.2+portfolio-layer-v2",
+        "commission_bps": 2.5,
+        "minimum_commission_cny": 5.0,
+        "half_spread_bps_per_edge": 2.0,
+        "residual_slippage_bps_per_edge": 3.0,
+        "stamp_bps_before_2023_08_28": 10.0,
+        "stamp_bps_after_2023_08_27": 5.0,
+        "stamp_change_date": "2023-08-28",
+        "initial_aum_cny": 50000000.0,
+        "participation_cap": 0.05,
+        "order_horizon_trading_days": 5,
+        "lot_size": 100,
+        "new_listing_min_days": 20,
+        "impact_k": 0.5,
+        "impact_cap_bps": 100.0,
+        "impact_formula": "min(cap, k*sigma20_asof_t*sqrt(intent_value/ADV20_asof_t)*1e4)",
+        "gross_rule": "same actual fills as net; add back commission, stamp, spread, slippage and impact"
+      },
+      "tradability_mask": {
+        "signal_day_universe": true,
+        "execution_day_buy_permission": true,
+        "execution_day_sell_permission": true,
+        "suspension": "block and retry",
+        "one_price_limit_up": "block buy and retry",
+        "one_price_limit_down": "block sell and retry",
+        "delisted": "block both sides; existing position is conservatively written off at zero recovery on the PIT-confirmed delisting effective date when no verified settlement price exists",
+        "st": "block new buy; allow risk exit",
+        "corporate_actions": "cash dividend and split from implemented ex-date events",
+        "adjustment": "trade and value on raw prices reconstructed from frozen adjustment factor",
+        "participation_volume": "adv20_shares_asof_signal_close",
+        "limit_state_timing": "retrospective_full_day_proxy_not_known_at_open",
+        "missing_limit_status": "fail closed on unknown execution-day LimitStatus for market rows"
+      },
+      "metrics": [
+        "factor_rankic",
+        "gross_return",
+        "net_return",
+        "turnover",
+        "commission",
+        "stamp_tax",
+        "spread_cost",
+        "slippage_cost",
+        "impact_cost",
+        "unfilled_weight",
+        "cash_weight",
+        "blocked_buy_count",
+        "blocked_sell_count",
+        "capacity_estimate",
+        "delisting_writeoff_count",
+        "delisting_writeoff"
+      ],
+      "thresholds": {
+        "max_participation": 0.05,
+        "max_order_horizon_days": 5,
+        "impact_cap_bps": 100.0,
+        "minimum_company_action_evidence": "explicit query result, including an explicitly empty result"
+      },
+      "claim_boundary": "执行日全天一字板作为事后回放代理，不能作为开盘已知信息或真实成交保证；开盘流动性和涨跌停数据完整性未认证。"
+    }
+  ],
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

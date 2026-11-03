@@ -1,0 +1,34 @@
+{
+  "schema": "online-shadow-web/v1",
+  "accounts": [
+    {
+      "id": "development_demo",
+      "name": "D2 开发区回放样例",
+      "mode": "DEVELOPMENT_REPLAY",
+      "db": "certalpha_runs/online_shadow_web/development_demo/account.sqlite3",
+      "job": "certalpha_runs/online_shadow_web/development_demo/job.json",
+      "receipt_dir": "certalpha_runs/online_shadow_web/development_demo"
+    },
+    {
+      "id": "production_candidate_local",
+      "name": "本机生产候选 · 历史回放验收",
+      "mode": "HISTORICAL_REPLAY",
+      "runtime_controller": "production_candidate_v1",
+      "db": "certalpha_runs/production_candidate_20261031/local_shadow_v4/account.sqlite3",
+      "job": "certalpha_runs/production_candidate_20261031/local_shadow_v4/job.json",
+      "receipt_dir": "certalpha_runs/production_candidate_20261031/local_shadow_v4/receipts"
+    },
+    {
+      "id": "three_source_raw_inference",
+      "name": "三源核验 · 原始收盘价推理",
+      "mode": "VALIDATED_RAW_CLOSE_INFERENCE",
+      "db": "certalpha_runs\\three_source_daily\\runs\\20261102T152833352623Z\\account.sqlite3",
+      "job": "certalpha_runs\\three_source_daily\\runs\\20261102T152833352623Z\\job.json",
+      "receipt_dir": "certalpha_runs\\three_source_daily\\runs\\20261102T152833352623Z\\receipts"
+    }
+  ],
+  "factor_learning": {
+    "report": "certalpha_runs/d2_factor_learning_20261030/matrix_v1/report.json",
+    "sha256": "0b50e8dbff4a2a3e7796393e11128a22b4bef7f0367148da0802c0a1e4817a42"
+  }
+}

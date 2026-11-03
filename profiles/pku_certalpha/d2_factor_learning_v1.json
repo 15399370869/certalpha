@@ -1,0 +1,21 @@
+{
+  "protocol_id": "d2_factor_learning_development",
+  "protocol_version": "1.0.0",
+  "scope": "EXPLORATORY_DEVELOPMENT",
+  "seeds": [17, 29],
+  "pool_seeds": [101, 202, 303],
+  "pool_size": 100,
+  "folds": 3,
+  "initial_train_sessions": 252,
+  "outer_sessions": 63,
+  "horizon": 5,
+  "embargo": 5,
+  "episode_sessions": 20,
+  "epochs": 10,
+  "top_k": 20,
+  "cost_bps": 20.0,
+  "reward": "RankIC + 0.10*tanh(ICIR) + 0.03*tanh(diagnostic_net_Sharpe/2) - 0.02*mean_two_way_turnover",
+  "failure_memory_reward": "mean_train_block_RankIC - 0.5*(mean-worst) - 0.25*block_std - 0.10*missing",
+  "engineering_failure_policy": "record budget and reason; no economic reward update",
+  "promotion": "DISABLED_PENDING_INDEPENDENT_FORWARD_EVIDENCE"
+}

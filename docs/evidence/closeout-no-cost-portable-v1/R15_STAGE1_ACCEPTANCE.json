@@ -1,0 +1,91 @@
+{
+ "batch_dir": "c6740b32011b",
+ "ledger_batch": "219bcf00beb8",
+ "snapshot_note": "本机无快照回收(云端补拍后并入); 本账为运行时工件互证",
+ "folds": {
+  "fold1": {
+   "inner_selected_n20": true,
+   "inner_ledger_16": true,
+   "pred_sha_4way_chain": true,
+   "score_once_unique": true,
+   "arm_row": true,
+   "score_consistent": true,
+   "summary_batch_binding": true,
+   "scores": {
+    "outer_metrics": 0.34297,
+    "summary_outer_once": 0.34297,
+    "score_once": 0.34297
+   },
+   "detail": {
+    "tree:lgbm_RA": [
+     "61c0cfc31bf5d599",
+     true
+    ],
+    "linear:ridge_RA": [
+     "76f706454cf21da2",
+     true
+    ]
+   }
+  },
+  "fold2": {
+   "inner_selected_n20": true,
+   "inner_ledger_16": true,
+   "pred_sha_4way_chain": true,
+   "score_once_unique": true,
+   "arm_row": true,
+   "score_consistent": true,
+   "summary_batch_binding": true,
+   "scores": {
+    "outer_metrics": 0.38511,
+    "summary_outer_once": 0.38511,
+    "score_once": 0.38511
+   },
+   "detail": {
+    "tree:catr_R": [
+     "50141019a9667f3c",
+     true
+    ],
+    "linear:ridge_RA": [
+     "992b9d0c796f7486",
+     true
+    ]
+   }
+  },
+  "fold3": {
+   "inner_selected_n20": true,
+   "inner_ledger_16": true,
+   "pred_sha_4way_chain": true,
+   "score_once_unique": true,
+   "arm_row": true,
+   "score_consistent": true,
+   "summary_batch_binding": true,
+   "scores": {
+    "outer_metrics": 0.37678,
+    "summary_outer_once": 0.37678,
+    "score_once": 0.37678
+   },
+   "detail": {
+    "tree:catr_R": [
+     "4916b973c3aed23f",
+     true
+    ],
+    "linear:ridge_RA": [
+     "09cf856108962bdf",
+     true
+    ]
+   }
+  }
+ },
+ "report": {
+  "mean": 0.36829,
+  "min": 0.34297,
+  "j_low10": 0.35198,
+  "fold_scores": {
+   "fold1": 0.34297,
+   "fold2": 0.38511,
+   "fold3": 0.37678
+  }
+ },
+ "report_fold_scores_match": true,
+ "ALL": "CLEAN"
+}

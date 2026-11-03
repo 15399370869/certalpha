@@ -1,0 +1,277 @@
+{
+  "schema": "certalpha-s4u-evidence-pack-v1",
+  "pack": "s4u-execution-host-v1",
+  "classification": "POST-BC HOST EVIDENCE ADDENDUM",
+  "commit_name": "Commit D: S4U execution-host evidence addendum",
+  "source_git_head": "45cd6cc575ac61dd2bb519f830224c2446f5284e",
+  "bc_ok_head": "4a457f51ea663ca2594f475754775e0ab151b9f0",
+  "captured_at": "2026-10-01T22:18:15+08:00",
+  "generated_at": "2026-10-02T01:37:36+08:00",
+  "raw_staging_index": {
+    "name": "raw_evidence_index.json",
+    "sha256": "ee5a560f9325050985a2e0c63cedeba9b5243ec696648a71acbf99613b69907b",
+    "files": 30,
+    "schema": "certalpha-s4u-raw-evidence-index-v1",
+    "location": "OUT-OF-REPO (evidence-staging/s4u-20261001)",
+    "note": "含 7 件工装脚本分类 SCRIPT_NOT_FOR_REPO；原件字节不动"
+  },
+  "main_task_attempts": [
+    {
+      "attempt": 1,
+      "outcome": "DENIED",
+      "source": "s4u_apply_report_attempt1_denied.txt",
+      "delta_source": "scheduled_task_s4u_delta_attempt1_denied.json"
+    },
+    {
+      "attempt": 2,
+      "outcome": "APPLIED",
+      "source": "s4u_apply_report.txt (redacted copy in this pack)",
+      "delta_source": "scheduled_task_s4u_delta_attempt2.json"
+    }
+  ],
+  "legacy_attempts_jsonl_note": "原始 scheduled_task_s4u_attempts.jsonl 只含 attempt 2，不作为两次尝试的完整账本",
+  "smoke_attempts": [
+    {
+      "attempt": 1,
+      "outcome": "INVALID-FAIL-OPEN-RECORD",
+      "note": "驱动 fail-open 缺陷：假 register=OK；任务实际未创建；记录保留为诚实取证"
+    },
+    {
+      "attempt": 2,
+      "outcome": "DENIED-NON-ELEVATED",
+      "error": "HRESULT 0x80070005"
+    },
+    {
+      "attempt": 3,
+      "outcome": "PASS",
+      "registrar_mode": "UAC-ONESHOT-ELEVATED"
+    }
+  ],
+  "smoke_acceptance": {
+    "conditions_12": {
+      "identity_recorded": "raw in out-of-repo original; placeholder in pack",
+      "session_id": 0,
+      "session_non_interactive": true,
+      "integrity_recorded": "High",
+      "temp_write": "PASS",
+      "local_d_drive_write": "PASS",
+      "local_d_drive_readback": "PASS",
+      "exit_code": 0,
+      "repo_data_read": "NONE",
+      "label_access": "NONE",
+      "outer_score_holdout_final": "NONE",
+      "repo_unchanged": "porcelain 0 == 0",
+      "network_access": "NONE",
+      "temp_task_removed": true
+    },
+    "minimum_pass_11": {
+      "task_definition_logon_type": "S4U",
+      "task_started": true,
+      "task_completed": true,
+      "last_task_result": 0,
+      "temp_write": "PASS",
+      "local_d_drive_write": "PASS",
+      "local_d_drive_readback": "PASS",
+      "repo_porcelain_equal": true,
+      "outer_execution": "NONE",
+      "label_access": "NONE",
+      "network_access": "NONE"
+    },
+    "verdict": "S4U-HOST-SMOKE-PASS"
+  },
+  "evidence_tiers_elevated": [
+    {
+      "proposition": "原检测器输出 elevated=False / Medium-other",
+      "grade": "CONFIRMED"
+    },
+    {
+      "proposition": "检测器实现存在缺陷 (WindowsIdentity.Groups 不含 S-1-16-*)",
+      "grade": "CONFIRMED"
+    },
+    {
+      "proposition": "attempt2 实际获得完成注册所需的足够权限",
+      "grade": "SUPPORTED"
+    },
+    {
+      "proposition": "attempt2 运行于 High Mandatory Level",
+      "grade": "SUPPORTED"
+    },
+    {
+      "proposition": "任务定义成功变为 S4U",
+      "grade": "CONFIRMED"
+    }
+  ],
+  "status": {
+    "s4u_definition": "APPLIED-EXECUTION-HOST-ONLY (2026-10-01T22:07:04+08:00, leaf=LogonType)",
+    "host_smoke": "S4U-HOST-SMOKE-PASS (2026-10-02T01:04+08:00)",
+    "batch_logon_right": "SUPPORTED-NOT-RUNTIME-PROVEN",
+    "full_chain_under_s4u": "NOT-PROVEN-AS-COMPLETE-E2G: E 段在迁移前; F/A/T/G 段由 S4U 定义实例执行 = SUPPORTED",
+    "production_s4u_full_chain_proven": false
+  },
+  "three_part_conclusion": [
+    "BC-OK@H_BC = 4a457f51ea663ca2594f475754775e0ab151b9f0",
+    "S4U-EVIDENCE-ADDENDUM@H_D = 本提交（仅文档与证据；certalpha/scripts/tests/protocol 零变化）",
+    "EXACT-HEAD-PASS@H_D = G-prime 以隔离目录运行（仓内 .runtime/exact-head/<head>，裁定路径因 resolve_dir checkout 收口不可用，偏差已记录），结果不回写 Git"
+  ],
+  "redaction_policy": {
+    "placeholders": [
+      "<LOCAL_ACCOUNT>",
+      "<USER_SID>",
+      "<MACHINE_NAME>",
+      "<LOCALAPPDATA>",
+      "<TEMP>"
+    ],
+    "semantic_fields_removed": false,
+    "in_repo_line_endings": "LF, no BOM (raw PowerShell sources are CRLF±BOM)",
+    "raw_bytes_preserved_out_of_repo": true
+  },
+  "files": [
+    {
+      "name": "README.md",
+      "sha256": "f8c3ed7cc01d1d7c6915946489af3c700489904c30a79a332fde425de0958fa6",
+      "size": 9139,
+      "class": "narrative",
+      "origin": "written_for_this_pack",
+      "transformations": [
+        "written_for_this_pack"
+      ]
+    },
+    {
+      "name": "s4u_apply_report.redacted.txt",
+      "sha256": "0ee06ad12d606e419a5a43f96fb45d0a1a5c2f9c8a4d685a521a1e1b15a47870",
+      "size": 1324,
+      "class": "redacted_derived_copy",
+      "origin": "staging: s4u_apply_report.redacted.txt",
+      "transformations": [
+        "crlf_to_lf",
+        "already_redacted_at_source"
+      ]
+    },
+    {
+      "name": "s4u_integrity_detector_note.md",
+      "sha256": "9f20704acd21a35e022bf3e121cd425b73552af6f13eba1c4c96fbbbea7b7430",
+      "size": 2077,
+      "class": "verbatim_copy",
+      "origin": "staging: s4u_integrity_detector_note.md",
+      "transformations": [
+        "crlf_to_lf"
+      ]
+    },
+    {
+      "name": "scheduled_task_after_s4u.redacted.xml",
+      "sha256": "783b270822f7bc97f55b57d07acd18ec1e454314654d330ffb128acc66cc1a69",
+      "size": 1352,
+      "class": "redacted_derived_copy",
+      "origin": "staging: scheduled_task_after_s4u.xml",
+      "transformations": [
+        "crlf_to_lf"
+      ],
+      "redactions": [
+        "user_sid -> <USER_SID>",
+        "user_profile_path -> <LOCALAPPDATA>"
+      ]
+    },
+    {
+      "name": "scheduled_task_before_s4u.redacted.xml",
+      "sha256": "149e15ef69ffafd4003d51b8708ca97b04a23789be7b7aa86d67c5f594a09c49",
+      "size": 1365,
+      "class": "redacted_derived_copy",
+      "origin": "staging: scheduled_task_before_s4u.xml",
+      "transformations": [
+        "crlf_to_lf"
+      ],
+      "redactions": [
+        "user_sid -> <USER_SID>",
+        "user_profile_path -> <LOCALAPPDATA>"
+      ]
+    },
+    {
+      "name": "scheduled_task_s4u_attempts_derived_v1.jsonl",
+      "sha256": "9f38347d238e17ce4addc70207ca8d689320cd249a06f277aada64b0bf5d4dfe",
+      "size": 927,
+      "class": "verbatim_copy",
+      "origin": "staging: scheduled_task_s4u_attempts_derived_v1.jsonl",
+      "transformations": [
+        "crlf_to_lf"
+      ]
+    },
+    {
+      "name": "scheduled_task_s4u_delta.json",
+      "sha256": "c4b3b78572a379877ef141e33453d8cb83d2765249100963cc55b8dce67cc363",
+      "size": 2068,
+      "class": "verbatim_copy",
+      "origin": "staging: scheduled_task_s4u_delta.json",
+      "transformations": [
+        "crlf_to_lf"
+      ]
+    },
+    {
+      "name": "smoke_driver_report_attempt1.json",
+      "sha256": "649397503adddd87caaa3a4a793ea748be7c12eacb737b7da5fc13ef0f36f866",
+      "size": 912,
+      "class": "verbatim_copy",
+      "origin": "staging/smoke: smoke_driver_report_attempt1.json",
+      "transformations": [
+        "crlf_to_lf"
+      ]
+    },
+    {
+      "name": "smoke_driver_report_attempt2_denied.json",
+      "sha256": "5953e3577c06b17125d58f5506e363fc4a5fdd27e8919859983306f0f460a05b",
+      "size": 914,
+      "class": "verbatim_copy",
+      "origin": "staging/smoke: smoke_driver_report_attempt2_denied.json",
+      "transformations": [
+        "crlf_to_lf"
+      ]
+    },
+    {
+      "name": "smoke_driver_report_attempt3.redacted.json",
+      "sha256": "067ce1af5917b41efee62e3d4d178efee5bfb6ac9bac0ab6415596600fa8dff3",
+      "size": 2025,
+      "class": "redacted_derived_copy",
+      "origin": "staging/smoke: smoke_driver_report.json",
+      "transformations": [
+        "bom_stripped",
+        "crlf_to_lf"
+      ],
+      "redactions": [
+        "local_account_identity -> <LOCAL_ACCOUNT>",
+        "machine_name -> <MACHINE_NAME>",
+        "user_sid -> <USER_SID>",
+        "user_profile_path -> <LOCALAPPDATA>"
+      ]
+    },
+    {
+      "name": "smoke_launch_result.redacted.json",
+      "sha256": "30eab6f6221b6df97f431870b27980dfabafe83d2c7a703a88cfc855ffbdc88b",
+      "size": 326,
+      "class": "redacted_derived_copy",
+      "origin": "staging/smoke: smoke_launch_result.json",
+      "transformations": [
+        "bom_stripped",
+        "crlf_to_lf"
+      ],
+      "redactions": [
+        "user_profile_path -> <LOCALAPPDATA>"
+      ]
+    },
+    {
+      "name": "smoke_result_payload.redacted.json",
+      "sha256": "144beff9985572323487e2042d66b8e777db2428db6509058feaf542ff2df00d",
+      "size": 672,
+      "class": "redacted_derived_copy",
+      "origin": "staging/smoke: smoke_result.raw.json",
+      "transformations": [
+        "bom_stripped",
+        "crlf_to_lf"
+      ],
+      "redactions": [
+        "local_account_identity -> <LOCAL_ACCOUNT>",
+        "machine_name -> <MACHINE_NAME>",
+        "user_sid -> <USER_SID>",
+        "user_profile_path -> <LOCALAPPDATA>"
+      ]
+    }
+  ]
+}

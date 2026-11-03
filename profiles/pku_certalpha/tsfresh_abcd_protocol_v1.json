@@ -1,0 +1,99 @@
+{
+  "schema": "certalpha.tsfresh-abcd-protocol/v1",
+  "protocol_id": "tsfresh_incremental_information_abcd_v1",
+  "protocol_version": "1.0.0",
+  "status": "registered_design_not_executed",
+  "research_question": "Does tsfresh add train-stable information beyond traditional momentum, reversal, liquidity and volatility features, and do diversity pruning or GA combinations add further value?",
+  "dependency": {
+    "repository": "https://github.com/blue-yonder/tsfresh",
+    "package": "tsfresh",
+    "version": "0.21.2",
+    "pypi_wheel_sha256": "28dcef148f90f5d5d5176446ff34f360b71c31500fa2b71c4cb2a3090f236318",
+    "installation": "optional isolated environment only; not part of the production dependency lock until B/C are admitted"
+  },
+  "data": {
+    "source_provider": "CSMAR",
+    "use_secondary_cross_validation_values": false,
+    "development_only": true,
+    "required_panels": ["close", "high", "low", "volume", "amount"],
+    "window_trading_days": 60,
+    "minimum_observations": 40,
+    "sample_identity": "security_id + asof trading date",
+    "window_rule": "every raw observation timestamp must be <= sample asof; no label is accepted by extraction"
+  },
+  "extraction": {
+    "settings": "EfficientFCParameters",
+    "n_jobs_default": 0,
+    "target_used_during_extraction": false,
+    "target_aware_selection_scope": "training fold only",
+    "signals": ["return_1d", "abs_return_1d", "log_volume_change", "log_amount_change", "high_low_range"]
+  },
+  "evaluation": {
+    "primary_split": "purged walk-forward development folds",
+    "inner_selection": "purged inner folds only",
+    "same_model_for_all_arms": "Ridge with one frozen alpha grid and identical preprocessing",
+    "same_budget_for_all_arms": true,
+    "metrics": ["mean_outer_rankic", "outer_icir", "worst_fold_rankic", "positive_fold_ratio", "turnover", "net_return", "feature_count", "fit_seconds", "peak_memory_mb"],
+    "paired_units": "same outer fold and seed",
+    "multiple_testing": "all extracted and rejected features remain in the attempt denominator; feature filtering is fitted inside each training fold"
+  },
+  "arms": {
+    "A": {
+      "method": "traditional_price_volume_features",
+      "question": "What is the frozen hand-crafted baseline?",
+      "feature_set": "the registered CSMAR 30-feature baseline",
+      "ga": false
+    },
+    "B": {
+      "method": "tsfresh_features",
+      "question": "Do automatically extracted features outperform or conditionally add information beyond hand-crafted features?",
+      "feature_set": "tsfresh EfficientFCParameters outputs, with fold-local imputation and relevance analysis",
+      "ga": false
+    },
+    "C": {
+      "method": "tsfresh_plus_diversity",
+      "question": "Can redundancy be reduced while retaining predictive information?",
+      "feature_set": "arm B features selected by train-fold relevance then greedy rank-correlation diversity",
+      "max_pair_abs_corr": 0.85,
+      "max_features": 100,
+      "ga": false
+    },
+    "D": {
+      "method": "tsfresh_plus_diversity_plus_ga",
+      "question": "After B/C pass, do fixed-budget genetic combinations provide incremental value beyond C?",
+      "feature_set": "arm C plus audited GA combinations using only train-fold fitness",
+      "ga": true,
+      "execution_default": "BLOCKED_PENDING_BC_GATE",
+      "fixed_budget": {"population": 40, "generations": 12, "seeds": 8, "maximum_total_proposals": 3840}
+    }
+  },
+  "comparison_order": [
+    {"contrast": "B-A", "answers": "automatic feature value and conditional novelty"},
+    {"contrast": "C-B", "answers": "diversity compression and quality retention"},
+    {"contrast": "D-C", "answers": "marginal GA value only after B/C admission"}
+  ],
+  "novelty_diagnostics": {
+    "computed_on": "training folds only",
+    "max_abs_corr_to_any_baseline": 0.9,
+    "residualize_against": "all arm A features using the same training rows",
+    "report": ["novel_feature_count", "residual_rankic_distribution", "behavioral_clusters", "missingness", "stability_across_folds"]
+  },
+  "ga_admission_gate": {
+    "min_novel_features": 10,
+    "min_median_abs_residual_rankic": 0.005,
+    "max_c_to_b_feature_ratio": 0.5,
+    "min_c_to_b_quality_retention": 0.95,
+    "required_before_D": ["B novelty diagnostics pass on every development split", "C retention and compression pass", "all preprocessing and selection are fold local", "no sealed holdout access"]
+  },
+  "sealed_holdout": {
+    "access_allowed": false,
+    "release_condition": "A/B/C/D method, code, budgets and winner rule frozen after development; one final evaluation only",
+    "failure_rule": "failure is retained and no in-place rule change is allowed"
+  },
+  "winner_rule": {
+    "primary": "paired mean outer RankIC under the same folds and seeds",
+    "guardrails": ["worst fold may not deteriorate by more than 0.005", "positive fold ratio may not fall", "turnover and net return must be reported", "runtime and memory must be reported"],
+    "no_claim_before_execution": true
+  },
+  "claim_boundary": "Registration proves only a fair staged design. It does not prove that tsfresh is novel, predictive, tradable or worth a GA investment."
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "certalpha-s4u-smoke-v1",
+  "attempt": 2,
+  "started_at": "2026-10-02T00:59:42.8741051+08:00",
+  "task_name": "certalpha_s4u_smoke",
+  "registrar_elevated": false,
+  "repo_porcelain_before": 0,
+  "register": "DENIED",
+  "register_error": "拒绝访问。\r\n",
+  "register_error_id": "HRESULT 0x80070005,Register-ScheduledTask",
+  "register_hresult": "0x80131500",
+  "register_at": "2026-10-02T00:59:43.4561740+08:00",
+  "note": "attempt2: fixed driver, non-elevated, fail-closed DENIED (correct). register_hresult field holds the MANAGED wrapper code 0x80131500; the authoritative Win32 code is in register_error_id = HRESULT 0x80070005 (both from the same error record). registrar_elevated=false is correct here (non-elevated attempt); its whoami readout used a PATH-resolved whoami and would have been unreliable in an elevated context - fixed in attempt3 script with an absolute System32 path."
+}

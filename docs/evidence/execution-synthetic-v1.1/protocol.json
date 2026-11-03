@@ -1,0 +1,777 @@
+{
+  "schema_version": "execution-protocol-v1",
+  "protocol_id": "task5_execution_cost_v1_1",
+  "frozen_date": "2026-09-27",
+  "status": "EXECUTION-DESIGN-FROZEN",
+  "supersedes": {
+    "protocol_id": "task5_execution_cost_v1",
+    "sha256": "32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48",
+    "status": "EXECUTION-PROTOCOL-V1-SUPERSEDED-UNIT-ERROR",
+    "erratum": "docs/execution_protocol_v1_erratum.md",
+    "real_outer_runs_of_v1": 0,
+    "note": "v1 文件保持字节不变, 作 superseded 证据; 本 v1.1 为唯一活动协议, 旧 hash 禁用于任何真实运行"
+  },
+  "scope_note": "本文档冻结全部执行/成本参数。每个参数带 src 字段: source=有外部依据(附来源) | scenario=情景假设(明确标注非实测) | derived=由其他冻结值推导。禁止任何'运行后再决定'的参数。",
+  "amendments": [
+    {
+      "date": "2026-09-27",
+      "when": "C1实现前",
+      "visible_execution_data": false,
+      "what": "补全三处未冻结键: ①CASH_CAPPED固定优先级键(先卖后买,Δw降序,同分instrument升序) ②orders.output_sort键 ③pretrade t−估值时点(=t收盘)",
+      "reason": "C0初稿遗漏即属'运行后再决定'风险; 实现前补齐并重钉md交叉哈希"
+    },
+    {
+      "date": "2026-09-27",
+      "when": "C1实现前(公式级)",
+      "visible_execution_data": false,
+      "what": "补全6处公式级微决策: order_horizon_days=5 / fill_price_composition(合成bps单次舍入) / impact_order_value=ref×intent(解循环) / cost_attribution(滑点冲击分摊残差入冲击) / topk_rounding(floor,min1) / reject_reason_priority(=eligibility数组序)",
+      "reason": "规格§7给出公式但未给合成顺序与取整口径, 不冻结即构成隐性'运行后再决定'; 仍零执行数据可见"
+    },
+    {
+      "date": "2026-09-27",
+      "when": "C1实现前(状态机级)",
+      "visible_execution_data": false,
+      "what": "补全4处状态机微决策: ①同票参与率竞争序(卖按signal_date,instrument,order_id升序,买按已冻结cash_priority) ②full_exit判定(target.weight==0或|intent_value|>=pos_value, 清仓方向允许卖尾仓) ③intent_value取整=round_half_up(d_w*equity)到分 ④执行日缺bar行→按SUSPENDED阻塞结转(非硬错), 持仓估值缺t close bar→E016硬错, 可成交单缺liquidity→E016硬错",
+      "reason": "C1核心编码前从状态机推导出; 规格§6.1/§4.1未逐条给出; 实现前冻结, 仍零执行数据可见"
+    },
+    {
+      "date": "2026-09-27",
+      "when": "v1.1 P0 (印花税单位修正, 实现期前瞻)",
+      "visible_execution_data": false,
+      "what": "fees.stamp_tax rate_bps 100/50 → 10/5 (规格§7.2原文即10bps/5bps, v1转录放大约10倍); oof_window_applicable 100bps→10bps; 日历区间补 rate_decimal+example+effective_to; 新增顶层 units 单位定义块; supersedes 钉 v1 旧哈希32fbf15c…(旧件字节不变)",
+      "reason": "P0: 100bps=1% ≠ 千分之一=0.1%; 零真实 outer 结果 → 前瞻修复合法; 详见 docs/execution_protocol_v1_erratum.md"
+    }
+  ],
+  "boundary": {
+    "allowed_now": [
+      "纯函数核心+schema+历史费率表+合成测试+PIT前缀不变测试+报告骨架+preflight门",
+      "对人造价格/信号运行, 不读取任何真实 outer 标签",
+      "为未来真实运行生成字段清单与授权检查"
+    ],
+    "forbidden": [
+      "对正式 outer 预测 apply/score, 访问 holdout/final, 云 replay, 消费第5批",
+      "用真实 outer 成本后结果挑选滑点/冲击系数/TopK/换仓频率/λ/模型",
+      "把情景成本描述成逐笔真实成交成本, 把模拟容量描述成实际可成交容量"
+    ],
+    "pending_adjudications": [
+      "BATCH5_AUTHORIZATION_PACK_v1.md",
+      "replay_legacy_migration_approval_v1.md"
+    ],
+    "official_metric_untouched": "0.36829 = provisional development OOF, no-cost basis; 本协议不改变其定义"
+  },
+  "timeline": {
+    "signal_formation": {
+      "value": "t_close",
+      "src": "source",
+      "note": "t日收盘后形成信号, 只用t日决策截止已知信息"
+    },
+    "target_set": {
+      "value": "t_close",
+      "src": "source",
+      "note": "t日生成目标权重, 停牌若t+1才知不得t日剔除"
+    },
+    "execution_reference": {
+      "value": "t1_open",
+      "src": "source",
+      "note": "t+1日开盘价撮合; 禁止用t+1 close判断当日最佳成交方式"
+    },
+    "valuation_price": {
+      "value": "raw_close",
+      "src": "source",
+      "note": "持仓估值用原始(未复权)收盘价; 复权只用于收益比较"
+    },
+    "impact_data_asof": {
+      "value": "t_close",
+      "src": "source",
+      "note": "ADV20/σ20 只允许 t 日及以前 (禁 t+1 全日 amount 决定 t+1 冲击)"
+    },
+    "participation_volume": {
+      "value": "t1_execution_day_volume",
+      "src": "source",
+      "note": "参与率约束用执行日当日成交量 (执行时点市场约束, 非决策信息)"
+    }
+  },
+  "universe": {
+    "source": {
+      "value": "instrument_state_pit_snapshot",
+      "src": "source",
+      "note": "必须按日历史状态快照, 禁今天股票池回填"
+    },
+    "new_listing_min_days": {
+      "value": 20,
+      "src": "scenario",
+      "note": "上市不足20日买入禁入 (场景参数, 按历史股票池政策)"
+    },
+    "st_buy": {
+      "value": "forbid",
+      "src": "source"
+    },
+    "st_sell": {
+      "value": "allow_risk_exit",
+      "src": "source",
+      "note": "风险退出明确例外"
+    },
+    "delisted_sell": {
+      "value": "allow_until_last_visible",
+      "src": "source"
+    }
+  },
+  "selection": {
+    "rule": {
+      "value": "top_percentile_by_score",
+      "src": "source"
+    },
+    "topk_rounding": {
+      "value": "k=max(1, floor(percentile*N_universe))",
+      "src": "scenario",
+      "note": "宇宙=当日全部信号行; k取整口径预注册, 拒绝并列名次按 score 降序+instrument 升序确定性截断"
+    },
+    "default_percentile": {
+      "value": 0.1,
+      "src": "source",
+      "note": "score 最高 Top10% 等权; Top1 仅高集中度压力情景"
+    },
+    "weighting": {
+      "value": "equal_weight",
+      "src": "source"
+    },
+    "weight_sum_cap": {
+      "value": 1.0,
+      "src": "source",
+      "note": "目标权重和不超过1, 剩余为现金"
+    },
+    "width_grid": {
+      "value": [
+        0.01,
+        0.05,
+        0.1,
+        0.2
+      ],
+      "src": "scenario",
+      "note": "Top1%、5%、10%、20% 宽度网格"
+    },
+    "top1_stress": {
+      "value": true,
+      "src": "scenario",
+      "note": "Top1 展示性压力情景, 不当唯一结论"
+    }
+  },
+  "rebalance": {
+    "frequency": {
+      "value": "signal_driven",
+      "src": "source",
+      "note": "按既定信号频率; 其他频率只作敏感性且禁用 outer 结果挑最优频率"
+    },
+    "sell_first": {
+      "value": true,
+      "src": "source",
+      "note": "先卖后买"
+    },
+    "settlement": {
+      "value": "sell_proceeds_available_same_day",
+      "src": "source",
+      "note": "A股当日卖出资金当日可用(买入), T+1可取; 卖单释放现金当日可买入"
+    }
+  },
+  "capital_grid_cny": {
+    "value": [
+      1000000,
+      10000000,
+      50000000,
+      100000000
+    ],
+    "src": "scenario",
+    "note": "100万/1000万/5000万/1亿 — 展示非线性成本与无法成交比例"
+  },
+  "participation_grid": {
+    "value": [
+      0.01,
+      0.025,
+      0.05,
+      0.25
+    ],
+    "src": "scenario",
+    "note": "单票日成交额参与率 1%/2.5%/5%; 25% 仅压力测试"
+  },
+  "slippage": {
+    "grid_bps_per_side": {
+      "value": [
+        2,
+        5,
+        10
+      ],
+      "src": "scenario",
+      "note": "低/中/高摩擦情景; 日线数据不足以估计真实盘口滑点, 非'测得的真实滑点'"
+    },
+    "zero_display": {
+      "value": true,
+      "src": "source",
+      "note": "报告同时展示零滑点用于核对, 不作推荐净结果"
+    },
+    "formula": {
+      "value": "buy_fill=ref*(1+bps/1e4); sell_fill=ref*(1-bps/1e4)",
+      "src": "source"
+    }
+  },
+  "impact": {
+    "formula": {
+      "value": "impact_bps=min(cap_bps, k*sigma20*sqrt(order_value/ADV20)*1e4)",
+      "src": "source"
+    },
+    "k": {
+      "value": 0.5,
+      "src": "scenario",
+      "note": "无逐笔校准数据, 称 impact stress 不称经验估计"
+    },
+    "cap_bps": {
+      "value": 100.0,
+      "src": "scenario",
+      "note": "单订单冲击上限 100bps"
+    },
+    "sigma_window_days": {
+      "value": 20,
+      "src": "source",
+      "note": "日收益标准差, 窗口20"
+    },
+    "adv_window_days": {
+      "value": 20,
+      "src": "source",
+      "note": "日均成交额窗口20"
+    },
+    "insufficient_history_rule": {
+      "value": "degrade_to_available_if_ge_5_days_else_cap",
+      "src": "scenario",
+      "note": "<20日用可得窗口(>=5日); <5日直接用 cap (保守)"
+    },
+    "sign_rule": {
+      "value": "both_sides_worsen",
+      "src": "source",
+      "note": "买卖冲击都使成交价变差; 必须有镜像测试"
+    },
+    "units_check": {
+      "value": "order_value_and_amount_same_currency_after_amount_is_price_times_volume",
+      "src": "source"
+    }
+  },
+  "fees": {
+    "commission_rate_bps": {
+      "value": 2.5,
+      "src": "scenario",
+      "note": "账户/券商情景参数, 非实测"
+    },
+    "minimum_commission_cny": {
+      "value": 5.0,
+      "src": "scenario",
+      "note": "按订单计提, 禁按日合并(系统性低估碎单成本)"
+    },
+    "commission_granularity": {
+      "value": "per_order_per_instrument_per_direction",
+      "src": "source",
+      "note": "同一证券同一方向是否合单: 首版不合单, 每笔独立计提 (预注册)"
+    },
+    "commission_rounding": {
+      "value": "round_half_up_to_cent",
+      "src": "source"
+    },
+    "stamp_tax": {
+      "direction": {
+        "value": "sell_only",
+        "src": "source",
+        "note": "买入=0"
+      },
+      "calendar": [
+        {
+          "effective_from": "1990-01-01",
+          "rate_bps": 10.0,
+          "src": "source",
+          "note": "历史: 卖出千分之一=0.1%=10bps (至2023-08-27含); 规格§7.2原文即10bps",
+          "effective_to": "2023-08-27",
+          "rate_decimal": 0.001,
+          "example": "100,000 CNY sell notional -> 100 CNY stamp tax"
+        },
+        {
+          "effective_from": "2023-08-28",
+          "rate_bps": 5.0,
+          "src": "source",
+          "note": "2023-08-28 起减半至万分之五=0.05%=5bps (财政部减半公告; 规格§7.2)",
+          "url": "https://www.mof.gov.cn/caizhengshipin/caizhengxinwen2/202308/t20230828_3904230.htm",
+          "rate_decimal": 0.0005,
+          "example": "100,000 CNY sell notional -> 50 CNY stamp tax"
+        }
+      ],
+      "oof_window_applicable": {
+        "value": "10bps",
+        "src": "derived",
+        "note": "三个历史外折最晚到2023-08-07 → OOF期间用10bps, 禁用今天5bps回填"
+      },
+      "rounding": {
+        "value": "round_half_up_to_cent",
+        "src": "source"
+      }
+    }
+  },
+  "units": {
+    "bps_definition": {
+      "value": "1 bps = 0.01% = 0.0001",
+      "src": "source"
+    },
+    "rate_field_rule": "所有 *_bps 字段语义=万分之一; 协议内同时给出 rate_bps + rate_decimal + example, 换算须逐字段核对",
+    "rate_fields": [
+      {
+        "field": "fees.stamp_tax.calendar[].rate_bps",
+        "rate_bps": 10.0,
+        "rate_decimal": 0.001,
+        "example": "100,000 CNY sell notional -> 100 CNY (10bps); 5bps 档 -> 50 CNY"
+      },
+      {
+        "field": "fees.commission_rate_bps.value",
+        "rate_bps": 2.5,
+        "rate_decimal": 0.00025,
+        "example": "100,000 CNY notional -> 25 CNY commission (高于 min 5 CNY, 不被最低佣金掩盖)"
+      },
+      {
+        "field": "slippage.value / impact.cap_bps",
+        "rate_bps": 100.0,
+        "rate_decimal": 0.01,
+        "example": "参考价的万分比; 100bps=1% 价格劣化 (与印花税 bps 同语义、不同费率)"
+      }
+    ],
+    "amounts": {
+      "money": "integer cents(分); 分输入分输出",
+      "qty": "integer shares(股)",
+      "weights_participation": "decimal fraction (1% = 0.01)",
+      "sigma20": "decimal fraction (2% = 0.02)",
+      "rounding": "round_half_up_to_cent (half-up 到分)",
+      "src": "source"
+    }
+  },
+  "orders": {
+    "pretrade_weight_formula": {
+      "value": "position_value(i,t-)/executable_equity(t-); d_w=target-pretrade; intent=d_w*equity",
+      "src": "source",
+      "note": "t−=t日收盘(决策时点): executable_equity(t−)=cash(t−)+Σqty×close(t); 禁用t+1 open做预交易估值(PIT边界)"
+    },
+    "lot_size": {
+      "value": 100,
+      "src": "source",
+      "note": "100股一手, 向可执行方向取整"
+    },
+    "odd_lot_sell": {
+      "value": "allow_full_exit_only",
+      "src": "source",
+      "note": "卖出可清不足一手尾仓(清仓方向), 非清仓卖单仍按100股取整"
+    },
+    "conservation": {
+      "value": "intent_qty = fill_qty + cancelled_qty + outstanding_qty",
+      "src": "source",
+      "note": "每张订单恒等, 每日断言"
+    },
+    "fill_model": {
+      "value": "deterministic_participation_cap",
+      "src": "source",
+      "note": "首版确定性成交量上限, 不用随机成交概率(不可复现, 日线数据难验证)"
+    },
+    "eligibility": [
+      {
+        "case": "suspended",
+        "buy": "reject",
+        "sell": "reject",
+        "ledger": "SUSPENDED",
+        "note": "持仓原样保留"
+      },
+      {
+        "case": "one_word_limit_up",
+        "buy": "reject",
+        "sell": "allow",
+        "ledger": "LIMIT_UP",
+        "note": "open==high==low==close==limit_up 判一字板"
+      },
+      {
+        "case": "one_word_limit_down",
+        "buy": "allow",
+        "sell": "reject",
+        "ledger": "LIMIT_DOWN",
+        "note": "未卖出风险继续计入"
+      },
+      {
+        "case": "new_listing_lt_20d",
+        "buy": "reject",
+        "sell": "allow_risk_exit",
+        "ledger": "NEW_LISTING",
+        "note": ""
+      },
+      {
+        "case": "st_flagged",
+        "buy": "reject",
+        "sell": "allow_risk_exit",
+        "ledger": "ST",
+        "note": ""
+      },
+      {
+        "case": "insufficient_cash",
+        "buy": "scale_down_by_priority",
+        "sell": "n/a",
+        "ledger": "CASH_CAPPED",
+        "note": "固定优先级=先卖后买; 买按Δw降序, 同分按instrument升序; CASH_CAPPED按此序缩量"
+      },
+      {
+        "case": "participation_exceeded",
+        "buy": "cap_to_participation",
+        "sell": "cap_to_participation",
+        "ledger": "PARTICIPATION_CAPPED",
+        "note": "数量截断为当日可成交量上限"
+      }
+    ],
+    "cross_day": {
+      "value": "carry_until_filled_or_cancel_at_policy_horizon",
+      "src": "source",
+      "note": "未成交进入 outstanding, 按预注册 horizon 跨日遗留或取消; 禁凭空成交"
+    },
+    "order_horizon_days": {
+      "value": 5,
+      "src": "scenario",
+      "note": "跨日遗留最大天数(自信号日起), 到期整单 CANCELLED/HORIZON_EXPIRED"
+    },
+    "fill_price_composition": {
+      "value": "fill_c=round_half_up(ref_c*(1±(slippage_bps+impact_bps)/1e4))",
+      "src": "scenario",
+      "note": "§7.3滑点与§7.4冲击同向叠加为合成bps, 单次舍入到分; 买+/卖−镜像"
+    },
+    "impact_order_value": {
+      "value": "V0=ref_price*intent_qty",
+      "src": "derived",
+      "note": "§7.4 sqrt(order_value/ADV20) 的 V 用参考价×意图量(交易前值), 解循环依赖"
+    },
+    "cost_attribution": {
+      "value": "slip_attr=round_half_up(cost_total*slip/(slip+impact)); impact_attr=cost_total-slip_attr",
+      "src": "scenario",
+      "note": "费用表滑点/冲击分摊和恒等于价格效应总额, 残差入冲击; 瀑布只归因一次"
+    },
+    "reject_reason_priority": {
+      "value": "eligibility数组序: suspended>limit_up>limit_down>new_listing>st>cash>participation",
+      "src": "source",
+      "note": "资格判定与封顶标签按协议数组序, 双重封顶取min(可交换), 标签取数组序"
+    },
+    "output_sort": {
+      "value": "orders/fills/fees: (date asc, side_rank SELL=0<BUY=1, instrument asc); targets: (date, instrument); waterfall: L-1..L5 ladder序",
+      "src": "source",
+      "note": "spec要求输出排序固定; JSON序列化键序=dataclass字段声明序"
+    }
+  },
+  "accounting": {
+    "money_unit": {
+      "value": "integer_cents",
+      "src": "source",
+      "note": "所有浮点汇总以整数分完成; 逐笔与汇总差异必须为零"
+    },
+    "cash_identity": {
+      "value": "cash_end=cash_begin+sell_proceeds-buy_cost-commission-stamp_tax+corp_actions",
+      "src": "source"
+    },
+    "positions_identity": {
+      "value": "positions_end=positions_begin+buys-sells+corp_actions",
+      "src": "source"
+    },
+    "daily_assertions": {
+      "value": [
+        "cash_reconcile",
+        "no_unexplained_negative_cash",
+        "no_short",
+        "no_weight_gt_100pct"
+      ],
+      "src": "source"
+    },
+    "rounding_residual": {
+      "value": "explicit_field",
+      "src": "source",
+      "note": "舍入差异归入显式字段, 不静默"
+    },
+    "valuation_equity": {
+      "value": "cash + sum(qty*valuation_price)",
+      "src": "source"
+    },
+    "corporate_actions": {
+      "value": "input_table_cash_dividend_or_split_pit",
+      "src": "source",
+      "note": "v1: 现金分红与拆股入账; 禁复权价成交原始价记现金"
+    }
+  },
+  "curves": {
+    "official_gross": {
+      "value": "frozen_baseline_mapping_untouched",
+      "src": "source",
+      "note": "完全保持历史研究口径"
+    },
+    "execution_gross": {
+      "value": "actual_positions_no_fees",
+      "src": "source",
+      "note": "实际成交仓位+成交约束, 费用置零(滑点/冲击也置零)"
+    },
+    "execution_net": {
+      "value": "execution_gross_minus_fees_slippage_impact",
+      "src": "source",
+      "note": "逐订单扣佣金/印花税/滑点/冲击"
+    }
+  },
+  "waterfall_order": {
+    "value": [
+      "official_to_perf_integer_map",
+      "signal_delay",
+      "unfillable",
+      "lot_rounding",
+      "cash_constraint",
+      "participation_cap",
+      "commission_rate",
+      "commission_minimum_topup",
+      "stamp_tax",
+      "slippage",
+      "impact"
+    ],
+    "src": "source",
+    "note": "梯子顺序冻结; 各项加总=总差额, 误差<=1分或预注册容差"
+  },
+  "g8_baseline": {
+    "value": "integer_lot_perfect_fill_at_ref_all_eligible_zero_cost",
+    "src": "scenario",
+    "tolerance_bps_of_equity": {
+      "value": 20.0,
+      "src": "scenario",
+      "note": "20bps = 手数取整/时点映射残差的预注册容差上限"
+    }
+  },
+  "metrics": {
+    "prediction": {
+      "value": [
+        "IC",
+        "RankIC",
+        "ICIR",
+        "pct_RankIC_gt_0"
+      ],
+      "src": "source",
+      "note": "明确日数/缺失日/横截面样本数"
+    },
+    "return": {
+      "value": [
+        "cumulative",
+        "CAGR",
+        "ann_mean",
+        "excess",
+        "top1",
+        "topk",
+        "LS_spread"
+      ],
+      "src": "source",
+      "note": "gross与net同屏"
+    },
+    "risk": {
+      "value": [
+        "ann_vol",
+        "Sharpe",
+        "Sortino",
+        "max_drawdown",
+        "dd_duration",
+        "Calmar"
+      ],
+      "src": "source",
+      "note": "无风险利率与年化日数固定"
+    },
+    "risk_params": {
+      "rf_annual": {
+        "value": 0.0,
+        "src": "scenario"
+      },
+      "trading_days": {
+        "value": 252,
+        "src": "source"
+      }
+    },
+    "distribution": {
+      "value": [
+        "win_rate",
+        "pl_ratio",
+        "skew",
+        "kurt",
+        "worst_day",
+        "worst_month",
+        "VaR95",
+        "CVaR95"
+      ],
+      "src": "source",
+      "note": "三折样本少, 尾部估计不称稳定"
+    },
+    "trading": {
+      "value": [
+        "turnover_one_way",
+        "turnover_two_way",
+        "order_count",
+        "fill_rate",
+        "delay_rate",
+        "unfilled_rate",
+        "holdings",
+        "concentration"
+      ],
+      "src": "source",
+      "note": "数量与金额两套口径"
+    },
+    "cost": {
+      "value": [
+        "total_bps",
+        "by_fee_category",
+        "per_order",
+        "per_day",
+        "per_fold",
+        "cost_share_of_gross_alpha"
+      ],
+      "src": "source",
+      "note": "最低佣金单独列示"
+    },
+    "capacity": {
+      "value": [
+        "capital_net_return_curve",
+        "participation_quantiles",
+        "impact_quantiles",
+        "capacity_knee"
+      ],
+      "src": "source",
+      "note": "场景估算, 不宣称真实市场容量"
+    },
+    "stability": {
+      "value": [
+        "per_fold",
+        "per_year",
+        "regime_segment",
+        "topk_cost_grid_sensitivity"
+      ],
+      "src": "source",
+      "note": "市场状态划分规则事前定义: 年份分段+牛熊=指数±20%滚动(事前定义于报告阶段)"
+    },
+    "aux_not_in_score": {
+      "value": [
+        "ICIR",
+        "pct_RankIC_gt_0",
+        "top1_ann_abs_return",
+        "LS_spread"
+      ],
+      "src": "source",
+      "note": "可保留但不计入最终总分, 不代替风险与成本评价"
+    }
+  },
+  "invariants": {
+    "keys": "唯一键无重复, 时间严格单调, 单位固定",
+    "fail_closed": "缺价格/负成交量/负费用/未知状态/税率区间空洞一律报错, 禁静默填零",
+    "rounding": "整数分/Decimal舍入; 逐笔与汇总差异为零",
+    "determinism": "序列化顺序固定, 输出排序固定, 重复运行 bytewise 一致"
+  },
+  "pit_prefix_test": {
+    "value": "truncate_at_T_vs_full_run_prefix_bytes_identical",
+    "src": "source",
+    "note": "发现未来信息泄漏最有效的门之一"
+  },
+  "gates": {
+    "value": [
+      "G1_pure_core_determinism",
+      "G2_strict_input_fail_closed",
+      "G3_PIT_prefix",
+      "G4_directional_fees",
+      "G5_slippage_impact_monotone",
+      "G6_fill_state_machine",
+      "G7_accounting_cent_exact",
+      "G8_zero_cost_equivalence",
+      "G9_capacity_monotone",
+      "G10_fault_atomicity",
+      "G11_evidence_binding",
+      "G12_official_noninterference",
+      "G13_real_data_authorization"
+    ],
+    "src": "source"
+  },
+  "pitfalls_control": [
+    {
+      "risk": "用当前5bps印花税回填2021–2023-08-07",
+      "bias": "低估卖出成本",
+      "control": "版本化历史税率日历+切换日测试"
+    },
+    {
+      "risk": "按组合总额一次收最低佣金",
+      "bias": "低估碎单成本",
+      "control": "逐订单/证券/方向计提"
+    },
+    {
+      "risk": "目标仓位直接当实际持仓",
+      "bias": "忽略停牌/涨跌停/手数/现金/部分成交",
+      "control": "强制 orders→fills→positions 状态链"
+    },
+    {
+      "risk": "用t+1全日amount/波动决定t+1 open冲击",
+      "bias": "未来信息泄漏",
+      "control": "ADV/σ截至t, 或明确改收盘执行协议"
+    },
+    {
+      "risk": "复权价成交原始价记现金",
+      "bias": "数量与收益严重错配",
+      "control": "交易用原始可成交价, 复权只用于收益比较"
+    },
+    {
+      "risk": "重复减滑点和冲击",
+      "bias": "过度扣费",
+      "control": "成交价组成显式分解, waterfall只归因一次"
+    },
+    {
+      "risk": "成本参数看outer净收益后挑选",
+      "bias": "二次过拟合",
+      "control": "先冻结情景网格, 所有格点同时报告, 不择优"
+    },
+    {
+      "risk": "只报年化收益",
+      "bias": "掩盖回撤/尾部/少数交易贡献",
+      "control": "完整风险+集中度+贡献+逐折分解"
+    },
+    {
+      "risk": "日线冲击场景称真实成本",
+      "bias": "夸大精度",
+      "control": "标注 scenario; 逐笔校准后才升级"
+    },
+    {
+      "risk": "成本模块覆盖历史OOF文件",
+      "bias": "破坏可追溯性",
+      "control": "独立命名空间+只读输入; G12验证哈希不变"
+    },
+    {
+      "risk": "卖不出仍按理论换仓",
+      "bias": "低估下行风险和拥挤",
+      "control": "冻结旧持仓持续估值, 记 blocked sell"
+    },
+    {
+      "risk": "幸存者偏差/历史股票池回填",
+      "bias": "高估可选标的质量",
+      "control": "按日 instrument state, 退市与ST历史不丢弃"
+    }
+  ],
+  "phases": {
+    "C0": {
+      "exit": "所有参数有来源或标为scenario, 无运行后再决定"
+    },
+    "C1": {
+      "exit": "G1,G2,G4,G6,G7 通过"
+    },
+    "C2": {
+      "exit": "G3,G5,G9,G10,G11 通过, 生产数据路径零访问"
+    },
+    "C3": {
+      "exit": "G8,G12,G13 通过; HTML/JSON数值来自同一metrics文件"
+    },
+    "C4": {
+      "exit": "候选包标记 OUTER-EXECUTION-NOT-AUTHORIZED, 无真实结果文件"
+    },
+    "C5": {
+      "exit": "仅成本后基线发布后, 属v2研究协议, 新inner/outer预算与预注册"
+    }
+  },
+  "release_states": [
+    "EXECUTION-DESIGN-FROZEN",
+    "EXECUTION-CORE-READY",
+    "EXECUTION-SYNTHETIC-PIT-PASS",
+    "OUTER-EXECUTION-NOT-AUTHORIZED",
+    "OOF-EXECUTION-NET-PROVISIONAL"
+  ]
+}

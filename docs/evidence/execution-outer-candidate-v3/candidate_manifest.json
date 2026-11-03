@@ -1,0 +1,194 @@
+{
+ "acceptance": {
+  "code_manifest": {
+   "entry_scripts_covered": true,
+   "explicit": true,
+   "hash": "9a5004a187dcdb756f4a8a1607388565646483d06c835a52fb82e7ead45fdc76",
+   "hash_algo": "sha256( \u6392\u5e8f(relpath\u0000||content) )",
+   "manifest_dir": "PROJECT_ROOT/data/manifests",
+   "manifest_file": "exec_code_9a5004a187dcdb75.json",
+   "matches_preflight": true,
+   "n_entry": 147,
+   "n_files": 223,
+   "n_pkg": 76,
+   "pkg_only_hash": "45ce91bf8831758bfdc2bdfc8a993ea150e3208d37049907042fa17fb06dbce5",
+   "scope": [
+    "certalpha/**/*.py",
+    "scripts/*.py",
+    "tests/run_all.py"
+   ],
+   "source": "certalpha.manifests.ensure_execution_code_manifest"
+  },
+  "determinism": {
+   "joint_two_runs_identical": true,
+   "pack_idempotent": true,
+   "preflight_two_runs_identical": true
+  },
+  "loader_calls": {
+   "final": 0,
+   "holdout": 0,
+   "note": "\u5408\u6210\u6001\u58f0\u660e\u503c; \u6d3b\u4f53\u8bc1\u636e\u89c1 determinism.loader_probe",
+   "outer": 0
+  },
+  "negative_matrix_axes": {
+   "data": "pass",
+   "execution": "pass",
+   "ledger": "pass"
+  },
+  "negative_matrix_cases": [
+   85,
+   85
+  ],
+  "provisional": false,
+  "status": "EXECUTION-SYNTHETIC-ACCEPTANCE-PASS"
+ },
+ "adapter": {
+  "gate": "E020_OUTER_ADAPTER_NOT_READY",
+  "outer_adapter_ready": false
+ },
+ "authorization_status": "OUTER-EXECUTION-NOT-AUTHORIZED",
+ "authorizations": {
+  "auth_batch5": "NOT-AUTHORIZED",
+  "auth_c5_cost_aware_reselect": "NOT-AUTHORIZED",
+  "auth_g16_migration_apply": "NOT-AUTHORIZED",
+  "auth_holdout_final": "SEALED-NOT-AUTHORIZED",
+  "auth_real_oof_cost_apply": "NOT-AUTHORIZED",
+  "fusion_p9_12_boundary": "NOT-SUBMITTED"
+ },
+ "candidate_status": "EXECUTION-OUTER-CANDIDATE-READY",
+ "code_sha256": "66274f3af52fddbf6c99fcf2a600bc08af31040339987d20e37a11a847e96e0d",
+ "components": {
+  "authorization_request_template.json": "7c0a796913376a9a5a6974fd1f8c0d6fdc2d1c2eec3a53531a1373ff9fb7d4a2",
+  "code_manifest.json": "9d0c67205c123408804f6d7013f62a30a4063ef5597c4f68d700f72773842ede",
+  "command_plan.md": "d0739f06abd8c0f365a673d89cfabba5de07ae41b994ebe4e97e8ec15fd26598",
+  "engineering_state.json": "9dc51eb5a2a9b65e12b8a23147d3134c497b64815caa2c6affb49682ae587182",
+  "execution_preflight.json": "86358c9da174c2201bb46d844e7cf9bfcae77823d2688e7b88e1feca51e991ce",
+  "expected_outputs.json": "f78adba99d5910dc2515e9b16cef0bfaa6d6604afebbacc5391d27a55d3d7e51",
+  "input_manifest_template.json": "379182c7c7771e705a3d544c5d8187ef9f6c7c61d258d091a55968bf58b90c24",
+  "joint_preflight.json": "5ce13b2f618781f81b28fe27731d397ac5c577fbf204a3960ce251e9ac065081",
+  "production_preflight_schema.json": "9c97965f71f4cc9c68bd086d6924d23c8dc5122f6db806aaf4621754cf4aa108",
+  "project_status.json": "2929704b57432f01df7b48ed286eb0ea13af1963c2630aa6360dc0e138fa4640",
+  "rollback_plan.md": "57a4ee5630e13f9478029fc89a91fc7adcbe16c765864c6685ca37f383176dfe",
+  "synthetic_acceptance.json": "8b1d1d46629830aaf646a50d6732f608c2e3de37bcb453a563f708bdbfb1acff",
+  "test_count.json": "e19d572d3644f5829e4c4d6c6cc09c8246618a85cb230af71a2ed564133e7c16"
+ },
+ "engineering_state": {
+  "active_candidate_pack": {
+   "builder": "scripts/task5_execution_candidate_pack_v3.py",
+   "builder_sha256": "db048e9be96335fd5adbba87f1928fbf566204ff4a832aa44f165218738864fc",
+   "note": "\u5355\u5411\u65e0\u73af: \u672c\u4ef6\u5148\u5efa \u2192 joint preflight \u2192 v3 pack \u540e\u5efa\u5e76\u53cd\u5411\u7ed1\u5b9a\u672c\u4ef6 sha; \u672c\u4ef6\u53ea\u9489 pack \u8eab\u4efd\u4e0e\u6784\u5efa\u5668, \u4e0d\u56de\u7ed1 pack manifest",
+   "pack_dir": "docs/evidence/execution-outer-candidate-v3",
+   "pack_id": "execution-outer-candidate-v3",
+   "supersedes": {
+    "builder": "scripts/task5_execution_candidate_pack.py",
+    "builder_sha256": "35154b38ed5cd58f37711b57c2d8d73bb05e8c5812cb90cfa0363aa207d09ea8",
+    "note": "v2 \u5305\u4e0e v2 \u6784\u5efa\u5668\u5b57\u8282\u51bb\u7ed3\u4e3a\u5386\u53f2\u8bc1\u636e; predecessor \u9489\u89c1 v3 \u6784\u5efa\u5668 V2_EXPECTED",
+    "pack_id": "execution-outer-candidate-v2",
+    "status": "FROZEN-BYTES"
+   }
+  },
+  "phases": {
+   "E0": "done",
+   "E2": "done",
+   "E3": "done",
+   "E4": "done",
+   "E5": "done",
+   "E6": "done"
+  },
+  "schema": "execution-engineering-state-v1.1"
+ },
+ "exact_head_run": {
+  "dirty": false,
+  "ended_at": "2026-10-01T15:54:45Z",
+  "failed_files": [],
+  "files": 96,
+  "head_sha": "70649009e202e1dc80885e296708825916582236",
+  "inventory_sha256": "f2191d6957fcd7c83690ba95d3da675918ee3b9d317f74e9b6cd287504edb0e6",
+  "manifest_path": "D:\\Quantity Finance\\ai\u6316\u6398\u56e0\u5b50\\certalpha\\.runtime\\test-manifests\\c4d8e42087809cee\\70649009e202\\test_count.json",
+  "manifest_sha256": "e19d572d3644f5829e4c4d6c6cc09c8246618a85cb230af71a2ed564133e7c16",
+  "passed": 1691,
+  "skipped": 0,
+  "started_at": "2026-10-01T15:05:13Z",
+  "total": 1691
+ },
+ "input_manifest_summary": {
+  "pending": 9,
+  "ready": 0,
+  "status": "PENDING-AUTHORIZATION",
+  "total": 9
+ },
+ "joint_preflight": {
+  "all_green": false,
+  "engineering_state_sha256": "9dc51eb5a2a9b65e12b8a23147d3134c497b64815caa2c6affb49682ae587182",
+  "outer_marker": "OUTER-EXECUTION-NOT-AUTHORIZED",
+  "status": "JOINT-PREFLIGHT-RED"
+ },
+ "loader_calls": {
+  "final": 0,
+  "holdout": 0,
+  "note": "\u5408\u6210\u6001\u58f0\u660e\u503c; \u6d3b\u4f53\u8bc1\u636e\u89c1 determinism.loader_probe",
+  "outer": 0
+ },
+ "no_real_results": true,
+ "note": "\u5019\u9009\u5305=\u5019\u9009\u5c31\u7eea\u975e\u6267\u884c\u8bb8\u53ef; \u4e94\u9879\u72ec\u7acb\u6388\u6743\u4e0e fusion P9-12 \u5747\u672a\u83b7\u6279; \u65e0\u4efb\u4f55\u771f\u5b9e outer \u7ed3\u679c; v2 \u5df2\u88ab\u672c\u5305\u663e\u5f0f supersede\u3002",
+ "preflight_summary": {
+  "bound_head": "70649009e202e1dc80885e296708825916582236",
+  "code_manifest_hash": "9a5004a187dcdb756f4a8a1607388565646483d06c835a52fb82e7ead45fdc76",
+  "dirty_at_build_run": false,
+  "real_data": {
+   "authorized_capabilities_present": false,
+   "batch5_consumed": false,
+   "c5_reselect": "NOT-STARTED",
+   "final": "SEALED",
+   "g16": "RED (\u8bbe\u8ba1\u5185, \u8fc1\u79fb apply \u672a\u83b7\u6279)",
+   "holdout": "SEALED",
+   "loader_calls": {
+    "final": 0,
+    "holdout": 0,
+    "outer": 0
+   },
+   "loader_calls_note": "\u672c\u811a\u672c\u4ec5\u8bfb\u534f\u8bae/\u6d4b\u8bd5\u6e05\u5355/git; \u4e09\u7c7b loader \u672a\u5bfc\u5165",
+   "outer": "NOT-AUTHORIZED",
+   "stray_result_dirs": []
+  },
+  "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+  "tree_clean_at_build": true
+ },
+ "production_preflight_summary": {
+  "checks": 12,
+  "fail": 1,
+  "green": 3,
+  "pending": 8,
+  "ready": 3
+ },
+ "protocol_sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+ "schema": "execution-outer-candidate-v3",
+ "supersedes": {
+  "behavior_change": {
+   "authorization": false,
+   "fees": false,
+   "metrics": false,
+   "model": false,
+   "preflight_liveness": true,
+   "real_data_access": false,
+   "scenario_grid": false
+  },
+  "builder_path": "scripts/task5_execution_candidate_pack.py",
+  "builder_sha256": "35154b38ed5cd58f37711b57c2d8d73bb05e8c5812cb90cfa0363aa207d09ea8",
+  "candidate_manifest_path": "docs/evidence/execution-outer-candidate-v2/candidate_manifest.json",
+  "candidate_manifest_sha256": "fe31b053c636741baf178e6b514341313667beabee1d8a5a3caa2c4354fccc2f",
+  "evidence_manifest_path": "docs/evidence/execution-outer-candidate-v2/manifest.json",
+  "evidence_manifest_sha256": "f2a19eeee21183dcf40c8fb6a4ab788033d8d0eed3549d47099e621b5319898f",
+  "pack_id": "execution-outer-candidate-v2",
+  "reason": "P11 \u8f93\u51fa\u6839\u5728\u9694\u79bb\u5224\u65ad\u524d\u6267\u884c\u771f\u5b9e\u8def\u5f84\u5f52\u4e00\u5316\uff0c\u6d88\u9664\u5408\u6cd5\u4ed3\u5e93\u5916\u76f8\u5bf9\u8def\u5f84\u5047\u62d2\uff1b\u6388\u6743\u8fb9\u754c\u4e0e\u6267\u884c\u534f\u8bae\u8bed\u4e49\u4e0d\u53d8",
+  "reason_code": "P11_OUTPUT_PATH_CANONICALIZATION"
+ },
+ "v1_components": [
+  "production_preflight_schema.json",
+  "authorization_request_template.json",
+  "command_plan.md",
+  "rollback_plan.md",
+  "expected_outputs.json",
+  "input_manifest_template.json"
+ ]
+}

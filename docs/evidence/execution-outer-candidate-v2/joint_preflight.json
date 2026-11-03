@@ -1,0 +1,265 @@
+{
+ "schema": "execution-joint-preflight-v1",
+ "status": "JOINT-PREFLIGHT-RED",
+ "all_green": false,
+ "outer_marker": "OUTER-EXECUTION-NOT-AUTHORIZED",
+ "outer_marker_note": "joint 全绿只表示 preflight 结构就绪, 不构成任何执行授权; 五项独立授权互不推导",
+ "rc_semantics": "rc=0 仅当 synthetic+production+fusion+state 四组件全绿; 今日预期 rc=1 (生产段 PENDING/FAIL 属设计内, 命令计划步骤0 预期)",
+ "synthetic": {
+  "mode": "bind",
+  "exists": true,
+  "consistent": true,
+  "sha256": "89e717d700625d1ab66e71dca6f53b0230790c5b9c27aef1f3a79828b2166900",
+  "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+  "gates_pass": true,
+  "pair_project_status": true,
+  "pair_latest_copy": true,
+  "protocol_sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+  "head_sha": "c4395146466bd011d8fc076fb558a00426eef495",
+  "pass": true
+ },
+ "production": {
+  "rc": 1,
+  "command": [
+   "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\scripts\\task5_execution_audit.py",
+   "preflight",
+   "--scope",
+   "outer",
+   "--phase",
+   "check",
+   "--out",
+   "D:\\Quantity Finance\\ai挖掘因子\\execution_outer_v1"
+  ],
+  "planned_output_root": "D:\\Quantity Finance\\ai挖掘因子\\execution_outer_v1",
+  "status": "fail",
+  "verdict": "OUTER-PREFLIGHT-FAIL-CLOSED",
+  "all_green": false,
+  "gates": {
+   "P1": {
+    "state": "GREEN",
+    "pass": true,
+    "evidence": {
+     "v1": {
+      "pass": true,
+      "md_pin": "32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48",
+      "actual": "32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48",
+      "file": "execution_protocol_v1.json",
+      "identity_pin_ok": true
+     },
+     "v1.1": {
+      "pass": true,
+      "md_pin": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
+      "actual": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
+      "file": "execution_protocol_v1.1.json",
+      "identity_pin_ok": true
+     },
+     "v1.2": {
+      "pass": true,
+      "md_pin": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+      "actual": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+      "file": "execution_protocol_v1.2.json",
+      "identity_pin_ok": true
+     },
+     "boundary_deep_equal_v1_1_v1_2": true,
+     "gates_authorization_deep_equal_v1_1_v1_2": true,
+     "current_protocol": "execution_protocol_v1.2.json"
+    }
+   },
+   "P2": {
+    "state": "PENDING-AUTHORIZATION",
+    "pass": false,
+    "evidence": {
+     "capability": "outer_execution_postprocess",
+     "vocabulary_verified": true,
+     "authorized_capabilities_present": false,
+     "note": "boundary 未登记该能力: 独立书面授权未到"
+    }
+   },
+   "P3": {
+    "state": "PENDING-AUTHORIZATION",
+    "pass": false,
+    "evidence": {
+     "issued": false,
+     "legacy_prefix_present": false,
+     "note": "无 token 签发 (E4: capability_token_sha256 全64位钉)"
+    }
+   },
+   "P4": {
+    "state": "GREEN",
+    "pass": true,
+    "evidence": {
+     "ledger": "absent",
+     "replay": "none"
+    }
+   },
+   "P5": {
+    "state": "PENDING-INPUTS",
+    "pass": false,
+    "evidence": {
+     "status": "OUTER-INPUTS-NOT-LOADED",
+     "issues": [
+      "清单为模板态 (status='PENDING-AUTHORIZATION', template=True)",
+      "corporate_actions: path 未回填",
+      "expected_execution_state: path 未回填",
+      "instrument_state: path 未回填",
+      "liquidity_snapshot: path 未回填",
+      "market_bars_adjusted: path 未回填",
+      "market_bars_raw: path 未回填",
+      "oof_prediction: path 未回填",
+      "trading_calendar: path 未回填",
+      "universe_snapshot: path 未回填"
+     ]
+    }
+   },
+   "P6": {
+    "state": "PENDING-INPUTS",
+    "pass": false,
+    "evidence": {
+     "depends": "P5",
+     "machinery": {
+      "validate_manifest": true,
+      "E021_PATH_ESCAPE": true,
+      "E022_HASH_MISMATCH": true
+     }
+    }
+   },
+   "P7": {
+    "state": "FAIL",
+    "pass": false,
+    "evidence": {
+     "status": "official 文件必备 (outer) — 未提供",
+     "note": "official 缺失即 fail 不 skip (G12 生产态)"
+    }
+   },
+   "P8": {
+    "state": "PENDING-ADAPTER-CERT",
+    "pass": false,
+    "evidence": {
+     "certified": false,
+     "code": "E020_OUTER_ADAPTER_NOT_READY",
+     "note": "合成验证不等于生产认证"
+    }
+   },
+   "P9": {
+    "state": "GREEN",
+    "pass": true,
+    "evidence": {
+     "detail": {
+      "manifest": "found",
+      "isolated": true,
+      "path_tail": "9b54c488e189d09c/c2ffdd1fabc1/test_count.json"
+     }
+    }
+   },
+   "P10": {
+    "state": "PENDING-RESERVE",
+    "pass": false,
+    "evidence": {
+     "phase_required": "reserve",
+     "note": "check 阶段零写; P1-P9 全绿前禁写 P10 账本"
+    }
+   },
+   "P11": {
+    "state": "PENDING-RESERVE",
+    "pass": false,
+    "evidence": {
+     "precondition": {
+      "isolated": true,
+      "root_free": true,
+      "created": false
+     },
+     "planned_root": "D:\\Quantity Finance\\ai挖掘因子\\execution_outer_v1"
+    }
+   },
+   "P12": {
+    "state": "PENDING-AUTHORIZATION",
+    "pass": false,
+    "evidence": {
+     "binding_verified": true,
+     "markers_ok": true,
+     "note": "回滚方案已绑候选包; 停止条件书面确认属授权包"
+    }
+   }
+  },
+  "pass": false
+ },
+ "fusion_sidecar": {
+  "schema": "fusion-readonly-sidecar-v1",
+  "access": "read-only",
+  "writes_to_fusion": 0,
+  "files": {
+   "PREFLIGHT_V2_LATEST.json": {
+    "sha256": "92339b1f7bb71f9cdd3d8d8feb96d12fd67caa760879d6268e3e7688869d0c72",
+    "bytes": 6091
+   },
+   "STATE.json": {
+    "sha256": "a20f6c8df2f64f0dff4d5ec2ea36c12d4e1595a0133523f59ddbc01908a38978",
+    "bytes": 25920
+   }
+  },
+  "hash_stable_before_after": true,
+  "dir_snapshot_unchanged": true,
+  "captured": {
+   "preflight": {
+    "schema_version": "formal-preflight-v2",
+    "generated_utc": "2026-09-26T20:58:02+00:00",
+    "overall": "FAIL",
+    "n_red": 1,
+    "note": "readiness(技术) 与 authorization(预算/授权) 分轴 — 无第5批授权时技术全绿输出 FORMAL-CODE-READY + A8-EXTENSION-NOT-AUTHORIZED + CLOUD-LAUNCH-BLOCKED, 不判代码失败 (R-R21 §R20-6)。",
+    "gate_states": {
+     "g1": "GREEN",
+     "g2": "GREEN",
+     "g3": "GREEN",
+     "g4": "GREEN",
+     "g5": "GREEN",
+     "g6": "GREEN",
+     "g7": "GREEN",
+     "g8": "GREEN",
+     "g9": "GREEN",
+     "g10": "GREEN",
+     "g11": "GREEN",
+     "g12": "GREEN",
+     "g13": "GREEN",
+     "g14": "GREEN",
+     "g15": "GREEN",
+     "g16": "RED",
+     "g17": "GREEN",
+     "g18": "GREEN",
+     "g19": "GREEN"
+    }
+   },
+   "state": {
+    "schema_version": "state-schema-v1",
+    "stage": "FROZEN-BY-R20-AUDIT",
+    "updated": "2026-09-26 10:10",
+    "updated_utc": "2026-09-26T07:30:07+00:00",
+    "prereg_sha256": "7c40d2776a4fca0397ed5bc08858c9d5d1c09ca86bff264c3cc3d8dd369d6d3f",
+    "a8_budget": {
+     "budget": 4,
+     "used": 4,
+     "used_batches": [
+      "68596b7e5634",
+      "81a6bf7e1bad",
+      "219bcf00beb8",
+      "1d47891886a4 (e715258b448f 目录键双标识, A8-4 REPLAY-CERT, 物理消费 09-25)"
+     ],
+     "next_reason": "禁止第五批 — 需用户前瞻性扩批裁定 (R20)"
+    },
+    "awaiting_user_ruling": null
+   }
+  },
+  "note": "只读旁证: 本 sidecar 仅记录读取时点的 fusion 冻结件哈希与关键状态, 不构成对 fusion 结果的任何变更或重新判定; G16 RED / holdout/final SEALED / 五项授权未获批等状态以 fusion 原件为准。",
+  "pass": true
+ },
+ "engineering_state": {
+  "path": "task5_data\\execution\\EXECUTION_ENGINEERING_STATE_v1_1.json",
+  "exists": true,
+  "sha256": "fed0d1ddce654da395d0a29ceddbd6612452120857364655a70861704537101b",
+  "schema": "execution-engineering-state-v1.1"
+ },
+ "bindings": {
+  "execution_protocol_v1.json": "32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48",
+  "execution_protocol_v1.1.json": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
+  "execution_protocol_v1.2.json": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3"
+ }
+}

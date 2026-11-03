@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task 5 交易成本与执行模型补充方案 v1.0</title>
+  <style>
+    :root{--ink:#18221f;--muted:#5c6b65;--paper:#fff;--wash:#f3f7f5;--line:#d8e4df;--green:#086c4c;--deep:#083c31;--teal:#0c8c73;--blue:#1c5faf;--amber:#9a6500;--red:#b42318;--mint:#e8f7f1;--warn:#fff6dc;--bad:#fff0ee;--info:#eaf3ff;--shadow:0 10px 30px rgba(8,60,49,.10)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}code{font-family:Consolas,"SFMono-Regular",monospace;font-size:.92em;background:#edf3f0;padding:.12rem .32rem;border-radius:4px;overflow-wrap:anywhere}
+    .top{background:linear-gradient(135deg,#07392f,#08775c 65%,#1a9a82);color:#fff;padding:52px 28px 44px}.top .inner,.layout{max-width:1240px;margin:auto}.eyebrow{letter-spacing:.13em;text-transform:uppercase;font-weight:700;font-size:12px;opacity:.8}.top h1{font-size:clamp(30px,4vw,52px);line-height:1.13;margin:.45rem 0 1rem}.subtitle{max-width:940px;font-size:18px;opacity:.92}.meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}.badge{display:inline-flex;border-radius:999px;padding:5px 11px;font-weight:700;font-size:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28)}
+    .layout{display:grid;grid-template-columns:275px minmax(0,1fr);gap:25px;padding:26px}.toc{position:sticky;top:18px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}.toc strong{display:block;color:var(--deep);margin-bottom:8px}.toc a{display:block;padding:5px 8px;color:#35483f;border-radius:6px}.toc a:hover{background:var(--mint);text-decoration:none}.doc{min-width:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:25px 28px;margin-bottom:20px;box-shadow:0 4px 18px rgba(8,60,49,.055)}
+    h2{color:var(--deep);font-size:26px;line-height:1.3;margin:0 0 15px;padding-bottom:9px;border-bottom:2px solid #e3eee9}h3{color:#075e49;font-size:19px;margin:24px 0 9px}h4{font-size:16px;margin:18px 0 6px}p{margin:.55rem 0 1rem}ul,ol{padding-left:1.45rem}li{margin:.34rem 0}.lead{font-size:17px;color:#2a3c35}.callout{border-left:5px solid var(--teal);background:var(--mint);padding:14px 17px;border-radius:8px;margin:15px 0}.callout.info{border-color:var(--blue);background:var(--info)}.callout.warn{border-color:var(--amber);background:var(--warn)}.callout.bad{border-color:var(--red);background:var(--bad)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.metric{border:1px solid var(--line);border-radius:10px;padding:15px;background:#fbfdfc}.metric b{display:block;color:var(--deep);font-size:19px}.metric span{color:var(--muted);font-size:13px}.status-ok{color:var(--green);font-weight:750}.status-warn{color:var(--amber);font-weight:750}.status-bad{color:var(--red);font-weight:750}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin:13px 0 18px}table{width:100%;border-collapse:collapse;min-width:760px;background:#fff}th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}th{background:#eaf3ef;color:#174b3c;font-size:13px}tr:last-child td{border-bottom:0}.small{font-size:13px;color:var(--muted)}.mono{font-family:Consolas,monospace;word-break:break-all}.formula{font-family:Cambria Math,Georgia,serif;background:#f7faf9;border:1px solid var(--line);border-radius:8px;padding:12px 15px;margin:10px 0;overflow:auto}.steps{counter-reset:step;list-style:none;padding:0}.steps>li{counter-increment:step;position:relative;margin:18px 0;padding:0 0 18px 55px;border-bottom:1px dashed var(--line)}.steps>li:before{content:counter(step);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:#fff;font-weight:800}.steps>li:last-child{border-bottom:0}.check li{list-style:"□  ";padding-left:.25rem}.footer{color:var(--muted);text-align:center;padding:0 20px 35px;font-size:13px}
+    @media(max-width:880px){.layout{grid-template-columns:1fr;padding:15px}.toc{position:static}.grid{grid-template-columns:1fr}.card{padding:20px}.top{padding:38px 20px}}
+    @media print{body{background:#fff;font-size:10.5pt}.top{padding:25px;background:#fff;color:#111;border-bottom:3px solid #222}.layout{display:block;max-width:none;padding:0}.toc{display:none}.card{box-shadow:none;border:0;border-radius:0;padding:15px 0;margin:0}h2{break-after:avoid}.table-wrap{overflow:visible}table{min-width:0;font-size:8.8pt}.callout,.metric,.formula{break-inside:avoid}.footer{padding-top:20px}a{color:inherit;text-decoration:none}}
+  </style>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <div class="eyebrow">CERTALPHA · TASK 5 · EXECUTION &amp; COST SUPPLEMENT</div>
+  <h1>交易成本与执行模型补充方案</h1>
+  <p class="subtitle">在保留无成本 OOF 基线原始含义的前提下，新增一个可审计、PIT 一致、按订单真实计提的执行层，用于回答“信号能否成交、成本如何侵蚀、风险与容量是否可接受”。</p>
+  <div class="meta"><span class="badge">版本 v1.0</span><span class="badge">日期 2026-09-27</span><span class="badge">DESIGN / NO REAL OUTER RUN</span><span class="badge">目标：EXECUTION-CORE + SYNTHETIC-PIT</span></div>
+</div></header>
+
+<div class="layout">
+<nav class="toc" aria-label="目录"><strong>目录</strong>
+  <a href="#boundary">1. 定位与边界</a><a href="#current">2. 当前能力评估</a><a href="#architecture">3. 模块架构</a><a href="#schema">4. 数据与接口</a><a href="#timeline">5. PIT 时序</a><a href="#orders">6. 订单与成交</a><a href="#costs">7. 成本数学</a><a href="#accounting">8. 账户核算</a><a href="#metrics">9. 风险和容量</a><a href="#tests">10. 测试与门</a><a href="#plan">11. 实施阶段</a><a href="#pitfalls">12. 漏洞与误区</a><a href="#acceptance">13. 验收与发布</a><a href="task5_closeout_no_cost_v1.html">← 无成本收尾方案</a>
+</nav>
+<main class="doc">
+
+<section class="card" id="boundary">
+  <h2>1. 定位、状态机与治理边界</h2>
+  <div class="callout"><strong>推荐定位：</strong>成本模块是无成本 OOF 的独立后处理与执行仿真层。它不修改模型训练、不回写因子选择、不改变 0.36829 的历史定义，也不把成本情景用于当前协议的 outer 选优。</div>
+  <div class="grid">
+    <div class="metric"><b>OFFICIAL-GROSS</b><span>现有无成本研究口径；保持不可变，便于复核模型本身。</span></div>
+    <div class="metric"><b>EXECUTION-GROSS</b><span>引入信号延迟、不可成交、部分成交、现金与持仓后，尚未扣费的收益。</span></div>
+    <div class="metric"><b>EXECUTION-NET</b><span>在 execution gross 上逐订单扣佣金、印花税、滑点和冲击。</span></div>
+    <div class="metric"><b>COST-AWARE-V2</b><span>未来若用成本指标重新选模型/参数，应开新协议、新 hash 和新预算。</span></div>
+  </div>
+  <h3>允许立即做</h3>
+  <ul><li>实现纯函数核心、schema、历史费率表、合成测试、PIT 前缀不变测试、报告骨架和 preflight 门。</li><li>对人造价格/信号运行，不读取任何真实 outer 标签。</li><li>为未来真实运行生成所需字段清单和授权检查。</li></ul>
+  <h3>仍然禁止</h3>
+  <ul><li>对正式 outer 预测进行 apply/score，访问 holdout/final，发起云 replay 或消费第 5 批。</li><li>用真实 outer 成本后结果挑选滑点、冲击系数、TopK、换仓频率、λ 或模型。</li><li>把情景成本描述成交易所/券商逐笔真实成交成本，或把模拟容量描述成实际可成交容量。</li></ul>
+  <div class="callout warn">两份待裁决文件继续保持 PENDING。本补充方案不代用户勾选，也不把“成本模块准备完成”解释为 outer 运行许可。</div>
+</section>
+
+<section class="card" id="current">
+  <h2>2. 当前能力与需要替换的原型</h2>
+  <div class="table-wrap"><table><thead><tr><th>现有对象</th><th>已有价值</th><th>不足</th><th>处置</th></tr></thead><tbody>
+    <tr><td><code>certalpha/cost.py</code></td><td>已有简单按股票周转和 round-trip 成本计算入口。</td><td>不是订单账本；没有最低佣金、买卖方向、历史税率、涨跌停/停牌、部分成交、冲击、现金和 PIT 字段绑定。</td><td>保留为 legacy adapter，结果标注 approximate；正式报告调用新核心。</td></tr>
+    <tr><td><code>scripts/task5_product.py</code></td><td>已有 analysis-only 状态机和 5/10/20 bps 情景。</td><td>固定 bps 不能证明真实费用；缺 ADV/波动、成交约束和订单级归因。</td><td>改为读取新核心输出，不在脚本内重复成本公式。</td></tr>
+    <tr><td>数据 manifest</td><td>已有 <code>amount/open/high/low/close/vol</code> 与部分 limit 标志。</td><td>字段语义、复权状态、单位、可见时间、停牌/一字板和股票池状态仍需逐字段契约。</td><td>新增 execution data contract，缺字段 fail closed。</td></tr>
+  </tbody></table></div>
+  <p>竞争力提升来自三点：订单级审计能定位每一分钱；PIT 契约能防止成本模型本身引入未来信息；分离 gross/model 与 execution/net 后，可同时比较预测能力、落地损失和容量瓶颈。</p>
+</section>
+
+<section class="card" id="architecture">
+  <h2>3. 正式模块架构</h2>
+  <h3>3.1 建议文件</h3>
+  <div class="table-wrap"><table><thead><tr><th>文件</th><th>职责</th><th>禁止承担</th></tr></thead><tbody>
+    <tr><td><code>certalpha/execution_schema.py</code></td><td>不可变 dataclass/枚举、字段校验、版本和序列化。</td><td>不读文件、不访问标签、不计算收益。</td></tr>
+    <tr><td><code>certalpha/execution_core.py</code></td><td>目标仓位、订单、成交、费用、持仓和现金的纯状态转移。</td><td>不调模型、不选参数、不依赖全局路径。</td></tr>
+    <tr><td><code>certalpha/execution_metrics.py</code></td><td>从账本重算收益、风险、归因、容量和一致性断言。</td><td>不修改账本，不接受预先算好的“可信总数”。</td></tr>
+    <tr><td><code>certalpha/execution_rates.py</code></td><td>版本化费率日历、适用区间和来源元数据。</td><td>不把今天费率回填到历史。</td></tr>
+    <tr><td><code>scripts/task5_execution_audit.py</code></td><td>CLI 编排、manifest 读写、运行许可检查、输出证据包。</td><td>不内嵌业务公式，不绕过 authorization gate。</td></tr>
+    <tr><td><code>tests/test_execution_*.py</code></td><td>单元、性质、合成状态机、PIT、确定性与故障注入。</td><td>不触真实 outer/final 数据。</td></tr>
+    <tr><td><code>docs/execution_protocol_v1.md</code></td><td>预注册参数、公式、数据字典、例外和发布语义。</td><td>不记录执行后才决定的参数。</td></tr>
+  </tbody></table></div>
+  <h3>3.2 数据流</h3>
+  <div class="formula">frozen predictions + PIT market snapshot + prior positions + policy → target weights → orders → eligibility/lot/capacity → fills → fees → cash/positions → ledger → metrics</div>
+  <p>每一步输出不可变表并带父对象哈希。最终指标必须能从 fills、fees、cash 和 positions 独立重算；任何只保存每日净值而没有订单账本的运行不具备正式资格。</p>
+</section>
+
+<section class="card" id="schema">
+  <h2>4. 数据契约与核心接口</h2>
+  <h3>4.1 输入表</h3>
+  <div class="table-wrap"><table><thead><tr><th>表</th><th>主键</th><th>必需字段</th><th>PIT 约束</th></tr></thead><tbody>
+    <tr><td><code>SignalRow</code></td><td>signal_date, instrument</td><td>score, model_id, fold_id, prediction_hash</td><td>信号生成只用 signal_date 收盘时点已知信息。</td></tr>
+    <tr><td><code>MarketBar</code></td><td>trade_date, instrument</td><td>raw/adjusted open, high, low, close, volume, amount, status, limit prices</td><td>明确每列何时可知；撮合只能用执行日当时允许的字段。</td></tr>
+    <tr><td><code>InstrumentState</code></td><td>date, instrument</td><td>listed, ST, suspended, board, lot_size, currency</td><td>必须使用历史状态快照，不能用今天股票池回填。</td></tr>
+    <tr><td><code>PortfolioState</code></td><td>asof_date, account</td><td>cash, settled_cash, positions, cost_basis</td><td>状态只从上一日账本递推。</td></tr>
+    <tr><td><code>ExecutionPolicy</code></td><td>policy_hash</td><td>TopK/percentile, rebalance, capital, fees, slippage, impact, participation, constraints</td><td>真实运行前冻结；不可看结果后调整。</td></tr>
+  </tbody></table></div>
+  <h3>4.2 输出表</h3>
+  <ul>
+    <li><code>targets.parquet</code>：目标权重、选择原因、归一化前后值。</li>
+    <li><code>orders.parquet</code>：订单方向、意图数量、参考价、生成时间、父 signal hash。</li>
+    <li><code>fills.parquet</code>：实际数量、成交价、未成交原因、参与率和冲击。</li>
+    <li><code>fees.parquet</code>：逐笔佣金、最低佣金补差、印花税、其他规则项与费率版本。</li>
+    <li><code>positions.parquet</code> / <code>cash.parquet</code>：日末持仓、现金、冻结/未结算项目。</li>
+    <li><code>daily_nav.parquet</code>：official gross、execution gross、execution net 三条独立曲线。</li>
+    <li><code>execution_manifest.json</code>：所有输入、代码、policy、输出、日志和环境哈希。</li>
+  </ul>
+  <h3>4.3 强制不变量</h3>
+  <ul><li>唯一键无重复，时间严格单调，金额/数量/价格单位固定。</li><li>缺价格、负成交量、负费用、未知状态、税率区间空洞一律报错，不能静默填零。</li><li>所有浮点汇总以整数分/最小货币单位或明确 Decimal 舍入完成；逐笔与汇总差异必须为零。</li><li>序列化顺序固定，输出排序固定，重复运行 bytewise 一致。</li></ul>
+</section>
+
+<section class="card" id="timeline">
+  <h2>5. PIT 一致的信号与成交时间线</h2>
+  <ol class="steps">
+    <li><h3>t 日收盘后形成信号</h3><p>仅允许使用在 t 日决策截止时已经发布且满足滞后规则的数据。横截面标准化、行业/市值中性化、缺失值和 winsorization 只能用当日可见截面或训练期已冻结参数。</p></li>
+    <li><h3>t 日生成目标</h3><p>默认选择 score 最高的 Top 10% 并等权；Top1 仅作高集中度压力情景。目标权重之和不得超过 1，剩余为现金。停牌信息若直到 t+1 才知道，不得在 t 日提前剔除。</p></li>
+    <li><h3>t+1 日尝试成交</h3><p>基准撮合为 t+1 open。若开盘不可交易、停牌或买入/卖出被一字涨跌停阻断，按预注册状态机延迟、部分成交或取消。禁止用 t+1 close 先判断当日最佳成交方式。</p></li>
+    <li><h3>t+1 日后记账</h3><p>按实际 fill 计算方向性费用和现金；未成交订单不得按目标仓位计收益。持仓以实际成交递推，并保留阻断原因。</p></li>
+    <li><h3>后续估值</h3><p>估值价、复权因子与公司行动要有独立规则。收益标签只用于评价，不允许反馈到当期成交决定。</p></li>
+  </ol>
+  <div class="callout info"><strong>前缀不变测试：</strong>截断数据到任意日期 T 后运行，与全量数据运行的 T 日以前所有 targets/orders/fills/fees/positions 必须逐字节一致。这是发现未来信息泄漏最有效的门之一。</div>
+</section>
+
+<section class="card" id="orders">
+  <h2>6. 从目标权重到实际订单</h2>
+  <h3>6.1 订单生成</h3>
+  <div class="formula">pretrade_weight(i,t) = position_value(i,t−) / executable_equity(t−)<br>Δw(i,t) = target_weight(i,t) − pretrade_weight(i,t)<br>intent_value(i,t) = Δw(i,t) × executable_equity(t−)</div>
+  <p>先卖后买，卖单释放的现金只有在结算规则允许时才能用于当日买入。数量按 100 股一手向可执行方向取整；卖出允许清理不足一手的尾仓时，必须明确市场规则。不能用目标权重差直接当成双边周转而跳过持仓状态。</p>
+  <h3>6.2 成交资格</h3>
+  <div class="table-wrap"><table><thead><tr><th>情况</th><th>买入</th><th>卖出</th><th>账本记录</th></tr></thead><tbody>
+    <tr><td>停牌/无成交</td><td>拒绝</td><td>拒绝</td><td><code>SUSPENDED</code>，持仓原样保留</td></tr>
+    <tr><td>一字涨停</td><td>默认拒绝或按零成交概率情景</td><td>按规则允许/限制</td><td>limit 状态与判断字段</td></tr>
+    <tr><td>一字跌停</td><td>按规则允许/限制</td><td>默认拒绝或按零成交概率情景</td><td>未卖出风险继续计入</td></tr>
+    <tr><td>上市不足 N 日/ST/退市整理</td><td>依历史股票池政策</td><td>允许风险退出的明确例外</td><td>instrument state 版本</td></tr>
+    <tr><td>资金不足</td><td>按固定优先级缩量</td><td>不适用</td><td><code>CASH_CAPPED</code></td></tr>
+    <tr><td>参与率超限</td><td colspan="2">数量截断为当日可成交量上限</td><td><code>PARTICIPATION_CAPPED</code></td></tr>
+  </tbody></table></div>
+  <h3>6.3 部分成交与未成交</h3>
+  <p>每张订单必须满足 <code>intent_qty = fill_qty + cancelled_qty + outstanding_qty</code>。首版建议采用确定性、可审计的成交量上限，而不是随机成交概率。随机模型会增加不可复现性，也很难用日线数据验证。</p>
+</section>
+
+<section class="card" id="costs">
+  <h2>7. 逐订单成本模型与数学</h2>
+  <h3>7.1 佣金</h3>
+  <div class="formula">commission(order) = max(rate × |fill_notional|, minimum_commission) ，仅对实际有成交的订单计提</div>
+  <p>费率和最低收费必须作为账户/券商情景参数，并保留小数舍入规则。把所有订单先按日合并再收一次最低佣金会系统性低估成本；同一证券同一方向是否合单也必须预注册。</p>
+  <h3>7.2 印花税</h3>
+  <div class="formula">stamp_tax(order) = sell_notional × historical_rate(trade_date) ，buy order = 0</div>
+  <p>中国证券交易印花税按卖出方向计提，并必须使用交易日对应的历史税率。财政部、税务总局公告显示自 2023-08-28 起证券交易印花税减半；此前股票交易卖出按千分之一。当前三个历史外折最晚到 2023-08-07，因此若覆盖区间无其他特殊品种规则，当前 OOF 期间应使用 10 bps 卖出税率，不能用今天的 5 bps 回填。来源：<a href="https://www.mof.gov.cn/caizhengshipin/caizhengxinwen2/202308/t20230828_3904230.htm">财政部减半公告</a>、<a href="https://www.chinatax.gov.cn/chinatax/n810219/n810780/c5211220/content.html">国家税务总局历史说明</a>。</p>
+  <h3>7.3 显式滑点</h3>
+  <div class="formula">buy_fill_price = reference_price × (1 + slippage_bps / 10,000)<br>sell_fill_price = reference_price × (1 − slippage_bps / 10,000)</div>
+  <p>日线数据不足以估计真实盘口滑点，首版将 2/5/10 bps 每边作为预注册情景，而非“测得的真实滑点”。报告同时展示零滑点用于核对，但不能作为推荐净结果。</p>
+  <h3>7.4 市场冲击</h3>
+  <div class="formula">impact_bps(i,t) = min(cap_bps, k × σ20(i,t) × sqrt(order_value / ADV20(i,t)) × 10,000)</div>
+  <ul>
+    <li><code>ADV20</code> 和 <code>σ20</code> 只允许使用 t 日及以前数据，并规定不足 20 日的 fail/降级规则。</li>
+    <li>订单金额与 amount 必须使用同一货币和单位；先校验 amount 是否已乘价格。</li>
+    <li><code>k</code>、cap 和波动定义属于情景参数。在没有逐笔校准数据时，报告称为 impact stress，不称经验估计。</li>
+    <li>买卖冲击都使成交价变差；符号错误会制造虚假收益，必须有镜像测试。</li>
+  </ul>
+  <h3>7.5 容量和参与率情景</h3>
+  <div class="table-wrap"><table><thead><tr><th>维度</th><th>建议网格</th><th>用途</th></tr></thead><tbody>
+    <tr><td>初始资本</td><td>100万、1000万、5000万、1亿人民币</td><td>展示非线性成本和无法成交比例</td></tr>
+    <tr><td>单票日成交额参与率</td><td>1%、2.5%、5%；25% 仅压力测试</td><td>约束 fill_qty 与 impact</td></tr>
+    <tr><td>滑点</td><td>2/5/10 bps 每边</td><td>低/中/高摩擦情景</td></tr>
+    <tr><td>组合宽度</td><td>Top 1%、5%、10%、20% 与 Top1 展示</td><td>衡量集中度和可成交性</td></tr>
+    <tr><td>换仓频率</td><td>按既定信号频率；其他频率只作敏感性</td><td>禁止用 outer 结果挑最优频率</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="card" id="accounting">
+  <h2>8. 现金、持仓、收益与成本归因</h2>
+  <h3>8.1 三条收益曲线</h3>
+  <ol>
+    <li><strong>official gross：</strong>完全保持历史研究口径，用于连接现有 OOF。</li>
+    <li><strong>execution gross：</strong>使用实际成交仓位和成交约束，但费用置零；可分离“无法成交/延迟”造成的损失。</li>
+    <li><strong>execution net：</strong>execution gross 扣除每笔费用、滑点和冲击。</li>
+  </ol>
+  <div class="formula">net_equity_t = cash_t + Σ position_qty(i,t) × valuation_price(i,t)<br>net_return_t = net_equity_t / net_equity_(t−1) − 1</div>
+  <h3>8.2 日度勾稽</h3>
+  <div class="formula">cash_end = cash_begin + sell_proceeds − buy_cost − commission − stamp_tax − other_fees ± corporate_actions<br>positions_end = positions_begin + buys − sells ± corporate_actions</div>
+  <p>每天都要断言现金与持仓勾稽、无未解释负现金、无卖空、无超 100% 权重，并将舍入差异归入显式字段。不能先算“理论收益”再一次性减年化成本。</p>
+  <h3>8.3 成本瀑布</h3>
+  <p>从 official gross 到 execution net 的差额拆成：信号延迟、不可成交、手数取整、现金约束、参与率截断、佣金、最低佣金、印花税、滑点、冲击和公司行动。各项加总必须与总差额一致，误差上限为 1 个最小货币单位或预注册容差。</p>
+</section>
+
+<section class="card" id="metrics">
+  <h2>9. 风险、收益、交易与容量指标</h2>
+  <div class="table-wrap"><table><thead><tr><th>组别</th><th>必须报告</th><th>说明</th></tr></thead><tbody>
+    <tr><td>预测</td><td>IC、Rank IC、ICIR、Rank IC&gt;0 日占比</td><td>保持模型评价；明确日数、缺失日和横截面样本数。</td></tr>
+    <tr><td>收益</td><td>累计、CAGR/年化均值、超额、Top1/TopK、多空差</td><td>gross 与 net 同屏；不把 Top1 当唯一结论。</td></tr>
+    <tr><td>风险</td><td>年化波动、Sharpe、Sortino、最大回撤、回撤持续期、Calmar</td><td>无风险利率和年化日数固定。</td></tr>
+    <tr><td>分布</td><td>胜率、盈亏比、偏度、峰度、最差日/月、VaR/CVaR</td><td>三折样本少，避免把尾部估计称稳定。</td></tr>
+    <tr><td>交易</td><td>单边/双边换手、订单数、成交率、延迟率、未成交率、持仓数、集中度</td><td>数量和金额两套口径。</td></tr>
+    <tr><td>成本</td><td>总 bps、按费用类别、每订单/日/折、成本占 gross alpha 比例</td><td>最低佣金单独列示。</td></tr>
+    <tr><td>容量</td><td>资本—净收益曲线、参与率分位、冲击分位、容量拐点</td><td>场景估算，不宣称真实市场容量。</td></tr>
+    <tr><td>稳定性</td><td>逐折、逐年、牛/熊/震荡分段、TopK/成本网格敏感性</td><td>市场状态划分规则必须事前定义。</td></tr>
+  </tbody></table></div>
+  <p>辅助指标 ICIR、Rank IC 胜率、Top1 年化绝对收益和 Top1-Bottom1 多空差可以保留，但不得计入最终总分，也不能代替风险和成本评价。</p>
+</section>
+
+<section class="card" id="tests">
+  <h2>10. 合成测试、PIT 测试与发布门</h2>
+  <div class="table-wrap"><table><thead><tr><th>门</th><th>测试内容</th><th>通过条件</th></tr></thead><tbody>
+    <tr><td>G1 纯核心</td><td>同输入同 policy 多进程重复</td><td>所有表 bytewise 一致</td></tr>
+    <tr><td>G2 严格输入</td><td>重复键、缺列、NaN、单位错、日期乱序</td><td>全部 fail closed，有稳定错误码</td></tr>
+    <tr><td>G3 PIT 前缀</td><td>截断日期 T 与全量运行前缀比较</td><td>T 以前所有输出完全一致</td></tr>
+    <tr><td>G4 方向性费用</td><td>镜像买卖、最低佣金边界、税率切换日</td><td>买入无印花税；卖出正确；边界日无 off-by-one</td></tr>
+    <tr><td>G5 滑点/冲击</td><td>买卖对称、订单为零、ADV 增减、资本放大</td><td>成本非负且随参与率单调不减</td></tr>
+    <tr><td>G6 成交状态机</td><td>停牌、一字板、部分成交、取消、跨日遗留</td><td>数量守恒，无凭空成交</td></tr>
+    <tr><td>G7 账户核算</td><td>手算小样本、现金不足、手数、公司行动</td><td>现金/持仓/净值逐分勾稽</td></tr>
+    <tr><td>G8 零成本等价</td><td>费用/滑点/冲击为零且全部可成交</td><td>execution gross 与基准映射在预注册容差内</td></tr>
+    <tr><td>G9 容量单调</td><td>增加资本或收紧参与率</td><td>成交率不虚增，冲击/未成交不反向改善</td></tr>
+    <tr><td>G10 故障原子性</td><td>写账本中断、临时文件残留、重跑</td><td>要么整包发布，要么零变更；重跑幂等</td></tr>
+    <tr><td>G11 证据绑定</td><td>任一输入/代码/policy/输出哈希篡改</td><td>manifest 验证失败</td></tr>
+    <tr><td>G12 官方不干扰</td><td>成本模块前后比较 official gross 对象</td><td>历史对象和哈希不变</td></tr>
+    <tr><td>G13 真实数据授权</td><td>尝试加载 outer/holdout/final</td><td>无显式授权与 scope token 时拒绝</td></tr>
+  </tbody></table></div>
+  <h3>关键人工合成场景</h3>
+  <ul>
+    <li>两股票、三天、手工可算现金账：覆盖买、卖、最低佣金、卖出印花税。</li>
+    <li>信号完全单调且价格收益完全单调：核对 TopK、排名标签、lgbmr/lgbmc 接口输出方向。</li>
+    <li>高分股票次日涨停买不到：理论组合获利、实际组合空仓，验证执行损失。</li>
+    <li>持仓次日跌停卖不出：验证风险继续留在账户，不能按目标仓位直接清零。</li>
+    <li>极小账户与大账户同一信号：验证最低佣金和冲击导致成本非线性。</li>
+  </ul>
+</section>
+
+<section class="card" id="plan">
+  <h2>11. 具体实施阶段</h2>
+  <ol class="steps">
+    <li><h3>C0：协议与数据字典冻结</h3><p>定义决策时点、执行价、复权、股票池、TopK、换仓、费率、资本、参与率、滑点/冲击网格、舍入和异常处理。输出 <code>execution_protocol_v1.md</code> 与 canonical JSON；二者 hash 一致。</p><p><strong>退出：</strong>所有参数均有来源或标为 scenario；没有“运行后再决定”。</p></li>
+    <li><h3>C1：schema 与纯函数核心</h3><p>实现数据类、严格校验、订单状态机、费率日历和逐笔费用。核心只接收内存对象，不自行读取项目路径。</p><p><strong>退出：</strong>G1、G2、G4、G6、G7 通过。</p></li>
+    <li><h3>C2：PIT、容量与故障测试</h3><p>增加前缀不变、未来行扰动、参与率单调、资本缩放、断电/幂等和 manifest 篡改测试。所有数据均由测试构造。</p><p><strong>退出：</strong>G3、G5、G9–G11 通过，生产数据路径零访问。</p></li>
+    <li><h3>C3：报告与 preflight v2</h3><p>实现账本重算、风险指标、成本瀑布、容量曲线和三口径并列报告；preflight 校验 protocol hash、数据权限、测试清单隔离和 official 不干扰。</p><p><strong>退出：</strong>G8、G12、G13 通过；HTML/JSON 数值来自同一 metrics 文件。</p></li>
+    <li><h3>C4：真实 OOF apply 候选包</h3><p>只准备命令、输入清单、预计资源、输出路径、回滚和授权检查，不执行。未来取得独立授权后，在冻结 prediction 上单次运行。</p><p><strong>退出：</strong>候选包标记 <code>OUTER-EXECUTION-NOT-AUTHORIZED</code>，没有真实结果文件。</p></li>
+    <li><h3>C5：未来成本感知模型研究</h3><p>只有在成本后基线发布后才评估换仓惩罚、可交易性特征、容量约束训练或成本感知代表选择。它属于 v2 研究协议，必须使用新的 inner/outer 预算与预注册。</p></li>
+  </ol>
+</section>
+
+<section class="card" id="pitfalls">
+  <h2>12. 最可能造成偏误的漏洞与控制</h2>
+  <div class="table-wrap"><table><thead><tr><th>漏洞/误区</th><th>偏误方向</th><th>控制</th></tr></thead><tbody>
+    <tr><td>用当前 5 bps 印花税回填 2021–2023-08-07</td><td>低估卖出成本</td><td>版本化历史税率日历和切换日测试。</td></tr>
+    <tr><td>按组合总额一次收最低佣金</td><td>低估碎单成本</td><td>按实际合并规则逐订单/证券/方向计提。</td></tr>
+    <tr><td>目标仓位直接当实际持仓</td><td>忽略停牌、涨跌停、手数、现金和部分成交</td><td>强制 orders→fills→positions 状态链。</td></tr>
+    <tr><td>用 t+1 全日 amount/波动决定 t+1 open 冲击</td><td>未来信息泄漏</td><td>使用截至 t 的 ADV/σ，或明确改为收盘执行协议。</td></tr>
+    <tr><td>复权价格成交、原始价格记现金</td><td>数量与收益严重错配</td><td>交易用原始可成交价格，复权只用于收益比较；公司行动单独入账。</td></tr>
+    <tr><td>重复减滑点和冲击</td><td>过度扣费</td><td>明确成交价组成并在 cost waterfall 中只归因一次。</td></tr>
+    <tr><td>成本参数看 outer 净收益后挑选</td><td>二次过拟合</td><td>先冻结情景网格；所有格点同时报告，不择优。</td></tr>
+    <tr><td>只报年化收益</td><td>掩盖回撤、尾部和少数交易贡献</td><td>完整风险、集中度、贡献和逐折分解。</td></tr>
+    <tr><td>把日线冲击场景称“真实成本”</td><td>夸大精度</td><td>标注 scenario；有逐笔成交校准后才能升级。</td></tr>
+    <tr><td>成本模块覆盖历史 OOF 文件</td><td>破坏可追溯性</td><td>独立命名空间和只读输入；G12 验证哈希不变。</td></tr>
+    <tr><td>卖不出时仍按理论换仓</td><td>低估下行风险和拥挤</td><td>冻结旧持仓并持续估值，记录 blocked sell。</td></tr>
+    <tr><td>幸存者偏差/历史股票池回填</td><td>高估可选标的质量</td><td>按日 instrument state，退市与 ST 历史不丢弃。</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="card" id="acceptance">
+  <h2>13. 验收、发布状态与竞争力提升</h2>
+  <h3>13.1 发布状态</h3>
+  <div class="table-wrap"><table><thead><tr><th>状态</th><th>满足条件</th><th>允许的表述</th></tr></thead><tbody>
+    <tr><td><code>EXECUTION-DESIGN-FROZEN</code></td><td>C0 完成，policy hash 冻结</td><td>执行协议已预注册</td></tr>
+    <tr><td><code>EXECUTION-CORE-READY</code></td><td>C1 通过</td><td>订单级核心通过单元测试</td></tr>
+    <tr><td><code>EXECUTION-SYNTHETIC-PIT-PASS</code></td><td>C2–C3 全部门通过</td><td>合成数据上 PIT 与核算验证通过</td></tr>
+    <tr><td><code>OUTER-EXECUTION-NOT-AUTHORIZED</code></td><td>真实运行未批准</td><td>只能说候选包已准备</td></tr>
+    <tr><td><code>OOF-EXECUTION-NET-PROVISIONAL</code></td><td>未来授权后单次 apply，证据包完整</td><td>成本后开发 OOF；仍非 final/实盘</td></tr>
+  </tbody></table></div>
+  <h3>13.2 最终验收清单</h3>
+  <ul class="check">
+    <li>所有费用逐订单可重算，方向、最低收费、历史税率和舍入均有测试。</li>
+    <li>前缀不变、未来扰动和时间边界测试证明成本层自身不泄漏。</li>
+    <li>停牌、涨跌停、部分成交、手数、现金和参与率进入实际持仓。</li>
+    <li>official gross、execution gross、execution net 三条曲线含义独立、可勾稽。</li>
+    <li>资本/参与率/滑点/冲击情景按预注册网格全量展示，不挑最好格点。</li>
+    <li>风险报告包括 Sharpe、最大回撤、胜率、盈亏比、尾部、集中度和贡献。</li>
+    <li>真实 outer loader 在无授权时 fail closed，holdout/final 永久隔离。</li>
+    <li>成本模块运行前后，现有无成本 OOF 代码和证据对象哈希不变。</li>
+  </ul>
+  <h3>13.3 对项目竞争力的具体提升</h3>
+  <ul>
+    <li><strong>研究可信度：</strong>把“模型分数高”拆解成预测能力、执行损失和净收益，避免用一个数字掩盖问题。</li>
+    <li><strong>审计能力：</strong>任何日度净值变化都能追溯到信号、订单、成交、费用和持仓。</li>
+    <li><strong>实务相关性：</strong>历史税制、最低佣金、不可成交与容量进入同一状态机。</li>
+    <li><strong>可比较性：</strong>所有模型共享同一执行核心，减少不同脚本成本口径不一致。</li>
+    <li><strong>可升级性：</strong>未来接入分钟线、逐笔成交或券商回报时，只替换 fill/impact adapter，不改研究基线。</li>
+  </ul>
+  <div class="callout"><strong>推荐实施结论：</strong>先完成无成本版本的证据和状态收尾，同时在不读取真实 outer 标签的范围内实现 C0–C3。等治理裁决独立落地后，再决定是否执行 C4。模型是否因成本重跑，应在首次成本后诊断完成后另立 v2 协议，不能回改当前基线。</div>
+  <p><a href="task5_closeout_no_cost_v1.html"><strong>返回：无交易成本版本收尾方案 →</strong></a></p>
+</section>
+</main></div>
+<footer class="footer">CERTALPHA Task 5 · 交易成本与执行模型补充方案 v1.0 · 生成于 2026-09-27 · 本文为设计与测试方案，不是 outer 执行记录或授权凭证。</footer>
+</body>
+</html>

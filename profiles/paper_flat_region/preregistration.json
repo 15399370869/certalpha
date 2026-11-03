@@ -1,0 +1,21 @@
+{
+  "project_profile": "paper_flat_region",
+  "title": "论文 · 横截面区域研究",
+  "authority": "preregistration_v1.yaml (v1.1) + sim_experiments 台账 + 01_裁定原文",
+  "claim_rules": {
+    "anchor": "锚点须程序化回读核销，不手算",
+    "regime": "挖掘段 2015-01~2023-08 硬截断，确认段一次性消耗",
+    "pit_pool": "PIT 池与 MIG001 口径以 preregistration 与台账为准（R30 权威口径）",
+    "ledger": "台账=sim_experiments/00_数据源台账_v1.0.md"
+  },
+  "forbidden_claims": [
+    "论文实验结果写入比赛材料",
+    "未冻结结论对外表述",
+    "理论/合成成分冒充实证",
+    "小样测量表述为正式判词"
+  ],
+  "evidence_index": [
+    "preregistration_v1.yaml",
+    "sim_experiments/00_数据源台账_v1.0.md"
+  ]
+}

@@ -1,0 +1,115 @@
+{
+ "schema": "accounting-golden-v1",
+ "generated_at": "2026-09-27T15:51:45Z",
+ "identity": "end = begin + sell - buy - commission - stamp + corp (残差须0, 逐分)",
+ "chain_days": [
+  {
+   "day": 1,
+   "exec_date": "2023-08-07",
+   "begin_cents": 10000000,
+   "end_cents": 9398600,
+   "sell_proceeds_cents": 0,
+   "buy_cost_cents": 600400,
+   "commission_cents": 1000,
+   "stamp_tax_cents": 0,
+   "corp_actions_cents": 0,
+   "identity_residual_cents": 0,
+   "rounding_diff_cents": 0,
+   "cash_nonneg": true,
+   "positions_nonneg": true,
+   "positions_end": {
+    "A": 200,
+    "B": 200
+   },
+   "cost_basis_end": {
+    "A": 200200,
+    "B": 400200
+   },
+   "orders": 2,
+   "fills": 2,
+   "fees": 2,
+   "pass": true
+  },
+  {
+   "day": 2,
+   "exec_date": "2023-08-08",
+   "begin_cents": 9398600,
+   "end_cents": 8793200,
+   "sell_proceeds_cents": 0,
+   "buy_cost_cents": 604400,
+   "commission_cents": 1000,
+   "stamp_tax_cents": 0,
+   "corp_actions_cents": 0,
+   "identity_residual_cents": 0,
+   "rounding_diff_cents": 0,
+   "cash_nonneg": true,
+   "positions_nonneg": true,
+   "positions_end": {
+    "A": 400,
+    "B": 400
+   },
+   "cost_basis_end": {
+    "A": 402400,
+    "B": 802400
+   },
+   "orders": 2,
+   "fills": 2,
+   "fees": 2,
+   "pass": true
+  },
+  {
+   "day": 3,
+   "exec_date": "2023-08-09",
+   "begin_cents": 8793200,
+   "end_cents": 8185800,
+   "sell_proceeds_cents": 0,
+   "buy_cost_cents": 606400,
+   "commission_cents": 1000,
+   "stamp_tax_cents": 0,
+   "corp_actions_cents": 0,
+   "identity_residual_cents": 0,
+   "rounding_diff_cents": 0,
+   "cash_nonneg": true,
+   "positions_nonneg": true,
+   "positions_end": {
+    "A": 600,
+    "B": 600
+   },
+   "cost_basis_end": {
+    "A": 604600,
+    "B": 1206600
+   },
+   "orders": 4,
+   "fills": 2,
+   "fees": 2,
+   "pass": true
+  }
+ ],
+ "corporate_actions": [
+  {
+   "kind": "CASH_DIVIDEND",
+   "expected_corp_cents": 50000,
+   "actual_corp_cents": 50000,
+   "expected_end_cents": 1050000,
+   "actual_end_cents": 1050000,
+   "basis_unchanged": true,
+   "rounding_diff_cents": 0,
+   "pass": true
+  },
+  {
+   "kind": "SPLIT_x2",
+   "expected_positions": {
+    "X": 2000
+   },
+   "actual_positions": {
+    "X": 2000
+   },
+   "expected_basis": 1600000,
+   "actual_basis": 1600000,
+   "cash_unchanged": true,
+   "rounding_diff_cents": 0,
+   "pass": true
+  }
+ ],
+ "pass": true
+}

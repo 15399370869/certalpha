@@ -1,0 +1,94 @@
+{
+  "schema": "factor-forward-10m-acceptance/v1",
+  "recorded_at_utc": "2026-11-03T07:16:56.454251+00:00",
+  "active": {
+    "campaign": "campaign_10m_v2",
+    "runtime": "runtime_10m_v2",
+    "contract_sha256": "5a05721dc57fdfc761291def0b8bf2835f14f49b1f6e4d824fee8e4d11e55838",
+    "first_signal_date": "2026-11-03",
+    "first_possible_execution_date": "2026-11-04",
+    "superseded_campaigns": [
+      "campaign",
+      "campaign_v2",
+      "campaign_v3",
+      "campaign_10m_v1"
+    ],
+    "automation_id": "455",
+    "schedule": "Weekdays 18:30 Asia/Singapore",
+    "capital_per_account_cny": 10000000,
+    "baostock_dependencies": "C:/Users/17479/Documents/Codex/2026-10-09/d3-freeze/upstream_probe_20261030/deps",
+    "collection_budget_seconds": 10800,
+    "effective_at_utc": "2026-11-03T07:16:01.548410+00:00"
+  },
+  "runtime_manifest_sha256": "35747784661fd985848a0e6c0fe2f0c808a424cfc6aacdf192a2b08a0364ad18",
+  "runtime_files": 254,
+  "tests": {
+    "passed": 65,
+    "failed": 0,
+    "runtime": "certalpha_runs\\factor_forward_accounts_20261103_v1\\runtime_10m_v2",
+    "elapsed_seconds": 28.47,
+    "suites": [
+      "test_forward_market_inputs",
+      "test_factor_forward_accounts",
+      "test_forward_daily_automation",
+      "test_portfolio_execution_layer",
+      "test_current_shsz_universe",
+      "test_production_anomalies"
+    ]
+  },
+  "engineering_probe": {
+    "day": "2026-11-02",
+    "requested": 4,
+    "captured": 4,
+    "assembled": 4,
+    "status": "INPUT_ASSEMBLED",
+    "artifact": "certalpha_runs\\factor_forward_10m_20261103\\probe\\assembled4_unitcheck\\admission.json",
+    "independent_performance_evidence": false
+  },
+  "current_day_increment_probe": {
+    "day": "2026-11-03",
+    "observed_at_utc": "2026-11-03T07:15:45.167767+00:00",
+    "requested": 4,
+    "captured": 0,
+    "failures": {
+      "000001": "ValueError: stale or missing latest bar: 2026-11-02",
+      "300750": "ValueError: stale or missing latest bar: 2026-11-02",
+      "302132": "ValueError: stale or missing latest bar: 2026-11-02",
+      "600000": "ValueError: stale or missing latest bar: 2026-11-02"
+    },
+    "artifact": "certalpha_runs\\factor_forward_10m_20261103\\probe\\increment4\\latest.json",
+    "full_market_coverage_proven": false
+  },
+  "account_count": 455,
+  "capital_per_account_cny": 10000000.0,
+  "first_signal_date": "2026-11-03",
+  "first_possible_execution_date": "2026-11-04",
+  "signal_accounts": 0,
+  "settled_accounts": 0,
+  "latest_status": "WAITING_AFTER_CLOSE",
+  "reports": {
+    "path": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\reports\\registration_10m",
+    "accounts": 455,
+    "settled_accounts": 0
+  },
+  "automation_id": "455",
+  "schedule": "Weekdays 18:30 Asia/Singapore",
+  "automation_requires_local_host_available": true,
+  "full_market_first_daily_run": "PENDING_AFTER_CLOSE",
+  "execution_is_daily_bar_proxy": true,
+  "opening_auction_fills_certified": false,
+  "live_trading_authorized": false,
+  "formal_delta_u": null,
+  "source_files": {
+    "certalpha/factor_forward_accounts.py": "f3e9207ad8d98d7b6b3be57004af8603caaeca24b8ad999a856c4c237ac4f79a",
+    "certalpha/forward_market_inputs.py": "54859e3af758ed36c6a2457435e842d2f71f3e0d2461bcf679b5e6447e8fe1f9",
+    "certalpha/forward_account_metrics.py": "227d8a298c10ba42ed2102fbd7b2db99fe9ec36d969f8fdee4ccc1cc0d50a871",
+    "scripts/factor_forward_daily.py": "1e73bc0344013a6abb0822ebab45d92d19def82fcd7c3b1b087095daea367d45",
+    "scripts/freeze_factor_forward_runtime.py": "a0ce9cfa79492cd07998ce2adc802932494cf0b02f189bd8336cdb990f695b59",
+    "scripts/collect_forward_market.py": "8d04cd465b9310d55f20c5c86e89985a6448c8c96931fb022bad129d5ec32073",
+    "scripts/assemble_forward_market.py": "dbc19d1447a7a3b11c2a6b73bee7c9cff5d14e87bbaedfa9387d95ab6cc255b7",
+    "scripts/run_factor_forward_active.py": "7183b377910c08b656641dd43235c810a00afc0af54bb4b22909024c835746aa",
+    "tests/test_forward_market_inputs.py": "d6f57b6b5d5f5ce34498092b5b6eed43f8811c3cee09262369312f990e186cb1",
+    "tests/test_forward_daily_automation.py": "7de4135c897db04f6eae6d6a955979d9312e7f38ff22c8dfe9765c4a4261ae4b"
+  }
+}

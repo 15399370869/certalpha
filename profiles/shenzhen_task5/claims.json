@@ -1,0 +1,26 @@
+{
+  "project_profile": "shenzhen_task5",
+  "title": "深圳数据分析赛题五 · 三折 OOF/融合/成本/治理",
+  "primary_metric": {
+    "name": "fold_equal",
+    "value": 0.36829,
+    "evidence_level": "provisional development OOF",
+    "cost": "无交易成本口径",
+    "secondary": "pooled=0.36692（仅作敏感性）"
+  },
+  "claim_rules": {
+    "authority": "docs/closeout_policy_v1.json + scripts/check_closeout_claims.py（须绝对 --root）",
+    "escalation_ban": "禁止升格：统计显著、实盘、成本后收益、replay-certified 等超证据措辞不得与该值连用",
+    "history": "829/829、66/1325、65/1371 为各 checkout 旧读数，不混引、不择优取大"
+  },
+  "forbidden_claims": [
+    "把 Task5 结果表述为北京大学 CertAlpha 工作台的产品效果",
+    "provisional 写成 certified",
+    "无成本写成扣费后"
+  ],
+  "evidence_index": [
+    "docs/closeout_policy_v1.json",
+    "docs/closeout_manifest_v1.json",
+    "SUBMISSION.md 诚实边界节"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "schema_version": "certalpha-accepted-factor-index/1.0.0",
+  "factors": [],
+  "status": "EMPTY_AWAITING_QUALIFIED_ACCEPTANCE",
+  "claim_boundary": "Frozen forward candidates and external formula candidates are not accepted factors."
+}

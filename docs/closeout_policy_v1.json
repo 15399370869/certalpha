@@ -1,0 +1,240 @@
+{
+ "schema_version": "closeout-policy-v1",
+ "generated_utc": "2026-09-27T02:35:00+00:00",
+ "closeout_status": "CLOSED-PROVISIONAL-DEVELOPMENT-OOF",
+ "scope": "Task5 无交易成本版本收尾 (task5_closeout_no_cost_v1.html v1.0 工作包C0)",
+ "header_statement": "CLOSED-PROVISIONAL-DEVELOPMENT-OOF · 主口径 fold_equal=0.36829 属 provisional development OOF，无交易成本口径 (不含佣金/印花税/滑点/冲击/停牌涨跌停约束) · fold1 replay DIVERGED 已披露 · G16 治理红门在档 · batch5 与 legacy 迁移均 PENDING · 云 replay/正式 outer/holdout/final 未执行或封存",
+ "metrics": {
+  "primary": {
+   "name": "fold_equal_mean_score",
+   "value": 0.36829,
+   "required_label": "provisional development OOF",
+   "cost_basis": "no-cost (gross, zero transaction cost)",
+   "deprecated_aliases": [
+    "mean_scores"
+   ],
+   "prohibited_contexts": [
+    "replay-certified",
+    "formal outer",
+    "independent holdout",
+    "final score",
+    "可实盘/实盘收益",
+    "成本后超额",
+    "生产就绪",
+    "统计显著"
+   ]
+  },
+  "secondary": {
+    "name": "pooled_oof_score",
+    "value": 0.36692,
+    "label": "secondary / sensitivity only; 不得替代已预注册主口径",
+    "value_common_626": 0.36569,
+    "day_set": "n=629 含三折首日 (首日 turnover 缺失以折内均值填充, R16 审计同口径); 626 天共同日集 (三值非 None 才入) = 0.36569; 两者皆日标量线性聚合, 禁按数值择优 (R16/R17)",
+    "recompute_check": "scripts/recompute_closeout_numbers.py 双口径复算: pooled_629_fill==0.36692 且 pooled_626_common==0.36569, 任一不符即非零退出"
+  },
+  "aggregation_rule": "fold_equal 为主口径，pooled 同屏标注 secondary，禁按数值择优 (RULING-1)",
+  "pooled_official_caliber": {
+   "name": "pooled_official_components_reset",
+   "frozen_utc": "2026-10-02T04:00:00Z",
+   "rule": "三分项各用自身官方有效日集均值: IC=全部OOF IC有效日, excess=全部OOF组合有效日, turnover=各折内部有效换手日(折边界重置, 折首日缺失不填充), 再按官方权重一次合成 Score=0.4·IC_pool+0.3·EX_pool·252+0.3·(1−TO_pool)",
+   "implementation": "certalpha/scripts/task5_nested.py::pooled_official_components → build_report 输出 aggregation.pooled_official_components_reset",
+   "legacy_note": "上方 secondary.value=0.36692 (629填充) 与 value_common_626=0.36569 是日标量 J 线性聚合统计量 — 历史冻结披露件, 照旧受 recompute_check 与 E1/E3 回归保护; 它们不是官方评分器自然 pooled 结果, 禁按数值择优 (RULING-1)。新批 pooled 单一事实源 = pooled_official_components_reset (10-02 审计 P0-2)",
+   "authorization_note": "本节仅口径登记; 第5批授权见 governance.a8_budget (10-02 用户裁定), pooled 口径不授予任何分数解释权"
+  }
+  },
+ "folds": [
+  {
+   "id": "OF1",
+   "window": "2021",
+   "recipe": "ridge_RA + lgbm_RA",
+   "weight": "25%/75%",
+   "lambda": 0.05,
+   "normalization": "row",
+   "replay_status": "DIVERGED"
+  },
+  {
+   "id": "OF2",
+   "window": "2022",
+   "recipe": "ridge_RA + catr_R",
+   "weight": "25%/75%",
+   "lambda": 0.05,
+   "normalization": "row",
+   "replay_status": "MATCH"
+  },
+  {
+   "id": "OF3",
+   "window": "2023-01 至 2023-08-07",
+   "recipe": "ridge_RA + catr_R",
+   "weight": "25%/75%",
+   "lambda": 0.05,
+   "normalization": "row",
+   "replay_status": "MATCH"
+  }
+ ],
+ "protocol_statement": "一套自适应嵌套选择协议，产生三个按折冻结的实例; 训练数据 2018 起随时间扩展窗口; 每折 outer 标签仅在配方冻结后评分一次",
+ "numerical_baseline": {
+   "script": "scripts/recompute_closeout_numbers.py",
+   "raw_output": "task5_data/fusion/determinism_v13/CLOSEOUT_NUMBERS_RECOMPUTE_v1.json",
+   "raw_output_sha256": "aa44edd7030c2e6213f4a1bad328ac01fd6beff046fe06a285fd0b0743a14010",
+   "status": "PASS",
+   "batch": "c6740b32011b",
+   "values": {
+     "fold_scores": {"OF1": 0.34297, "OF2": 0.38511, "OF3": 0.37678},
+     "fold_equal_mean_score": 0.36829,
+     "pooled_629_fill": 0.36692,
+     "pooled_626_common": 0.36569,
+     "diagnostic_block_q10": 0.35198
+   },
+   "rule": "全部收尾数字必须由冻结 raw 程序化重算复现 (fold 字段对照 R15_STAGE1_ACCEPTANCE, normalization 对照 raw recipe); 手填总数拒收; 任一值/字段不符即非零退出"
+ },
+ "governance": {
+  "a8_budget": {
+   "budget": 5,
+   "used": 5,
+   "status": "5TH-CONSUMED-2026-10-05",
+   "fifth_batch": "CONSUMED",
+   "fifth_batch_ruling": "裁定 R22 (10-02 用户裁定 verbatim): 「授权新批三折 OOF（菜单第4项）」+「新批三折 OOF，在桌面给出代码包，我直接上云跑」; 云上三折跑完回传入账时 used→5; 预算常量 A8_BATCH_BUDGET 4→5 (task5_nested.py, 协议面)",
+   "fifth_batch_consumed": "2026-10-05 入账: 三折回传核验全绿 (fold1 0.35687 / fold2 0.38571 / fold3 0.37685, zip 47/47 逐件 sha 对 MANIFEST, source_snapshot 三折内容一致 c10cbb84), pooled 官方自然口径 0.37196 (回验三折与云上逐位一致); 工件 task5_data/nested/pooled_oof_906af5aa_v8.json + /gemini 三机回传包"
+  },
+  "batch5": {
+   "document": "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+   "sha256": "ce2ec1851e4952d76d0b7510010549fe9a018c6999cf15a17073ca4a7882f7a8",
+   "status": "PENDING"
+  },
+  "legacy_migration": {
+   "document": "certalpha/docs/replay_legacy_migration_approval_v1.md",
+   "sha256": "58765ac662a1b44ef8891443fbb8126b30bee386f5ae2d1c6f8943adfdf59590",
+   "status": "PENDING",
+   "candidate_sha256": "e61f7ca3e662444b921464c45388b3933dda901a01d39e88785740cb000fdd0d",
+   "apply_authorized": false,
+   "g16_expected_state": "RED until separately approved and applied"
+  },
+  "cloud_replay": {
+   "status": "NOT-AUTHORIZED"
+  },
+  "outer_apply_score": {
+   "status": "NOT-RUN"
+  },
+  "holdout_final": {
+   "status": "SEALED",
+   "access_audit": "zero"
+  },
+  "rules": [
+   "两份待裁决件互不替代; 裁决前仅可静态审计/synthetic测试/状态文件修复/closeout准备",
+   "apply 须单独授权令 (引用 e61f7ca3/0b3545f1)",
+   "0.36829 不得从 provisional development OOF 升级为 replay-certified 或正式融合结果"
+  ]
+ },
+ "prereg": {
+  "v1_3": {
+   "file": "FUSION_PREREG_v1.3.md",
+   "sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045"
+  },
+  "v1_3_amendment": {
+   "file": "task5_data/fusion/FUSION_PREREG_v1.3.1_amendment.md",
+   "sha256": "9f1203a4e7e277876aa3e990ca515b7e51d104e1c5d6d37e3388a5748eb9a300"
+  }
+ },
+ "claim_rules": {
+  "value_trigger": "0.36829",
+  "required_any_provisional": [
+   "provisional development oof",
+   "provisional"
+  ],
+  "required_any_nocost": [
+   "无成本",
+   "不含交易成本",
+   "未计交易成本",
+   "不含佣金",
+   "零成本",
+   "no-cost",
+   "no cost",
+   "zero cost",
+   "without transaction cost",
+   "gross of"
+  ],
+  "forbidden_keywords": [
+   "replay-certified",
+   "formal outer",
+   "independent holdout",
+   "final score",
+   "实盘收益",
+   "可实盘",
+   "成本后超额",
+   "生产就绪",
+   "统计显著"
+  ],
+  "negation_markers": [
+   "不",
+   "禁",
+   "未",
+   "非",
+   "拒",
+   "never",
+   "not",
+   "without",
+   "unless",
+   "cannot",
+   "denied",
+   "forbidden",
+   "prohibited",
+   "blocked"
+  ],
+  "scope_note": "禁词窗口含否定标记视为合规陈述 (如 '不升级为 replay-certified'); 该启发式无法理解任意语义, 豁免件靠 SHA 钉死可审计",
+  "exemptions": [
+   {
+    "path": "FUSION_PREREG_v1.1.md",
+    "sha256": "5a2824ada00b57c5798bd94c39ce1a2e8ffbc747fe19b3b57b87fa9896c9d1ff",
+    "reason": "hash-bound frozen prereg; 禁改字节"
+   },
+   {
+    "path": "FUSION_PREREG_v1.2.md",
+    "sha256": "7c40d2776a4fca0397ed5bc08858c9d5d1c09ca86bff264c3cc3d8dd369d6d3f",
+    "reason": "hash-bound frozen prereg (STATE.prereg_sha256 登记); 禁改字节"
+   },
+   {
+    "path": "task5_data/fusion/FUSION_PREREG_v1.1_to_v1.2.diff.md",
+    "sha256": "b8985849bd2e7c397f53ac26373f18e68e0f03a1bdf25132ac5eac0a03c3ad9b",
+    "reason": "prereg 链冻结 diff; 禁改字节"
+   },
+   {
+    "path": "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+    "sha256": "ce2ec1851e4952d76d0b7510010549fe9a018c6999cf15a17073ca4a7882f7a8",
+    "reason": "SHA 钉死的待裁决件; 改字节=裁决失效"
+   },
+   {
+    "path": "task5_data/fusion/USER_RULINGS_R20.md",
+    "sha256": "fce9fbc24983dc9faec494fe6a1c8313f0f6bd8c5d625228dcf31f74e43fcb4e",
+    "reason": "用户裁决原文 append-only 记录; 已自带 PROVISIONAL 口径"
+   },
+   {
+    "path": "FUSION_PREREG_v1.3.md",
+    "sha256": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+    "reason": "hash-bound frozen prereg (R21 确定性合同); SHA 钉死于 DETERMINISM_VERDICT/closure/STATE/g1; 禁改字节"
+   }
+  ]
+ },
+ "allowed_claims": [
+  "现有历史三折开发 OOF 的预注册主汇总值为 0.36829; fold 2/3 replay 匹配，fold 1 replay 分歧已披露",
+  "结果不含佣金、印花税、滑点、冲击、停牌/涨跌停成交约束; 三折不足以支持强统计显著性; Top1 类展示高度集中"
+ ],
+ "forbidden_claims": [
+  "replay-certified",
+  "formal outer",
+  "independent holdout",
+  "final score",
+  "可实盘收益",
+  "成本后超额",
+  "生产就绪",
+  "统计显著"
+ ],
+ "closeout_commit_sequence": [
+  "C0 policy+checker",
+  "C1 test manifest 路径接口+schema",
+  "C2 并发隔离/错配 fail-closed/遗留迁移测试",
+  "C3 STATE schema+解析器+原子迁移",
+  "C4 v1.3/确定性证据归档+静态审计",
+  "C5 干净 checkout 全量回归+preflight 再生成",
+  "C6 closeout manifest+README 口径同步+tag"
+ ]
+}

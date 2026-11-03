@@ -1,0 +1,177 @@
+{
+ "schema": "execution-input-manifest-v1",
+ "template": true,
+ "status": "PENDING-AUTHORIZATION",
+ "protocol": {"id": "task5_execution_cost_v1_2", "path": "docs/execution_protocol_v1.2.json", "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3"},
+ "status_note": "本件为机械模板, 严禁预取真实数据。所有 sha256/bytes/rows 留 PENDING-AUTHORIZATION: 授权后由独立 manifest 生成脚本对原文逐字节哈希回填, 禁止手填、禁止按\"最新文件\"猜测匹配、禁止以任何存在性探测代替哈希。",
+ "inputs": {
+  "oof_prediction": {
+   "description": "OOF 模型预测 (score)",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "signal_date",
+    "instrument",
+    "score",
+    "fold_id",
+    "model_id",
+    "prediction_sha256"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "pit": "signal_date 即预测时点; 禁止带入非 OOF 行"
+  },
+  "market_bars_raw": {
+   "description": "原始行情 bar (未复权, 下单/成交用)",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "trade_date",
+    "instrument",
+    "raw_open",
+    "raw_high",
+    "raw_low",
+    "raw_close",
+    "volume",
+    "amount",
+    "upper_limit_price",
+    "lower_limit_price",
+    "is_suspended"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "adjustment": "raw",
+   "no_mix": "raw 与 adjusted 禁止混用"
+  },
+  "market_bars_adjusted": {
+   "description": "复权 bar (仅公司行动重算口径)",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "trade_date",
+    "instrument",
+    "raw_adjusted_open",
+    "raw_adjusted_close"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "adjustment": "adjusted",
+   "no_mix": "禁止覆盖日收益/与 raw 混拼",
+   "purpose": "DR/复权重算; 成交价引用仍走 raw"
+  },
+  "instrument_state": {
+   "description": "证券状态 (ST/上市/退市/停牌生效日历)",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "instrument",
+    "effective_date",
+    "st_flag",
+    "listing_date",
+    "delisting_date",
+    "is_suspended"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "asof_rule": "状态只按 effective_date<=t 生效; 禁止用今天的名单回填历史"
+  },
+  "universe_snapshot": {
+   "description": "信号日历史股票池快照",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "signal_date",
+    "instrument"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "asof_rule": "取 signal_date 当日快照, 不得用当前成分股列表"
+  },
+  "liquidity_snapshot": {
+   "description": "流动性快照 (impact/参与率用)",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "signal_date",
+    "instrument",
+    "adv20_cny",
+    "sigma20",
+    "history_days"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "asof_rule": "只含 signal_date 及之前的成交; ADV20 历史 <= t"
+  },
+  "corporate_actions": {
+   "description": "公司行动 (ex_date 生效)",
+   "path": "",
+   "format": "parquet",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "ex_date",
+    "instrument",
+    "cash_dividend_per_share_adjustment",
+    "split_numerator",
+    "split_denominator"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "asof_rule": "ex_date 生效日驱动; 分红/拆股只走此表"
+  },
+  "expected_execution_state": {
+   "description": "上次运行期望状态 (增量检测输入)",
+   "path": "",
+   "format": "json",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "last_successful_head",
+    "last_prediction_sha256",
+    "last_market_manifest_sha256",
+    "protocol_sha256"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "asof_rule": "增量检测键; 不匹配 → fail-closed 不算不读"
+  },
+  "trading_calendar": {
+   "description": "交易日历 (bar-date 执行, signal→T+1)",
+   "path": "",
+   "format": "csv",
+   "sha256": "PENDING-AUTHORIZATION",
+   "bytes": "PENDING-AUTHORIZATION",
+   "rows": "PENDING-AUTHORIZATION",
+   "fields_required": [
+    "trade_date"
+   ],
+   "extraction_rule": "只读本 manifest 定位文件; 禁止按最新 mtime/文件名猜测匹配",
+   "asof_rule": "只定义交易日; 禁止用于跨日排序以外的派生"
+  }
+ },
+ "post_auth_checks": [
+  "amount ≈ price×volume 于限价带内 (越界 E004)",
+  "raw 与 adjusted 按 3 键 (instrument, trade_date, adjust_type) 对齐且不混用",
+  "adj_raw_ratio 覆盖被除权除息日收益时拒绝",
+  "ST/上市/退市状态自其生效日起生效 (非今日名单回溯)",
+  "ADV20 仅由 <= signal_date 的成交构成",
+  "限价带: 成交价必须在 [lower_limit_price, upper_limit_price]",
+  "HALT 检查: 执行日停牌 → 订单按日取消, 禁止带入次日"
+ ],
+ "fill_rules_reference": {
+  "protocol_section": "docs/execution_protocol_v1.2.md §7.1",
+  "extraction_script_constraint": "外源提取脚本只读本 manifest 定位的文件, 不具备 glob/联网/存在性探测能力; 输入文件须单独授权或为冻结 manifest 绑定件"
+ }
+}

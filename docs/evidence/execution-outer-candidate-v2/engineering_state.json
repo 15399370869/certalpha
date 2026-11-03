@@ -1,0 +1,56 @@
+{
+  "authorizations": {
+    "batch5": "NOT-AUTHORIZED",
+    "c5_cost_aware_reselect": "NOT-AUTHORIZED",
+    "g16_migration_apply": "NOT-AUTHORIZED",
+    "holdout_final": "SEALED-NOT-AUTHORIZED",
+    "note": "五项独立书面授权互不推导; fusion P9-12 未获批项禁令不随工程线解锁",
+    "real_oof_cost_apply": "NOT-AUTHORIZED"
+  },
+  "build_order_note": "合成 preflight (E6 rerun 后) → 本件 → joint preflight → candidate pack v2; 本件只绑上游冻结件, 单向无环",
+  "frozen_bindings": {
+    "execution_candidate_rollback_plan_v1.md": "57a4ee5630e13f9478029fc89a91fc7adcbe16c765864c6685ca37f383176dfe",
+    "execution_input_manifest_template_v1.1.json": "379182c7c7771e705a3d544c5d8187ef9f6c7c61d258d091a55968bf58b90c24",
+    "execution_preflight_v1.1.json": "89e717d700625d1ab66e71dca6f53b0230790c5b9c27aef1f3a79828b2166900",
+    "execution_production_preflight_schema_v1.json": "9c97965f71f4cc9c68bd086d6924d23c8dc5122f6db806aaf4621754cf4aa108",
+    "execution_protocol_v1.1.json": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
+    "execution_protocol_v1.2.json": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+    "execution_protocol_v1.json": "32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48",
+    "execution_scenario_manifest_v1.json": "d24aedd8622c0c1a9adcd650ebafb6bb2dac3e414dc69fadc4664b6f54c9e0da"
+  },
+  "generator": "scripts/build_execution_engineering_state.py",
+  "milestone": "EXECUTION-PRODUCTION-CODE-READY / JOINT-PREFLIGHT-SYNTHETIC-PASS / OUTER-EXECUTION-NOT-AUTHORIZED",
+  "outer_marker": "OUTER-EXECUTION-NOT-AUTHORIZED",
+  "phases": {
+    "E0": {
+      "status": "done",
+      "summary": "工程状态件建立; 不改写 docs/project_status_v1.json"
+    },
+    "E2": {
+      "status": "done",
+      "summary": "九类 loader + FoldWorld 可从 manifest 构造 (PW 14/14); 链 e32d311→04573f0→a469dc5"
+    },
+    "E3": {
+      "status": "done",
+      "summary": "protocol v1.2 场景枚举 80 唯一格 (64主+16宽-4重叠+Top1压力4) + metrics 十五组 schema (SM 9/9); 链 08038c7→e8df210"
+    },
+    "E4": {
+      "status": "done",
+      "summary": "授权账本 A/B 能力拆分 + capability_token_sha256 全哈希 + 锁/CAS/状态机/原子 append + 回滚方案 P0-6 不可删 (LC 8/8); 链 1d449b1→d2e0f36"
+    },
+    "E5": {
+      "status": "done",
+      "summary": "双 preflight: P1-P12 可执行 (check/reserve 分离) + joint wrapper (绑 fusion SHA) + fusion 只读 sidecar + 状态件换代 P0-7 (本件) + 协议三版同钉迁移 v1.2 + schema 快照全状态披露 (JP 8/8, CP 8/8); 链 d2e0f36→c840443→a640790"
+    },
+    "E6": {
+      "status": "done",
+      "summary": "合成验收: 负向矩阵 + 两次独立运行 bitwise 一致 + P0-4 显式 code manifest + exact-head 全量 + candidate pack v2 + 真实 loader 调用计数 0 + 五轴合成验收 PASS"
+    }
+  },
+  "schema": "execution-engineering-state-v1.1",
+  "supersedes": {
+    "file": "EXECUTION_ENGINEERING_STATE_v1.json",
+    "note": "v1 为手工自由文本代, 自 v1.1 起冻结为 superseded 历史快照, 不再写入; 本代起由构建器派生, --check 字节幂等",
+    "sha256": "75b263ba3ccc75738d90365e3cc77d28e923a83a2d862c8783a115121698f578"
+  }
+}

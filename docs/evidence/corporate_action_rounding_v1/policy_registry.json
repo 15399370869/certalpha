@@ -1,0 +1,36 @@
+{
+  "schema": "certalpha.corporate-action-policy-registry/v1",
+  "version": "2026-10-23",
+  "events": [
+    {
+      "key": "002049|2022-08-24",
+      "instrument": "002049",
+      "ex_date": "2022-08-24",
+      "market": "SZSE",
+      "fractional_policy": "market_tail_floor_lower_bound",
+      "cash_in_lieu_price_cents": null,
+      "source_ref": "002049-2022-distribution-b095-tail-allocation",
+      "source_url": "https://epaper.cs.com.cn/zgzqb/images/2022-08/18/B095/zqB09518.pdf",
+      "source_sha256": "E747208D1C6FE2328100C305F6AE3F7135FC379593D8F355D42B90D740F6902A",
+      "source_pdf_page": 1,
+      "actual_rule": "不足一股部分按尾数从大到小排序，依次登记一股；尾数相同时由系统随机排序",
+      "account_level_result_available": false,
+      "claim_boundary": "CSMAR 不含证券账户级尾数排序结果。本回放用向下取整作为持股和资产下界，不声称还原实际账户获配股数。"
+    },
+    {
+      "key": "300015|2022-07-11",
+      "instrument": "300015",
+      "ex_date": "2022-07-11",
+      "market": "SZSE",
+      "fractional_policy": "market_tail_floor_lower_bound",
+      "cash_in_lieu_price_cents": null,
+      "source_ref": "300015-2022-068-p3-tail-allocation",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2022-07-05/1213941868.PDF",
+      "source_sha256": "E57C9D5D4550849A51E331C2AA2F85361931FF1E5761523913B2B7C42149F61A",
+      "source_pdf_page": 3,
+      "actual_rule": "不足一股部分按尾数从大到小排序，依次登记一股；尾数相同时由系统随机排序",
+      "account_level_result_available": false,
+      "claim_boundary": "CSMAR 不含证券账户级尾数排序结果。本回放用向下取整作为持股和资产下界，不声称还原实际账户获配股数。"
+    }
+  ]
+}

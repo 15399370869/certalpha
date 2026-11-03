@@ -1,0 +1,233 @@
+{
+ "schema_version": "formal-preflight-v2",
+ "generated_utc": "2026-09-26T20:58:02+00:00",
+ "axes": {
+  "readiness": "FORMAL-CODE-NOT-READY",
+  "determinism": "DETERMINISM-LOCAL-PASS",
+  "authorization": "A8-EXTENSION-NOT-AUTHORIZED",
+  "cloud_launch": "CLOUD-LAUNCH-BLOCKED"
+ },
+ "overall": "FAIL",
+ "n_red": 1,
+ "gates": [
+  {
+   "id": "g1",
+   "name": "v1.3 prereg SHA",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "v1.3 prereg SHA 一致 (501505033f0f0010…)",
+    "STATE.json 登记的 v1.3 SHA == 文件实算"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g2",
+   "name": "deterministic parameter SHA",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "determinism 合同 canonical SHA=1f19ffeb0aed42c4…; lgbm.num_threads=1/deterministic=True/4×seed=42; cat.thread_count=1/random_seed=42/allow_writing_files=False",
+    "task5_ml.py LGBM 盖章消费同源"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g3",
+   "name": "bitwise evidence (≥3 独立进程)",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "bitwise PASS: 16 门 × 3 独立进程, 三门全等=True",
+    "closeout 证据索引 17 件 SHA 全等 + 五方交叉过 (index 5d5548593e96…)"
+   ],
+   "detail": {
+    "bitwise_comparison_sha256": "a8b6590884677b6521126dfe442b105f4cfbf0cfcd22ee7765e9dfd88b3a8406",
+    "verdict": "DETERMINISM-BITWISE-PASS",
+    "prereg_bound": "501505033f0f00104205ad8aca2ee7c053128c870d534518b8ea54f955718045",
+    "evidence_index": {
+     "items": 17,
+     "index_sha256": "5d5548593e96b660385e14413e73016b914cc23f9a41fa562ca4037e15ef21b8",
+     "issues": 0
+    }
+   }
+  },
+  {
+   "id": "g4",
+   "name": "verifier v2",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "verifier v2 安全测试 31/31 pass (实测重跑)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g5",
+   "name": "replay R20 verdict",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "A8-4 = PROVENANCE_COMPLETE / NUMERICAL_REPLAY_DIVERGED (f1 DIVERGED / f2 MATCH / f3 MATCH) 在档不被抹",
+    "阶段2归档在位 (证据链冻结终点)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g6",
+   "name": "inner manifest v3 重放",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "三折 v3 manifest build+validate (builder 重建全字段比较) 重放通过"
+   ],
+   "detail": {
+    "inner_fold_manifest_sha256_v3": {
+     "OF1": "07c55a812298740b89dc852282679757e648f3e7b3ac46b1df722a33843916cc",
+     "OF2": "fa5047793c4d3cf7e45e13e71b48f32905be91096652d4dbdeb51dcb3d00c288",
+     "OF3": "658c749899030c86bb3741fcbbb0a9d5ca0aa2fb7fcefa386daed924d8612a0e"
+    }
+   }
+  },
+  {
+   "id": "g7",
+   "name": "formal recipe 全链",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "adapter 合同测试 26/26 pass (A1-A7+全链绑定+synthetic→freeze_inner 闭环, 实测重跑)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g8",
+   "name": "工作区清洁",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "工作区干净 (HEAD f0e92a1, 噪声路径除外)",
+    "全量回归登记 1438/1438 failed=[] inventory 绑定一致 (2026-09-27 04:56:53)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g9",
+   "name": "CatBoost 不写 catboost_info",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "合同 allow_writing_files=False + catboost_info/ 无新漂移"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g10",
+   "name": "标签环境净化",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "CERTALPHA_LABEL_* 全部不存在 (净化)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g11",
+   "name": "final/holdout 未挂载",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "holdout_labels_open()==False",
+    "labels/ 无 holdout/final 挂载"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g12",
+   "name": "freeze/apply/score 门禁",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "outer-apply 实测被拒 (exit=2)",
+    "outer-score 实测被拒 (exit=2)",
+    "生产 freeze-inner 实测被拒 (exit=2)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g13",
+   "name": "A8 4/4",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "A8 4/4 已消费 (STATE 口径; 第四批=A8-4 replay 批, DIVERGED 不回收)",
+    "嵌套台账 3 批与登记一致 (log_trial 口径)",
+    "A8-4 消费证据 = batches/e715258b448f 目录 + STATE 双标识在档"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g14",
+   "name": "第五批授权=false",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "第五批授权字段维持 false/缺省 (R-R21 硬阻断在档)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g15",
+   "name": "云工具 v7 冻结",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "v7 ZIP SHA 一致 (0d68fb632e30939a…) — 启动命令冻结件在档",
+    "v7 四件在位 (run/collect/verify/README)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g16",
+   "name": "A8-4 ledger 三折齐/算法树同/legacy 阻断",
+   "state": "RED",
+   "problems": [
+    "ledger missing folds: [2]",
+    "legacy snapshot ledger rows (auto-blocked): ['fold1', 'fold3']",
+    "A8-4 pre-migration legacy ledger; FAIL expected until line A candidate applied by separate user ruling"
+   ],
+   "notes": [],
+   "detail": {}
+  },
+  {
+   "id": "g17",
+   "name": "publication/ledger 锁无残留",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "A8-4 无 publication/ledger 锁残留与孤儿 tmp"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g18",
+   "name": "numerical evidence hash-bound",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "INDEX 现场 SHA == STATE 冻结值 (5ff9fabd5c8ac351…)"
+   ],
+   "detail": {}
+  },
+  {
+   "id": "g19",
+   "name": "DIVERGED → 融合冻结持续",
+   "state": "GREEN",
+   "problems": [],
+   "notes": [
+    "fold ['1'] DIVERGED → 融合冻结维持 True (迁移不翻案; g12 stage 门独立守 outer/apply/score)"
+   ],
+   "detail": {}
+  }
+ ],
+ "note": "readiness(技术) 与 authorization(预算/授权) 分轴 — 无第5批授权时技术全绿输出 FORMAL-CODE-READY + A8-EXTENSION-NOT-AUTHORIZED + CLOUD-LAUNCH-BLOCKED, 不判代码失败 (R-R21 §R20-6)。"
+}

@@ -1,0 +1,114 @@
+{
+ "schema": "execution-pit-probe-v1",
+ "generated_at": "2026-09-27T15:51:45Z",
+ "probes": [
+  {
+   "probe": "P1_future_market_mutation",
+   "modified_field": "day3.signals/bars_signal/bars_exec (行情与信号全改)",
+   "modified_dates": [
+    "2023-08-08",
+    "2023-08-09"
+   ],
+   "expected_relation": "bytewise-equal",
+   "actual_relation": "bytewise-equal",
+   "sha256_before": "96c9cf2aeea782930d77744c023e57a08892099ba4d4a3eab4aef2f19b78f7d7",
+   "sha256_after": "96c9cf2aeea782930d77744c023e57a08892099ba4d4a3eab4aef2f19b78f7d7",
+   "pass": true
+  },
+  {
+   "probe": "P2_exec_close_mutation",
+   "modified_field": "t+1 bars_exec.close (A/B)",
+   "modified_dates": [
+    "2023-08-07"
+   ],
+   "expected_relation": "bytewise-equal",
+   "actual_relation": "bytewise-equal",
+   "sha256_before": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "sha256_after": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "pass": true
+  },
+  {
+   "probe": "P3_exec_amount_mutation",
+   "modified_field": "t+1 bars_exec.amount ×1.1 (ratio 1.1<1.2)",
+   "modified_dates": [
+    "2023-08-07"
+   ],
+   "expected_relation": "bytewise-equal",
+   "actual_relation": "bytewise-equal",
+   "sha256_before": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "sha256_after": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "pass": true
+  },
+  {
+   "probe": "P4_future_suspension",
+   "modified_field": "day3.states_exec.A.suspended=True",
+   "modified_dates": [
+    "2023-08-09"
+   ],
+   "expected_relation": "bytewise-equal",
+   "actual_relation": "bytewise-equal",
+   "sha256_before": "96c9cf2aeea782930d77744c023e57a08892099ba4d4a3eab4aef2f19b78f7d7",
+   "sha256_after": "96c9cf2aeea782930d77744c023e57a08892099ba4d4a3eab4aef2f19b78f7d7",
+   "pass": true
+  },
+  {
+   "probe": "P5_st_asof_date",
+   "modified_field": "day2.states_exec.B.st=True (仅当日)",
+   "modified_dates": [
+    "2023-08-08"
+   ],
+   "expected_relation": "bytewise-equal",
+   "actual_relation": "bytewise-equal",
+   "sha256_before": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "sha256_after": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "pass": true
+  },
+  {
+   "probe": "P5b_st_blocks_buy_only_that_day",
+   "modified_field": "day2.states_exec.B.st=True",
+   "modified_dates": [
+    "2023-08-08"
+   ],
+   "expected_relation": "day2 orders differ; B buy reason=ST, fill=0",
+   "detail": {
+    "day1": "bytewise-equal",
+    "day2_reason_st": "LedgerReason.ST",
+    "day2_fill_b_st": [],
+    "baseline_day2_fill_b": [
+     200
+    ]
+   },
+   "pass": true
+  },
+  {
+   "probe": "P6_listing_asof_date",
+   "modified_field": "day1.states_exec.A.listing_date = exec-13d (次新)",
+   "modified_dates": [
+    "2023-08-07",
+    "2023-07-25"
+   ],
+   "expected_relation": "bytewise-different",
+   "actual_relation": "bytewise-different",
+   "sha256_before": "add8ce072890a23dce75d7e06126078a9b3d31de939b00547423e28f4eb787a7",
+   "sha256_after": "6a7657069a2e3a5cdc706dd06d2912f67e06c001fe7f8ae0a7bbe9c8c4fb7c65",
+   "pass": true
+  },
+  {
+   "probe": "P6b_new_listing_blocks_buy",
+   "modified_field": "day1.states_exec.A.listing_date",
+   "modified_dates": [
+    "2023-08-07"
+   ],
+   "expected_relation": "baseline normal vs NEW_LISTING reason, fill=0",
+   "detail": {
+    "baseline_reason": "LedgerReason.PARTICIPATION_CAPPED",
+    "new_listing_reason": "LedgerReason.NEW_LISTING",
+    "new_listing_fill_a": 0
+   },
+   "pass": true
+  }
+ ],
+ "passed": 8,
+ "total": 8,
+ "pass": true
+}

@@ -1,0 +1,155 @@
+{
+  "schema": "forward-after-close-v2-acceptance",
+  "observed_at_utc": "2026-11-03T09:01:56.000905+00:00",
+  "authorization": "User approved v2; explicitly requested AKShare and Hithink MCP fallback in same conversation",
+  "tests": {
+    "passed": 52,
+    "failed": 0,
+    "suites": [
+      "test_forward_after_close",
+      "test_factor_forward_accounts",
+      "test_forward_market_inputs",
+      "test_forward_daily_automation"
+    ]
+  },
+  "frozen_runtime_files_verified": 254,
+  "contract_sha256": "5a05721dc57fdfc761291def0b8bf2835f14f49b1f6e4d824fee8e4d11e55838",
+  "ledger": {
+    "accounts": 455,
+    "inputs": 0,
+    "signals": 0,
+    "settlements": 0,
+    "buys": 0,
+    "sells": 0,
+    "latest_audit": {
+      "at": "2026-11-03T08:46:16.813992+00:00",
+      "status": "BLOCKED_MISSING_QUALIFIED_MARKET_BUNDLE",
+      "reason": "Need source-bound adjusted price history, daily trade states and corporate-action coverage; current roster alone is insufficient",
+      "expected_stocks": 5223,
+      "issues": [
+        {
+          "reason": "MISSING_RAW_CAPTURE",
+          "count": 5223,
+          "examples": [
+            "000001",
+            "000002",
+            "000006",
+            "000007",
+            "000008"
+          ]
+        }
+      ],
+      "evidence": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\accounts.sqlite3"
+    }
+  },
+  "real_capture": {
+    "day": "2026-11-03",
+    "roster_stocks": 5223,
+    "akshare_snapshot": 5223,
+    "hithink_snapshot": 5223,
+    "paired_stocks": 5223,
+    "comparison_differences": 48,
+    "difference_fields": {
+      "open": 8,
+      "high": 8,
+      "low": 8,
+      "close": 8,
+      "volume": 8,
+      "amount": 8
+    },
+    "financial_tables": 24,
+    "financial_tables_requested": 24,
+    "latest_quarter": {
+      "stock_zcfz_em/2026-09-30": {
+        "requested": 5223,
+        "observed": 5216,
+        "missing_or_quarantined": [
+          "002481",
+          "688017",
+          "688235",
+          "688338",
+          "688347",
+          "688613",
+          "688981"
+        ]
+      },
+      "stock_lrb_em/2026-09-30": {
+        "requested": 5223,
+        "observed": 5216,
+        "missing_or_quarantined": [
+          "002481",
+          "688017",
+          "688235",
+          "688338",
+          "688347",
+          "688613",
+          "688981"
+        ]
+      },
+      "stock_xjll_em/2026-09-30": {
+        "requested": 5223,
+        "observed": 5216,
+        "missing_or_quarantined": [
+          "002481",
+          "688017",
+          "688235",
+          "688338",
+          "688347",
+          "688613",
+          "688981"
+        ]
+      }
+    },
+    "financial_full_stock_period_coverage": false,
+    "market_primary_failure": {
+      "source": "Baostock",
+      "code": "10002007",
+      "message": "网络接收错误",
+      "also_reproduced_outside_sandbox": true
+    },
+    "fallback_admission": "FALLBACK_CAPTURED_NOT_EXECUTION_QUALIFIED",
+    "remaining_gaps": [
+      "PER_SECURITY_TRADE_DATE_AND_TRADE_STATUS",
+      "CSMAR_TOTAL_RETURN_HISTORY_AND_ACTION_COVERAGE",
+      "DIVIDEND_PAYMENT_AND_SHARE_AVAILABILITY_DATES"
+    ]
+  },
+  "scheduler": {
+    "name": "CertAlpha-Factor-Forward-1530",
+    "trigger": "Weekdays 15:30 UTC+08:00, then frozen exchange calendar gate",
+    "state_at_manual_start": "Running",
+    "codex_455_role": "monitor_only",
+    "last_run_validation": "real Windows task started; end-to-end completion still blocked",
+    "requirements": [
+      "host powered on",
+      "interactive user logged in",
+      "network available"
+    ],
+    "retry_cutoff": "23:00 same calendar day",
+    "multiple_instances": "IgnoreNew plus OS locks",
+    "last_manual_start": "2026-11-03T17:01:10+08:00",
+    "next_scheduled_start": "2026-11-04T15:30:00+08:00",
+    "process_id_observed": 64152
+  },
+  "production_forward_acceptance": "BLOCKED_NO_QUALIFIED_INPUT",
+  "formal_delta_u": null,
+  "live_trading_authorized": false,
+  "source_sha256": {
+    "certalpha/forward_daily_service.py": "07251720b5c6c1ec5cd604c3eb74b9dbbd10d28b4afb58ecfef3233044411107",
+    "certalpha/forward_financial_snapshots.py": "078e8be334627b1c4d24bae4941d1aaf0f398d37cf026e342ba8d2eaf2382947",
+    "scripts/forward_after_close.py": "fb74fca61cc4d652386979407e0121f7a67089a7e693adeffc803ede0b7eb9e0",
+    "scripts/collect_forward_financials.py": "013a895a803f0918ca7ae4e7c43e71ec96511b55a755b4bf780ec12e26919325",
+    "scripts/collect_forward_fallback.py": "d8cf6b275cef4a1b7353646b355b5238d4fc244c2120aacbb7671f0187aa6c5a",
+    "scripts/install_forward_after_close.ps1": "c4bc4ad3ec41fd2a528a83509ac78009fa9038eccba65146659b3bef5c19a69a",
+    "tests/test_forward_after_close.py": "8d4a858ceda3052ec469a96e2010e41118449a473b8c5d795381ca5d7b2b0a04"
+  },
+  "existing_dependencies_sha256": {
+    "scripts/collect_hithink_d2_increment.py": "bf82b49abab67b9859498de1b2712ac5aadf61762c5638d63a366681513b6275",
+    "certalpha/hithink_increment.py": "d5a7412b0479b654a719093a6bc232de1b0d7f874430986f51f1583c6b23ffd3"
+  },
+  "evidence": {
+    "certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\financial_sources\\2026-11-03\\report_1793695866710217600.json": "773cd5c334698778c37caefc1032b9d3e79b7316d5b7344d7edc4cfa3d0b07c2",
+    "certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\fallback_sources\\2026-11-03\\attempt_1793696289837295900\\result.json": "c2d4d605e6cb67b27e99f4808c1f859bdf19b6f378e2f2fa20fab7f7f57f36b2",
+    "certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\fallback_sources\\2026-11-03\\attempt_1793696289837295900\\comparison.json": "09e89733fae31fd50adacfa231cfb874e2984ab0e51764592c1f8a42c365775b"
+  }
+}

@@ -1,0 +1,19 @@
+{
+ "protocol_id":"local_search_control",
+ "protocol_version":"1.0.0",
+ "seeds":[17,29,43],
+ "structures":8,
+ "stocks":100,
+ "proposal_budget":96,
+ "batch_size":12,
+ "full_per_batch":3,
+ "final_candidates":3,
+ "lineage_cap":0.25,
+ "behavior_threshold":0.95,
+ "maximum_reference_pool":7,
+ "windows":{"cheap":[0,79],"full":[90,169],"audit":[180,259]},
+ "reference_expressions":["close / delay(close, 20) - 1","-(close / delay(close, 5) - 1)","-ts_std(close / delay(close, 1) - 1, 20)"],
+ "reward":"quality + 0.5*delta_quality + 0.01*novelty - 0.0005*operator_count",
+ "net_return_reward_enabled":false,
+ "evidence_scope":"development_search_control_only"
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "certalpha-s4u-smoke-v1",
+  "started_at": "2026-10-02T00:53:25.9473290+08:00",
+  "task_name": "certalpha_s4u_smoke",
+  "repo_porcelain_before": 0,
+  "register": "OK",
+  "task_user_id": null,
+  "task_trigger": "NONE(manual-start-only)",
+  "task_started": true,
+  "first_seen_state": null,
+  "last_task_result": null,
+  "task_completed": true,
+  "payload_present": false,
+  "payload": null,
+  "smoke_task_removed": true,
+  "repo_porcelain_after": 0,
+  "ended_at": "2026-10-02T00:53:56.1931046+08:00",
+  "attempt": 1,
+  "note": "attempt1 driver fail-open bug: Register-ScheduledTask threw non-terminating 0x80070005 under ErrorActionPreference=Continue, so the catch never fired and register='OK' was recorded FALSELY; exit code 0 was likewise wrong. No task was actually created (Get-ScheduledTask NotFound in the same log). Corrected in attempt2; this file preserved as the honest attempt1 trace."
+}

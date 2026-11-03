@@ -1,0 +1,44 @@
+{
+ "batch_new": "c6740b32011b (post-audit corrected, v7)",
+ "batch_old": "provisional / implementation-audit pending (R14 2026-09-22)",
+ "folds": {
+  "1": {
+   "new": {
+    "score": 0.34297,
+    "arm": "row"
+   },
+   "old": {
+    "score": 0.35601,
+    "arm": "daynorm"
+   },
+   "delta": -0.01304
+  },
+  "2": {
+   "new": {
+    "score": 0.38511,
+    "arm": "row"
+   },
+   "old": {
+    "score": 0.38558,
+    "arm": "daynorm"
+   },
+   "delta": -0.00047
+  },
+  "3": {
+   "new": {
+    "score": 0.37678,
+    "arm": "row"
+   },
+   "old": {
+    "score": 0.38003,
+    "arm": "daynorm"
+   },
+   "delta": -0.00325
+  }
+ },
+ "mean_new": 0.36829,
+ "mean_old": 0.37387,
+ "J_low10_new": 0.35198,
+ "J_low10_old": 0.35851,
+ "note": "旧批 catr 不吃权重 (P0-1) → 其 daynorm 臂胜出结论仅对≤50%成员成立; 新批为可信基线, 旧批保留仅作审计对照"
+}

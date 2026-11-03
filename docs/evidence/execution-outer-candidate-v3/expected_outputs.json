@@ -1,0 +1,15 @@
+{
+  "schema": "execution-candidate-expected-outputs-v1",
+  "status": "OUTER-EXECUTION-NOT-AUTHORIZED",
+  "note": "预期产出登记 (S5)。全部条目 status=EXPECTED-NOT-CREATED — 当前不存在任何真实 outer 结果文件; 本文件不含任何结果数值。",
+  "outputs": [
+    {"path": "evidence_execution/exec-outer/manifest.json", "type": "evidence_manifest", "status": "EXPECTED-NOT-CREATED", "producer": "execution_evidence.publish_evidence (步骤 2)"},
+    {"path": "evidence_execution/exec-outer/metrics.json", "type": "execution_metrics_report", "status": "EXPECTED-NOT-CREATED", "producer": "metrics_report (步骤 2)", "fields_expected": ["回填后由 metrics_report schema 决定", "数值一律 PENDING 直至授权执行"]},
+    {"path": "evidence_execution/exec-outer/report.html", "type": "self_contained_report", "status": "EXPECTED-NOT-CREATED", "producer": "render_report_html (步骤 2)", "rule": "与 metrics.json 同源, 禁止二次录入数字"},
+    {"path": "evidence_execution/exec-outer/policy.json", "type": "policy_binding", "status": "EXPECTED-NOT-CREATED", "producer": "cmd_run (步骤 2)"},
+    {"path": "evidence_execution/exec-outer/world.json", "type": "input_bindings", "status": "EXPECTED-NOT-CREATED", "producer": "cmd_run (步骤 2)"},
+    {"path": "<生产 preflight JSON 报告>", "type": "production_preflight_report", "status": "EXPECTED-NOT-CREATED", "producer": "preflight --scope outer (步骤 0)", "expected_current_outcome": "OUTER-PREFLIGHT-FAIL-CLOSED (rc=1)"}
+  ],
+  "numeric_results": "PENDING — 无任何真实 outer 成本/收益数值存在; 无成本侧数字仅见 closeout 证据 (provisional)。",
+  "non_claims": "EXPECTED-NOT-CREATED 均为计划性登记, 不构成执行证据。"
+}

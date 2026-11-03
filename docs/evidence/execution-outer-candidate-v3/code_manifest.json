@@ -1,0 +1,909 @@
+{
+ "schema": "exec-code-manifest-v1",
+ "generated_at": "2026-10-01 23:54:50",
+ "repo_root": "<repo>",
+ "scope": [
+  "certalpha/**/*.py",
+  "scripts/*.py",
+  "tests/run_all.py"
+ ],
+ "hash": "9a5004a187dcdb756f4a8a1607388565646483d06c835a52fb82e7ead45fdc76",
+ "n_files": 223,
+ "n_pkg": 76,
+ "n_entry": 147,
+ "pkg_only_hash": "45ce91bf8831758bfdc2bdfc8a993ea150e3208d37049907042fa17fb06dbce5",
+ "files": [
+  {
+   "path": "certalpha/__init__.py",
+   "size": 537
+  },
+  {
+   "path": "certalpha/_paths.py",
+   "size": 2636
+  },
+  {
+   "path": "certalpha/alt_factor.py",
+   "size": 3816
+  },
+  {
+   "path": "certalpha/autoreport.py",
+   "size": 10805
+  },
+  {
+   "path": "certalpha/barra.py",
+   "size": 16648
+  },
+  {
+   "path": "certalpha/combination.py",
+   "size": 56126
+  },
+  {
+   "path": "certalpha/cost.py",
+   "size": 7948
+  },
+  {
+   "path": "certalpha/evaluate_official.py",
+   "size": 4638
+  },
+  {
+   "path": "certalpha/execution_adapter.py",
+   "size": 25984
+  },
+  {
+   "path": "certalpha/execution_authorization.py",
+   "size": 15274
+  },
+  {
+   "path": "certalpha/execution_core.py",
+   "size": 32042
+  },
+  {
+   "path": "certalpha/execution_evidence.py",
+   "size": 5575
+  },
+  {
+   "path": "certalpha/execution_fold_runner.py",
+   "size": 21730
+  },
+  {
+   "path": "certalpha/execution_metrics.py",
+   "size": 33345
+  },
+  {
+   "path": "certalpha/execution_production_io.py",
+   "size": 8801
+  },
+  {
+   "path": "certalpha/execution_rates.py",
+   "size": 6057
+  },
+  {
+   "path": "certalpha/execution_scenarios.py",
+   "size": 13764
+  },
+  {
+   "path": "certalpha/execution_schema.py",
+   "size": 35909
+  },
+  {
+   "path": "certalpha/execution_world_builder.py",
+   "size": 18404
+  },
+  {
+   "path": "certalpha/experiment_protocol.py",
+   "size": 6360
+  },
+  {
+   "path": "certalpha/export_jq.py",
+   "size": 34215
+  },
+  {
+   "path": "certalpha/factor_library.py",
+   "size": 8575
+  },
+  {
+   "path": "certalpha/fast_ops.py",
+   "size": 4054
+  },
+  {
+   "path": "certalpha/fullcheck.py",
+   "size": 13892
+  },
+  {
+   "path": "certalpha/fund_loader.py",
+   "size": 7691
+  },
+  {
+   "path": "certalpha/fusion_core.py",
+   "size": 48020
+  },
+  {
+   "path": "certalpha/fusion_sidecar.py",
+   "size": 3928
+  },
+  {
+   "path": "certalpha/fusion_splits.py",
+   "size": 16209
+  },
+  {
+   "path": "certalpha/hermes_bridge.py",
+   "size": 6391
+  },
+  {
+   "path": "certalpha/holdout.py",
+   "size": 45385
+  },
+  {
+   "path": "certalpha/ht_methods.py",
+   "size": 2967
+  },
+  {
+   "path": "certalpha/hybrid_miner.py",
+   "size": 20814
+  },
+  {
+   "path": "certalpha/incident.py",
+   "size": 5646
+  },
+  {
+   "path": "certalpha/kb_indexer.py",
+   "size": 20162
+  },
+  {
+   "path": "certalpha/kb_rag.py",
+   "size": 13788
+  },
+  {
+   "path": "certalpha/kronos_bridge.py",
+   "size": 15335
+  },
+  {
+   "path": "certalpha/label_guard.py",
+   "size": 15425
+  },
+  {
+   "path": "certalpha/liquidity.py",
+   "size": 1439
+  },
+  {
+   "path": "certalpha/listing_master.py",
+   "size": 4047
+  },
+  {
+   "path": "certalpha/live_feed.py",
+   "size": 4747
+  },
+  {
+   "path": "certalpha/llm_adapter.py",
+   "size": 31983
+  },
+  {
+   "path": "certalpha/llm_evolve.py",
+   "size": 19532
+  },
+  {
+   "path": "certalpha/lookahead.py",
+   "size": 8878
+  },
+  {
+   "path": "certalpha/lookahead_v2.py",
+   "size": 32732
+  },
+  {
+   "path": "certalpha/manifests.py",
+   "size": 9544
+  },
+  {
+   "path": "certalpha/neutralize.py",
+   "size": 4450
+  },
+  {
+   "path": "certalpha/official_metric.py",
+   "size": 12931
+  },
+  {
+   "path": "certalpha/orchestrator.py",
+   "size": 97015
+  },
+  {
+   "path": "certalpha/panel_loader.py",
+   "size": 26793
+  },
+  {
+   "path": "certalpha/paper_miner.py",
+   "size": 25242
+  },
+  {
+   "path": "certalpha/param_family.py",
+   "size": 5861
+  },
+  {
+   "path": "certalpha/pipeline.py",
+   "size": 41717
+  },
+  {
+   "path": "certalpha/pit_cache.py",
+   "size": 14662
+  },
+  {
+   "path": "certalpha/pool.py",
+   "size": 4972
+  },
+  {
+   "path": "certalpha/prescreen.py",
+   "size": 20210
+  },
+  {
+   "path": "certalpha/pricing_power.py",
+   "size": 6389
+  },
+  {
+   "path": "certalpha/principles.py",
+   "size": 16974
+  },
+  {
+   "path": "certalpha/replay_evidence.py",
+   "size": 22834
+  },
+  {
+   "path": "certalpha/replay_package.py",
+   "size": 18750
+  },
+  {
+   "path": "certalpha/replay_publish.py",
+   "size": 13743
+  },
+  {
+   "path": "certalpha/replay_return.py",
+   "size": 26081
+  },
+  {
+   "path": "certalpha/report.py",
+   "size": 5984
+  },
+  {
+   "path": "certalpha/research_chat.py",
+   "size": 46966
+  },
+  {
+   "path": "certalpha/run_identity.py",
+   "size": 2921
+  },
+  {
+   "path": "certalpha/spec.py",
+   "size": 8307
+  },
+  {
+   "path": "certalpha/spec_grid_report.py",
+   "size": 15040
+  },
+  {
+   "path": "certalpha/state_machine.py",
+   "size": 3805
+  },
+  {
+   "path": "certalpha/state_schema.py",
+   "size": 17427
+  },
+  {
+   "path": "certalpha/task5_determinism.py",
+   "size": 3223
+  },
+  {
+   "path": "certalpha/task5_masks.py",
+   "size": 23035
+  },
+  {
+   "path": "certalpha/test_manifest.py",
+   "size": 12962
+  },
+  {
+   "path": "certalpha/tradability.py",
+   "size": 4946
+  },
+  {
+   "path": "certalpha/trial_ledger.py",
+   "size": 11126
+  },
+  {
+   "path": "certalpha/value_loader.py",
+   "size": 7231
+  },
+  {
+   "path": "certalpha/verify.py",
+   "size": 4154
+  },
+  {
+   "path": "certalpha/wind_loader.py",
+   "size": 26147
+  },
+  {
+   "path": "scripts/_audit3_e2e.py",
+   "size": 2754
+  },
+  {
+   "path": "scripts/_audit3_repro.py",
+   "size": 2185
+  },
+  {
+   "path": "scripts/_calibrate_hold_diff.py",
+   "size": 3518
+  },
+  {
+   "path": "scripts/_diag_catdiff.py",
+   "size": 1368
+  },
+  {
+   "path": "scripts/_diag_catdump.py",
+   "size": 1870
+  },
+  {
+   "path": "scripts/_diag_catdump2.py",
+   "size": 807
+  },
+  {
+   "path": "scripts/_e2e_mine.py",
+   "size": 5406
+  },
+  {
+   "path": "scripts/_e2e_mine2.py",
+   "size": 7333
+  },
+  {
+   "path": "scripts/_gen_jq_consistency.py",
+   "size": 3048
+  },
+  {
+   "path": "scripts/_greenlane_scan.py",
+   "size": 9612
+  },
+  {
+   "path": "scripts/_probe_csindex_api.py",
+   "size": 2067
+  },
+  {
+   "path": "scripts/_probe_premium.py",
+   "size": 3439
+  },
+  {
+   "path": "scripts/_r21_patch_ml.py",
+   "size": 6285
+  },
+  {
+   "path": "scripts/_r23_equiv_check.py",
+   "size": 4826
+  },
+  {
+   "path": "scripts/_rerun_survivorship.py",
+   "size": 4384
+  },
+  {
+   "path": "scripts/_rerun_timeline2015.py",
+   "size": 4977
+  },
+  {
+   "path": "scripts/_rerun_zz1000.py",
+   "size": 3765
+  },
+  {
+   "path": "scripts/_run_llm_synth.py",
+   "size": 2925
+  },
+  {
+   "path": "scripts/_scan_readings.py",
+   "size": 833
+  },
+  {
+   "path": "scripts/_submit_a1.py",
+   "size": 1648
+  },
+  {
+   "path": "scripts/_submit_confirm5.py",
+   "size": 1309
+  },
+  {
+   "path": "scripts/_submit_r24.py",
+   "size": 2126
+  },
+  {
+   "path": "scripts/_upd_state_r21prep.py",
+   "size": 3278
+  },
+  {
+   "path": "scripts/_verify_jq_consistency.py",
+   "size": 4539
+  },
+  {
+   "path": "scripts/_verify_pit_panel.py",
+   "size": 1423
+  },
+  {
+   "path": "scripts/_verify_prefetch_e2e.py",
+   "size": 5903
+  },
+  {
+   "path": "scripts/_ws_run_factor.py",
+   "size": 48480
+  },
+  {
+   "path": "scripts/agent_loop_demo.py",
+   "size": 6064
+  },
+  {
+   "path": "scripts/agent_loop_real.py",
+   "size": 8181
+  },
+  {
+   "path": "scripts/api_smoke_test.py",
+   "size": 8531
+  },
+  {
+   "path": "scripts/backtest_monitor.py",
+   "size": 11410
+  },
+  {
+   "path": "scripts/barra_e2e.py",
+   "size": 5881
+  },
+  {
+   "path": "scripts/benchmark_routes.py",
+   "size": 16891
+  },
+  {
+   "path": "scripts/build_beginner_guide.py",
+   "size": 35165
+  },
+  {
+   "path": "scripts/build_closeout_manifest.py",
+   "size": 13366
+  },
+  {
+   "path": "scripts/build_cover.py",
+   "size": 2473
+  },
+  {
+   "path": "scripts/build_execution_engineering_state.py",
+   "size": 8320
+  },
+  {
+   "path": "scripts/build_execution_evidence.py",
+   "size": 32118
+  },
+  {
+   "path": "scripts/build_execution_preflight.py",
+   "size": 18237
+  },
+  {
+   "path": "scripts/build_execution_scenario_manifest.py",
+   "size": 10635
+  },
+  {
+   "path": "scripts/build_innovation_ranking.py",
+   "size": 15242
+  },
+  {
+   "path": "scripts/build_pre_handbook.py",
+   "size": 160402
+  },
+  {
+   "path": "scripts/capture_repro_results.py",
+   "size": 2305
+  },
+  {
+   "path": "scripts/check_closeout_claims.py",
+   "size": 6824
+  },
+  {
+   "path": "scripts/closeout_boundary_check.py",
+   "size": 5588
+  },
+  {
+   "path": "scripts/closeout_evidence_index.py",
+   "size": 11272
+  },
+  {
+   "path": "scripts/combine_r24.py",
+   "size": 6988
+  },
+  {
+   "path": "scripts/d3_confirmation_run.py",
+   "size": 8221
+  },
+  {
+   "path": "scripts/d3_holdout_run.py",
+   "size": 4766
+  },
+  {
+   "path": "scripts/d3_real_run.py",
+   "size": 17893
+  },
+  {
+   "path": "scripts/deep_mine_batch.py",
+   "size": 4417
+  },
+  {
+   "path": "scripts/deep_mine_batch2.py",
+   "size": 3926
+  },
+  {
+   "path": "scripts/deep_mine_batch3.py",
+   "size": 4025
+  },
+  {
+   "path": "scripts/demo_live.py",
+   "size": 6802
+  },
+  {
+   "path": "scripts/demo_webapp.py",
+   "size": 12858
+  },
+  {
+   "path": "scripts/export_fig_data.py",
+   "size": 11375
+  },
+  {
+   "path": "scripts/factor_metric_ranges.py",
+   "size": 4990
+  },
+  {
+   "path": "scripts/figure1_plot.py",
+   "size": 6704
+  },
+  {
+   "path": "scripts/figure_data.py",
+   "size": 5398
+  },
+  {
+   "path": "scripts/four_step_pipeline.py",
+   "size": 16782
+  },
+  {
+   "path": "scripts/four_step_smoke.py",
+   "size": 5992
+  },
+  {
+   "path": "scripts/green_channel_search.py",
+   "size": 10054
+  },
+  {
+   "path": "scripts/hard_gate_demo.py",
+   "size": 3101
+  },
+  {
+   "path": "scripts/ht_pipeline_full.py",
+   "size": 22233
+  },
+  {
+   "path": "scripts/hybrid_mine.py",
+   "size": 8446
+  },
+  {
+   "path": "scripts/import_report_zips.py",
+   "size": 4316
+  },
+  {
+   "path": "scripts/ingest_wind.py",
+   "size": 14311
+  },
+  {
+   "path": "scripts/judge_examples_export.py",
+   "size": 11187
+  },
+  {
+   "path": "scripts/kronos_factor_run.py",
+   "size": 7990
+  },
+  {
+   "path": "scripts/ledger_backfill.py",
+   "size": 3195
+  },
+  {
+   "path": "scripts/live_report.py",
+   "size": 1618
+  },
+  {
+   "path": "scripts/make_code_manifest.py",
+   "size": 1093
+  },
+  {
+   "path": "scripts/make_data_manifest.py",
+   "size": 3618
+  },
+  {
+   "path": "scripts/make_release_manifest.py",
+   "size": 3360
+  },
+  {
+   "path": "scripts/metrics_distribution.py",
+   "size": 3627
+  },
+  {
+   "path": "scripts/mine_r24.py",
+   "size": 11324
+  },
+  {
+   "path": "scripts/n5_clean_ledger.py",
+   "size": 2548
+  },
+  {
+   "path": "scripts/p02_deepseek_probe.py",
+   "size": 4773
+  },
+  {
+   "path": "scripts/ppt_confirm_detail.py",
+   "size": 1389
+  },
+  {
+   "path": "scripts/ppt_fig10_11.py",
+   "size": 4277
+  },
+  {
+   "path": "scripts/ppt_fig9.py",
+   "size": 2819
+  },
+  {
+   "path": "scripts/ppt_fig_data.py",
+   "size": 3603
+  },
+  {
+   "path": "scripts/ppt_figs.py",
+   "size": 7901
+  },
+  {
+   "path": "scripts/ppt_metric_detail.py",
+   "size": 3951
+  },
+  {
+   "path": "scripts/ppt_metric_ranges.py",
+   "size": 3323
+  },
+  {
+   "path": "scripts/ppt_v3.py",
+   "size": 69374
+  },
+  {
+   "path": "scripts/prescreen_accuracy.py",
+   "size": 4289
+  },
+  {
+   "path": "scripts/prescreen_fullverify.py",
+   "size": 2949
+  },
+  {
+   "path": "scripts/r20_make_archive.py",
+   "size": 4885
+  },
+  {
+   "path": "scripts/r20_make_verdict.py",
+   "size": 2892
+  },
+  {
+   "path": "scripts/r21_bitwise_compare.py",
+   "size": 7028
+  },
+  {
+   "path": "scripts/r21_closure.py",
+   "size": 2471
+  },
+  {
+   "path": "scripts/r21_det_run.py",
+   "size": 16966
+  },
+  {
+   "path": "scripts/r21_export_batch5.py",
+   "size": 8510
+  },
+  {
+   "path": "scripts/rebuild_ht_manifest.py",
+   "size": 4073
+  },
+  {
+   "path": "scripts/recompute_closeout_numbers.py",
+   "size": 9410
+  },
+  {
+   "path": "scripts/recompute_four_way_postG3.py",
+   "size": 2811
+  },
+  {
+   "path": "scripts/record_demo.py",
+   "size": 6167
+  },
+  {
+   "path": "scripts/record_demo_v3.py",
+   "size": 8728
+  },
+  {
+   "path": "scripts/record_demo_v4.py",
+   "size": 6802
+  },
+  {
+   "path": "scripts/record_site_demo.py",
+   "size": 5466
+  },
+  {
+   "path": "scripts/record_ws_demo.py",
+   "size": 6794
+  },
+  {
+   "path": "scripts/research_chat.py",
+   "size": 2865
+  },
+  {
+   "path": "scripts/serve_data_site.py",
+   "size": 11720
+  },
+  {
+   "path": "scripts/shadow_holdout_replay.py",
+   "size": 9034
+  },
+  {
+   "path": "scripts/shadow_replay_hotfix.py",
+   "size": 4135
+  },
+  {
+   "path": "scripts/stress_delisting.py",
+   "size": 4786
+  },
+  {
+   "path": "scripts/survivorship_three_way.py",
+   "size": 3249
+  },
+  {
+   "path": "scripts/sync_doc_counts.py",
+   "size": 3833
+  },
+  {
+   "path": "scripts/task5_audit.py",
+   "size": 8337
+  },
+  {
+   "path": "scripts/task5_closeout_portable_pack.py",
+   "size": 12902
+  },
+  {
+   "path": "scripts/task5_ensemble.py",
+   "size": 26140
+  },
+  {
+   "path": "scripts/task5_execution_audit.py",
+   "size": 63206
+  },
+  {
+   "path": "scripts/task5_execution_candidate_pack.py",
+   "size": 11746
+  },
+  {
+   "path": "scripts/task5_execution_candidate_pack_v3.py",
+   "size": 20100
+  },
+  {
+   "path": "scripts/task5_execution_joint_preflight.py",
+   "size": 10572
+  },
+  {
+   "path": "scripts/task5_execution_synthetic_acceptance.py",
+   "size": 19101
+  },
+  {
+   "path": "scripts/task5_factory.py",
+   "size": 18422
+  },
+  {
+   "path": "scripts/task5_features.py",
+   "size": 9379
+  },
+  {
+   "path": "scripts/task5_final.py",
+   "size": 33041
+  },
+  {
+   "path": "scripts/task5_folds.py",
+   "size": 3760
+  },
+  {
+   "path": "scripts/task5_fusion.py",
+   "size": 14350
+  },
+  {
+   "path": "scripts/task5_fusion_formal.py",
+   "size": 7807
+  },
+  {
+   "path": "scripts/task5_inner_adapter.py",
+   "size": 19657
+  },
+  {
+   "path": "scripts/task5_label_audit.py",
+   "size": 4677
+  },
+  {
+   "path": "scripts/task5_ml.py",
+   "size": 36140
+  },
+  {
+   "path": "scripts/task5_nested.py",
+   "size": 59389
+  },
+  {
+   "path": "scripts/task5_preflight.py",
+   "size": 30124
+  },
+  {
+   "path": "scripts/task5_preflight_v2.py",
+   "size": 36171
+  },
+  {
+   "path": "scripts/task5_prep.py",
+   "size": 2737
+  },
+  {
+   "path": "scripts/task5_product.py",
+   "size": 11475
+  },
+  {
+   "path": "scripts/task5_replay_migrate_legacy.py",
+   "size": 10116
+  },
+  {
+   "path": "scripts/task5_replay_publish.py",
+   "size": 3495
+  },
+  {
+   "path": "scripts/task5_replay_verify.py",
+   "size": 4261
+  },
+  {
+   "path": "scripts/task5_replay_verify_v2.py",
+   "size": 3589
+  },
+  {
+   "path": "scripts/task5_report_figs.py",
+   "size": 6681
+  },
+  {
+   "path": "scripts/task5_seal.py",
+   "size": 20941
+  },
+  {
+   "path": "scripts/task5_select.py",
+   "size": 8819
+  },
+  {
+   "path": "scripts/task5_select_arms.py",
+   "size": 18219
+  },
+  {
+   "path": "scripts/task5_select_arms_v2.py",
+   "size": 21669
+  },
+  {
+   "path": "scripts/task5_turnover.py",
+   "size": 14029
+  },
+  {
+   "path": "scripts/task5_weight_ab.py",
+   "size": 9202
+  },
+  {
+   "path": "scripts/value_probe.py",
+   "size": 4718
+  },
+  {
+   "path": "scripts/verify_cert.py",
+   "size": 7146
+  },
+  {
+   "path": "scripts/webapp.py",
+   "size": 15799
+  },
+  {
+   "path": "scripts/workspace_server.py",
+   "size": 119975
+  },
+  {
+   "path": "tests/run_all.py",
+   "size": 17086
+  }
+ ]
+}

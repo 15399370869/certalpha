@@ -1,0 +1,62 @@
+{
+ "schema": "execution-evidence-index-v1",
+ "name": "execution-synthetic-v1.1",
+ "generated_at_utc": "2026-09-27T15:51:45Z",
+ "generator": "scripts/build_execution_evidence.py",
+ "binds": {
+  "protocol_sha256": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
+  "test_manifest_head": "7bbebee8b89020fe4294e23f91afe19bf7067325",
+  "test_manifest_sha256": "6100bd340d77f7b05237cde043bd0e8127188973dc98e70422c63d9c1394677d",
+  "git_head": "cbea9a4d58fdf8b17cb84a6c056f10a57ade8241",
+  "preflight_status": "EXECUTION-SYNTHETIC-PIT-PASS"
+ },
+ "hash_envelope": "manifest.json (schema execution-evidence-v1) 持本索引与全部产物 sha256",
+ "files": [
+  "protocol.json",
+  "protocol.md",
+  "protocol_sha256.txt",
+  "execution_preflight.json",
+  "test_count.json",
+  "run_all.log",
+  "pit_probe.json",
+  "fee_golden_cases.json",
+  "accounting_golden_cases.json",
+  "capacity_monotonicity.json",
+  "atomic_publish_test.json",
+  "evidence_manifest.json"
+ ],
+ "loader_calls": {
+  "outer": 0,
+  "holdout": 0,
+  "final": 0
+ },
+ "sections": {
+  "pit_probe": {
+   "pass": true,
+   "probes": "8/8"
+  },
+  "fee_golden": {
+   "pass": true,
+   "cases": "19/19"
+  },
+  "accounting": {
+   "pass": true
+  },
+  "capacity": {
+   "pass": true,
+   "checks": "7/7"
+  },
+  "atomic": {
+   "pass": true,
+   "checks": "5/5"
+  }
+ },
+ "flags": {
+  "outer_execution": "NOT-AUTHORIZED",
+  "real_outer_results": "NONE",
+  "batch5": "NOT-CONSUMED",
+  "g16": "RED-EXPECTED",
+  "c5": "NOT-STARTED",
+  "model_retrained": false
+ }
+}

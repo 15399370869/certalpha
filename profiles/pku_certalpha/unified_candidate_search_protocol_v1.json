@@ -1,0 +1,157 @@
+{
+  "schema_version": "unified-candidate-search-protocol-v1",
+  "protocol_id": "certalpha_unified_candidate_search_v1",
+  "protocol_version": "1.1.0",
+  "status": "registered",
+  "purpose": "所有搜索器共享同一候选身份、血缘、三层语义去重与奖励合同；工程失败和重复尝试完整记账但不得更新优化器。",
+  "candidate_contract": {
+    "schema_version": "factor-candidate-v1",
+    "required_fields": [
+      "candidate_id",
+      "expression",
+      "canonical_expression",
+      "ast_hash",
+      "operator_family",
+      "parameters",
+      "economic_hypothesis_id",
+      "parent_candidates",
+      "generation_method",
+      "complexity",
+      "similarity_cluster"
+    ],
+    "generation_methods": [
+      "random_search",
+      "alpha_score",
+      "rule_grid",
+      "tpe",
+      "thompson_sampling",
+      "genetic_programming",
+      "llm_proposal"
+    ],
+    "ast_hash": "sha256(canonical_expression), full 64 lowercase hex",
+    "similarity_cluster": "sha256(canonical AST after numeric constants and top-level direction are normalized)[:16]",
+    "complexity": "number of AST Call nodes; same definition as factor_search.static_checks",
+    "formal_hypothesis_rule": "正式候选 economic_hypothesis_id 不得为 EXPLORATORY_UNLINKED"
+  },
+  "semantic_dedup": {
+    "schema_version": "semantic-dedup-v1",
+    "decision_order": [
+      "ast_exact",
+      "algebraic",
+      "rank_order",
+      "behavior_similarity"
+    ],
+    "ast_exact": "历史 canonical AST 身份；覆盖加法/乘法交换律与结合律、双重负号；不得因升级静默改写旧哈希",
+    "algebraic": {
+      "rules": [
+        "有限数值常量折叠",
+        "加零、减零、乘一、除一、乘零与 x-x",
+        "delay(delay(x,a),b) = delay(x,a+b)",
+        "ts_sum(x,w)/w = ts_mean(x,w)"
+      ],
+      "claim_boundary": "保守代数等价；不对数据依赖算子作经验性改写"
+    },
+    "rank_order": {
+      "rules": [
+        "严格单调仿射变换保留同一顺序键并单独记录方向",
+        "rank(rank(x)) 与 rank(x) 同键",
+        "scale(rank(x))、rank(scale(x)) 与 rank(x) 同键"
+      ],
+      "claim_boundary": "仅表示横截面排序等价，不表示原始数值严格相等"
+    },
+    "behavior_similarity": {
+      "sample_rule": "mine 内等距抽取最多64日，并按该样本日 close 有效覆盖数降序、证券代码升序确定最多60只证券；data_version 与有序日期/证券列表共同重算 SHA256；不得读取 select、outer 或 holdout",
+      "top_k": 30,
+      "thresholds": {
+        "min_common": 500,
+        "output_abs_corr": 0.995,
+        "rank_abs_corr": 0.995,
+        "top_k_overlap": 0.9,
+        "observed_mask_jaccard": 0.99
+      },
+      "features": [
+        "output correlation",
+        "cross-sectional rank correlation",
+        "Top-K overlap",
+        "missing-pattern Jaccard",
+        "direction equivalence"
+      ],
+      "claim_boundary": "冻结样本上的行为冗余证据，不是数学等价、独立样本外有效性或未来收益证据"
+    },
+    "update_rule": "任一层判为重复时仍计入候选预算与失败分母，但不得进入 TPE、Bandit 或 GP 奖励更新"
+  },
+  "reward_contract": {
+    "schema_version": "search-reward-v1",
+    "weights": {
+      "sample_quality": 0.5,
+      "turnover_penalty": 0.1,
+      "cost_penalty": 0.1,
+      "complexity_penalty": 0.05,
+      "correlation_penalty": 0.1,
+      "instability_penalty": 0.1,
+      "missingness_penalty": 0.05
+    },
+    "formula": "0.50*sample_quality - 0.10*turnover_penalty - 0.10*cost_penalty - 0.05*complexity_penalty - 0.10*correlation_penalty - 0.10*instability_penalty - 0.05*missingness_penalty",
+    "normalization": {
+      "sample_quality": "clip(input,-1,1); formal mode requires inner_oos_quality",
+      "turnover_penalty": "clip(turnover,0,1)",
+      "cost_penalty": "clip(total_cost_bps / 50,0,1); if absent derive turnover*round_trip_cost_bps",
+      "complexity_penalty": "clip(complexity/8,0,1)",
+      "correlation_penalty": "clip(max_abs_corr_incumbent,0,1)",
+      "instability_penalty": "1-clip(stability,0,1)",
+      "missingness_penalty": "1-clip(coverage,0,1)"
+    },
+    "default_round_trip_cost_bps": 18.8,
+    "cost_penalty_reference_bps": 50.0,
+    "formal_quality_sources": [
+      "inner_oos"
+    ],
+    "exploratory_quality_sources": [
+      "inner_oos",
+      "exploratory_mine_proxy"
+    ],
+    "inner_oos_definition": {
+      "scope": "mine interval only; four chronological contiguous blocks; never select, outer or holdout",
+      "minimum_observations_per_block": 20,
+      "formula": "clip(0.7*mean(block_rankic)/0.03 + 0.3*min(block_rankic)/0.02,-1,1)",
+      "claim_boundary": "inner temporal validation used as adaptive search feedback; not independent OOS evidence"
+    },
+    "engineering_failure_statuses": [
+      "proposal_invalid",
+      "static_rejected",
+      "duplicate_rejected",
+      "lookahead_rejected",
+      "certification_error",
+      "evaluation_error",
+      "engineering_failed"
+    ],
+    "economic_statuses": [
+      "mine_passed",
+      "mine_rejected"
+    ],
+    "update_rule": "eligible_for_update=true and total_reward is finite; engineering failures always false with total_reward=null"
+  },
+  "comparison_contract": {
+    "methods": [
+      "random_search",
+      "alpha_score",
+      "tpe",
+      "thompson_sampling",
+      "genetic_programming",
+      "llm_proposal"
+    ],
+    "requirements": [
+      "same candidate schema and canonicalizer",
+      "same reward contract and normalization",
+      "same DSL, data, protocol, budget and evaluation path",
+      "all proposals including failures stay in the attempt denominator",
+      "engineering failures never enter TPE, Bandit or GP updates"
+    ]
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

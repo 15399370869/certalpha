@@ -1,0 +1,868 @@
+{
+  "generated_at": "2026-09-28 17:02:19",
+  "python": "3.12.13",
+  "io_encoding": "utf-8",
+  "files": 83,
+  "passed": 1545,
+  "total": 1545,
+  "skipped": 0,
+  "static_only_files": [],
+  "failed_files": [],
+  "file_results": [
+    {
+      "file": "test_alt_factor.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_audit3_fixes.py",
+      "passed": 10,
+      "total": 10,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_barra_ht_methods.py",
+      "passed": 31,
+      "total": 31,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_chat_router.py",
+      "passed": 7,
+      "total": 7,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_closeout_audit_fixes.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_closeout_evidence_index.py",
+      "passed": 3,
+      "total": 3,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_closeout_portable_pack_gates.py",
+      "passed": 8,
+      "total": 8,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_combination.py",
+      "passed": 35,
+      "total": 35,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_combination_optimizations.py",
+      "passed": 40,
+      "total": 40,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_combination_rl_papers.py",
+      "passed": 41,
+      "total": 41,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_adapter_gates.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_c2_gates.py",
+      "passed": 12,
+      "total": 12,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_c3_gates.py",
+      "passed": 9,
+      "total": 9,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_candidate_pack_gates.py",
+      "passed": 8,
+      "total": 8,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_core.py",
+      "passed": 23,
+      "total": 23,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_fold_runner_gates.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_outer_path_gates.py",
+      "passed": 7,
+      "total": 7,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_execution_p1_gates.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_export_jq.py",
+      "passed": 19,
+      "total": 19,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_export_jq_semantics.py",
+      "passed": 19,
+      "total": 19,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_f4_seal_registry.py",
+      "passed": 15,
+      "total": 15,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_f5_num_trials.py",
+      "passed": 3,
+      "total": 3,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_fund_loader.py",
+      "passed": 5,
+      "total": 5,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_fusion_inner_folds_v2.py",
+      "passed": 22,
+      "total": 22,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_fusion_inner_folds_v3.py",
+      "passed": 23,
+      "total": 23,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_fusion_selection_core.py",
+      "passed": 35,
+      "total": 35,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_governance_adversarial.py",
+      "passed": 18,
+      "total": 18,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_holdout.py",
+      "passed": 29,
+      "total": 29,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_holdout_dashboard.py",
+      "passed": 20,
+      "total": 20,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_hybrid_miner.py",
+      "passed": 25,
+      "total": 25,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_inner_adapter_v1.py",
+      "passed": 26,
+      "total": 26,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_integration.py",
+      "passed": 26,
+      "total": 26,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_kb_rag.py",
+      "passed": 18,
+      "total": 18,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_kronos_bridge.py",
+      "passed": 21,
+      "total": 21,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_live_report.py",
+      "passed": 15,
+      "total": 15,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_llm_evolve.py",
+      "passed": 19,
+      "total": 19,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_manifests.py",
+      "passed": 5,
+      "total": 5,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_ml_rank_semantics.py",
+      "passed": 13,
+      "total": 13,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_ml_rank_semantics_prod.py",
+      "passed": 7,
+      "total": 7,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_official_metric.py",
+      "passed": 16,
+      "total": 16,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_ops_pack.py",
+      "passed": 60,
+      "total": 60,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_panel_loader.py",
+      "passed": 22,
+      "total": 22,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_paper_miner.py",
+      "passed": 27,
+      "total": 27,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_pipeline_fourstep.py",
+      "passed": 26,
+      "total": 26,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_pit_cache.py",
+      "passed": 17,
+      "total": 17,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_preflight_lock_gates.py",
+      "passed": 8,
+      "total": 8,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_preprocess.py",
+      "passed": 32,
+      "total": 32,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_pricing_power.py",
+      "passed": 15,
+      "total": 15,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_principles_chat.py",
+      "passed": 27,
+      "total": 27,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_r14_audit_fixes.py",
+      "passed": 18,
+      "total": 18,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_r15_governance_fixes.py",
+      "passed": 20,
+      "total": 20,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_r16_governance_fixes.py",
+      "passed": 13,
+      "total": 13,
+      "status": "",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_r18_evidence_chain.py",
+      "passed": 57,
+      "total": 57,
+      "status": "green",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_r19_preflight_gate.py",
+      "passed": 39,
+      "total": 39,
+      "status": "green",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_readings_upgrade.py",
+      "passed": 18,
+      "total": 18,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_replay_evidence_gate.py",
+      "passed": 7,
+      "total": 7,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_replay_legacy_migration_v1.py",
+      "passed": 7,
+      "total": 7,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_replay_package_security.py",
+      "passed": 19,
+      "total": 19,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_replay_publication.py",
+      "passed": 7,
+      "total": 7,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_replay_return_security.py",
+      "passed": 31,
+      "total": 31,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_replay_run_identity.py",
+      "passed": 2,
+      "total": 2,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_sandbox.py",
+      "passed": 21,
+      "total": 21,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_sandbox_escape.py",
+      "passed": 6,
+      "total": 6,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_smoke.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_smoke_nested_synthetic.py",
+      "passed": 28,
+      "total": 28,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_spec_grid_report.py",
+      "passed": 28,
+      "total": 28,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_spec_grid_wiring.py",
+      "passed": 18,
+      "total": 18,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_state_llm.py",
+      "passed": 11,
+      "total": 11,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_state_schema.py",
+      "passed": 11,
+      "total": 11,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_features.py",
+      "passed": 6,
+      "total": 6,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_governance.py",
+      "passed": 25,
+      "total": 25,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_lookahead_v2.py",
+      "passed": 12,
+      "total": 12,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_masks.py",
+      "passed": 22,
+      "total": 22,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_nested_core.py",
+      "passed": 18,
+      "total": 18,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_p0_governance.py",
+      "passed": 83,
+      "total": 83,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_task5_seal_production.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_test_manifest_isolation.py",
+      "passed": 11,
+      "total": 11,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_timeline2015.py",
+      "passed": 23,
+      "total": 23,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_trial_ledger.py",
+      "passed": 10,
+      "total": 10,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_turnover.py",
+      "passed": 6,
+      "total": 6,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_value_loader.py",
+      "passed": 9,
+      "total": 9,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_wind_loader.py",
+      "passed": 11,
+      "total": 11,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    },
+    {
+      "file": "test_workspace_security.py",
+      "passed": 11,
+      "total": 11,
+      "status": "pass",
+      "static_only": false,
+      "skipped": 0,
+      "returncode": 0,
+      "ok": true
+    }
+  ],
+  "inventory_sha256": "f2d12c2941fc77791cf603ff7bca123db7a121dcdb97d56b023382382ea7a3fd",
+  "requirements_lock_sha256": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d",
+  "code_manifest_hash": "daa3db17824657777c8974655b3ac2eb8c71cde7f675cf5be3f0be7932e7a3c8",
+  "data_manifest_hash": "d9743dc99198d8999701cc08c9b46ec5655eec6a3d182dcdca192a11bf0dfc6b",
+  "log_sha256": "dc0c3b94ea7ecce05cba15bc37127653989015797efa7c6f20152575ca5eb8c1",
+  "log_path": "run_all_20260928T084017.log",
+  "log_scope": "stdout: test loop through summary banner (manifest written after)",
+  "schema_version": "test-manifest-v1",
+  "repo_root_hash": "813edaa9c42bdedfe8e802c0d853cf8b109f655b31b5ee6fd2d564eb027f9c42",
+  "worktree_id": "c4d8e42087809cee",
+  "head_sha": "f14a342d5c2462d8a72b8f1ecd68686c9adca77a",
+  "branch": "master",
+  "dirty": false,
+  "dirty_paths": [],
+  "runtime_noise_paths": [
+    "M tests/_r5_fixtures/g15_gate/fold1/.score_lock",
+    " M tests/_r5_fixtures/g15_gate/nested_score_once.jsonl",
+    " M tests/_r5_fixtures/g15_scope/y_scope.2020-06-30.61b0a45a.meta.json",
+    " M tests/_r5_fixtures/report_nd/nested_report.json",
+    " M tests/catboost_info/catboost_training.json",
+    " M tests/catboost_info/time_left.tsv"
+  ],
+  "started_at": "2026-09-28T08:40:17Z",
+  "ended_at": "2026-09-28T09:02:19Z",
+  "command": "python tests/run_all.py"
+}

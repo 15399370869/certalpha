@@ -1,0 +1,1038 @@
+diff --git a/certalpha/research_chat.py b/certalpha/research_chat.py
+index 64c89f9..5bc21a8 100644
+--- a/certalpha/research_chat.py
++++ b/certalpha/research_chat.py
+@@ -32,9 +32,31 @@ from .hermes_bridge import HermesBridge
+ from .llm_adapter import _extract_json
+ 
+ MAX_TURNS = 8                 # 一次用户输入内最多工具往返
++# 真实预筛会写入研究台账并消耗计算预算，不能让模型在同一用户回合内试错搜索。
++# 批量探索必须另走显式、预注册且用户确认的工作流，不能借对话工具循环隐式发生。
++MAX_MINE_CALLS_PER_TURN = 1
+ FETCH_CHARS = 14000           # 回喂给模型的单页正文上限
+ 
+ 
++_USER_FACTOR_NAME_RE = re.compile(
++    r"(?:名称|名字|命名|name)\s*(?:为|是)?\s*[:：=]?\s*[「“\"']?"
++    r"([^\n，,。；;！!？?「」“”\"']{1,80})",
++    flags=re.IGNORECASE,
++)
++_USER_CONFIRM_RE = re.compile(r"(?:严格\s*确认|确认检验|运行确认|进入\s*confirm|确认\s*回测)", re.I)
++
++
++def _user_approved_factor_name(text: str) -> str:
++    """只接受本轮用户显式写出的因子名称，不能由模型替用户命名。"""
++    m = _USER_FACTOR_NAME_RE.search(str(text or ""))
++    return m.group(1).strip() if m else ""
++
++
++def _user_approved_confirmation(text: str) -> bool:
++    """严格确认必须是当前消息里的明确授权，不能从预筛成功或旧消息推断。"""
++    return bool(_USER_CONFIRM_RE.search(str(text or "")))
++
++
+ # ---------------------------------------------------------------------------
+ # 网页抓取(标准库, 无三方依赖)
+ # ---------------------------------------------------------------------------
+@@ -144,7 +166,8 @@ class _Tools:
+                  notes_dir: str = ""):
+         self.bridge = bridge or HermesBridge().load()
+         self.notes_dir = Path(notes_dir)
+-        self.sources: list[dict] = []   # 本轮来源账本 [{n, id, url, title}]
++        # evidence_level 描述来源可支持的范围；不把摘要检索误作已验证结论。
++        self.sources: list[dict] = []   # [{n, id, url, title, excerpt, evidence_level}]
+         self.last_results: list[dict] = []
+         # 无行情缓存 → mine_factor 自动走合成面板演示回退(与网页端同口径)
+         try:
+@@ -166,7 +189,12 @@ class _Tools:
+             im = _re.search(r"ID:\s*([\w.\-/:]+?)(?:v\d+)?\s*\|", blk)
+             if tm and im:
+                 aid, title = im.group(1), tm.group(1).strip()
+-                self._register_source(aid, f"https://arxiv.org/abs/{aid}", title)
++                sm = _re.search(r"(?:摘要|Abstract)\s*[:：]\s*(.+)", blk,
++                                flags=_re.I | _re.S)
++                excerpt = _re.sub(r"\s+", " ", sm.group(1)).strip()[:360] if sm else ""
++                self._register_source(
++                    aid, f"https://arxiv.org/abs/{aid}", title, excerpt=excerpt,
++                    evidence_level="论文摘要检索线索（未完成原文核验）")
+ 
+     def search_papers(self, query: str, max_results: int = 5) -> str:
+         try:
+@@ -196,7 +224,9 @@ class _Tools:
+             aid = (e.findtext("a:id", "", ns) or "").split("/abs/")[-1]
+             summ = (e.findtext("a:summary", "", ns) or "").strip()[:300]
+             url = f"https://arxiv.org/abs/{aid}"
+-            self._register_source(aid, url, title)
++            self._register_source(
++                aid, url, title, excerpt=summ,
++                evidence_level="论文摘要检索线索（未完成原文核验）")
+             results.append({"id": aid, "url": url, "title": title})
+             lines.append(f"[{aid}] {title}\n  摘要: {summ}\n  全文: {url}")
+         self.last_results = results or self.last_results
+@@ -242,17 +272,27 @@ class _Tools:
+         title = (e.findtext("a:title", "", ns) or "").strip().replace("\n", " ")
+         aid = (e.findtext("a:id", "", ns) or "").split("/abs/")[-1]
+         summ = (e.findtext("a:summary", "", ns) or "").strip()[:400]
+-        self._register_source(aid, f"https://arxiv.org/abs/{aid}", title)
++        self._register_source(
++            aid, f"https://arxiv.org/abs/{aid}", title, excerpt=summ,
++            evidence_level="论文摘要检索线索（未完成原文核验）")
+         return (f"(随机分类 {cat})\n[{aid}] {title}\n摘要: {summ}\n"
+                 f"全文: https://arxiv.org/abs/{aid}")
+ 
+     # ------------------------------------------------------------------
+-    def _register_source(self, sid: str, url: str, title: str) -> int:
++    def _register_source(self, sid: str, url: str, title: str, *,
++                         excerpt: str = "",
++                         evidence_level: str = "来源链接（待核验）") -> int:
+         for s in self.sources:
+             if s["id"] == sid:
++                if excerpt and not s.get("excerpt"):
++                    s["excerpt"] = excerpt[:500]
++                if evidence_level.startswith("网页原文"):
++                    s["evidence_level"] = evidence_level
+                 return s["n"]
+         n = len(self.sources) + 1
+-        self.sources.append({"n": n, "id": sid, "url": url, "title": title})
++        self.sources.append({"n": n, "id": sid, "url": url, "title": title,
++                             "excerpt": excerpt[:500],
++                             "evidence_level": evidence_level})
+         return n
+ 
+     # ------------------------------------------------------------------
+@@ -422,6 +462,33 @@ class _Tools:
+             return "(mine_factor 需要非空 expression)"
+         if mode not in ("prescreen", "confirm"):
+             mode = "prescreen"
++        # 统一前置检查(方案 §5.1, 2026-10-15): 聊天与单条/批量入口同一套候选级
++        # 规则(身份/查重/方向; confirm 另过证据门在上游授权链)。拒绝 → 不起子进程、
++        # 不消耗正式检验预算(§5 验收), 与 HTTP 路径 409 同语义。
++        try:
++            from .unified_precheck import precheck as _pc
++            _hist: list = []
++            _hf = Path(RUNS_DIR) / "workspace" / "history.jsonl"
++            if _hf.exists():
++                for _line in _hf.read_text(encoding="utf-8",
++                                           errors="replace").splitlines():
++                    _line = _line.strip()
++                    if not _line:
++                        continue
++                    try:
++                        _hist.append(_json.loads(_line))
++                    except _json.JSONDecodeError:
++                        continue
++            _res = _pc({"expression": expr, "name": name or "",
++                        "hypothesis": hypothesis or "", "family": family or "",
++                        "mechanism": ""}, mode,
++                       history_rows=_hist, authorization={"via": "chat"})
++        except Exception as _pe:  # noqa: BLE001 — 检查自身故障: fail-closed, 不放行
++            return (f"[挖掘未执行] 统一前置检查不可用(fail-closed): "
++                    f"{type(_pe).__name__}: {str(_pe)[:160]}")
++        if not _res["allowed"]:
++            return (f"[挖掘未执行] 统一前置检查拒绝({mode}→{_res['status']}): "
++                    f"{_res['reason']}")
+         run_dir = Path(RUNS_DIR) / "workspace" / f"chat_{_uuid.uuid4().hex[:8]}"
+         run_dir.mkdir(parents=True, exist_ok=True)
+         started_at = time.strftime("%Y-%m-%d %H:%M:%S")
+@@ -675,10 +742,12 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
+    三态行情适配/涨跌停停牌ST守卫/T+1成交), 并自动存入策略库。
+    **name 必须使用用户亲自命名的名字**——生成代码前先问用户"这个策略叫什么名字?",
+    用户没给名字之前不得调用本动作(不得替用户起名)。
+-- **严格确认纪律(必须遵守)**: 每次 mine_factor(mode=prescreen) 结果为 success
+-  (预筛通过)后, 必须紧接着再调用一次 mine_factor(mode=confirm, 同表达式同名)
+-  完成严格验证(前视/DSR/PBO/holdout 全链), 不得停在预筛就汇报。预筛被拒则如实
+-  汇报拒绝原因并换假设继续。历史结果页必须能看到 confirm 记录。
++- **真实预筛授权与停止纪律(必须遵守)**: `mine_factor` 只可在当前用户消息显式写出
++  `名称：<因子名>` 或“命名为 <因子名>”时调用，且 JSON 的 `name` 必须逐字匹配该名称；
++  用户未显式命名时只能提出候选和请求确认，禁止替用户起名或启动真实预筛。每个用户回合
++  最多调用一次 `mine_factor`；无论预筛成功、拒绝、重复还是失败，都必须立刻 `reply` 汇报，
++  不得自动换候选、重复试错或自动进入 `confirm`。严格确认和下一候选均需用户在下一条消息
++  明确授权并重新写出名称。历史结果页仍须如实保留每次已获授权的运行。
+ - {"action":"save_digest","title":"...","problem":"...","method":"...",
+    "evidence":"...","conclusion":"...","factor_ideas":"...",
+    "citations":[编号或URL]}     精读概要落盘(结构: 问题/方法/数据与实证/
+@@ -689,6 +758,25 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
+ 正文只基于已抓取文本; 精读概要的"可挖掘因子方向"须说明经济机制与数学形式。
+ **引用来源必须来自本轮 search_papers/fetch_url 爬取到的真实网页, 格式:
+ "标题 | https://…" 并给出可点击链接; 禁止引用本地知识库文档, 禁止编造链接。**
++**经济理论假设生成契约（必须逐项输出，不得跳项或先给公式）**：当用户要求提出、改写或
++评估因子假设时，先检索至少一条相关来源；随后在最终 reply 中固定使用以下七个小节：
++1. 市场异常或经济机制；2. 可证伪假设；3. 可观测变量；4. 因子表达式；5. 已知失效场景；
++6. 所需验证口径；7. 证据来源与可信等级。第 7 节每条来源都必须给出“论文标题、完整链接、
++不超过 60 字的原文/摘要摘录、证据等级”。证据等级只能使用：
++“网页原文摘录（须人工核验）”“论文摘要检索线索（未完成原文核验）”或“无直接证据”；
++不得把摘要检索称为因果证明、不得编造摘录。若无可核验来源，明确写“无直接证据”，并停止
++把该假设描述为有理论支持。
++提出因子假设的最后一次 reply 必须附带结构化合同字段 contract(与七节一一对应, 供系统校验):
++{"action":"reply","text":"面向用户的七节正文","contract":{"mechanism":"…",
++"falsifiable_hypothesis":"…","observable_variable":"…","expression":"…",
++"failure_scenarios":"…","validation_scope":"…",
++"sources":[{"title":"…","url":"https://…","excerpt":"不超过60字原文摘录",
++"evidence_level":"三档枚举之一"}],
++"claims":[{"claim_id":"C1","source_url":"https://…","locator":"页码/段落/字符偏移",
++"inference_type":"direct|indirect",
++"support_status":"supported|contradicted|background|insufficient"}]}}
++普通问答不带 contract。系统校验七字段完整性与引用是否来自本轮检索记录; 不完整会退回
++补全一次, 仍不完整按草稿对待并停止晋级, 不得表述为理论已核验。
+ **链接回显纪律: 凡本轮调用过 search_papers / random_paper / fetch_url, 结束前的
+ 最后一次 reply 必须包含「📎 文章链接」小节, 逐条列出本轮爬取到的每篇文章
+ (标题 | 完整 URL, 一行一条, URL 从工具结果原样复制, 不得省略或缩写);
+@@ -710,7 +798,11 @@ ts_count/ema/sign/ts_rank/idx_max/idx_min/resi/rsquare/wma/clip; 禁止任何其
+ - 成功项标 [OK], 失败项标 🚫 或 [X]; 段落间空一行; 中英文之间加空格。
+ - 多因子对比一律用 Markdown 表格: 表头分隔线, 数值列保留 3 位小数, 判定列用 🚫/[OK]。
+ - 专业术语首次出现附中文全称, 如 ICIR(信息系数信息比率)、PBO(回撤缓冲区)。
+-- 报告末尾附「Word 样式映射建议」小段(字体/字号/行距), 便于用户复制进 Word。
++- 内部 Word 排版契约（不得在对话中提及、复述、附录或生成「样式映射建议」）：
++  标题对应 Word 微软雅黑加粗：一级 16pt、二级 14pt、三级 12pt；正文对应宋体/Times New Roman
++  11pt、1.5 倍行距、段前段后 6pt；独立公式对应 Cambria Math 11pt 且居中；表格 9pt、
++  表头加粗浅灰底纹（RGB 240,240,240）、0.5pt 边框；关键数值加粗并以深蓝
++  （RGB 0,70,150）强调。网页对话只输出内容语义与 Markdown 结构，不输出任何上述样式说明。
+ - 格式化不得改变事实与数值本身, 只重排呈现。"""
+ 
+ 
+@@ -735,6 +827,11 @@ class ChatSession:
+         # 由 ChatManager 每轮刷新; CLI 不传 → 永不中断(原行为)。
+         self.cancel_check = cancel_check
+         self.history: list[dict] = []   # 跨输入的对话记忆(用户/助手摘要级)
++        # 下列字段只覆盖当前 user turn；每次 send() 起始处会重置。
++        self._turn_mine_calls = 0
++        self._turn_approved_name = ""
++        self._turn_confirm_authorized = False
++        self._turn_terminal_reply = ""
+ 
+     def _emit(self, ev: dict):
+         if self.on_event:
+@@ -754,7 +851,9 @@ class ChatSession:
+             elif act == "fetch_url":
+                 url = str(cmd.get("url", ""))
+                 text = fetch_url_text(url)
+-                self.tools._register_source(url, url, url)
++                self.tools._register_source(
++                    url, url, url, excerpt=" ".join(text.split())[:500],
++                    evidence_level="网页原文摘录（须人工核验其与假设的对应关系）")
+                 out = f"(已抓取 {url}, 正文 {len(text)} 字符)\n{text}"
+             elif act == "random_paper":
+                 out = self.tools.random_paper(str(cmd.get("topic", "")))
+@@ -773,15 +872,53 @@ class ChatSession:
+                     str(cmd.get("factor_ideas", "")),
+                     list(cmd.get("citations") or []))
+             elif act == "mine_factor":
+-                out = self.tools.mine_factor(
+-                    str(cmd.get("expression", "")),
+-                    name=str(cmd.get("name", "")),
+-                    hypothesis=str(cmd.get("hypothesis", "")),
+-                    family=str(cmd.get("family", "price_volume")),
+-                    mode=str(cmd.get("mode", "prescreen")),
+-                    data_source=str(cmd.get("data_source", "static")),
+-                    universe=str(cmd.get("universe", "zz1000")),
+-                    timeout_s=int(cmd.get("timeout_s") or 600))
++                requested_name = str(cmd.get("name", "")).strip()
++                requested_mode = str(cmd.get("mode", "prescreen")).strip()
++                if not self._turn_approved_name:
++                    out = ("[挖掘未执行] 本轮用户未用“名称：因子名”或“命名为因子名”"
++                           "明确授权。请先给候选命名，得到用户确认后才能启动真实预筛。")
++                    self._turn_terminal_reply = (
++                        "本轮未启动预筛：尚未获得你明确指定的因子名称。\n\n"
++                        "请回复 `名称：<因子名>`，并说明要测试的候选；收到后我最多执行一次预筛，"
++                        "再向你报告结果。")
++                elif requested_name != self._turn_approved_name:
++                    out = (f"[挖掘未执行] 模型提交的名称“{requested_name or '（空）'}”与本轮用户"
++                           f"明确名称“{self._turn_approved_name}”不一致。")
++                    self._turn_terminal_reply = (
++                        "本轮未启动预筛：候选名称没有匹配你明确给出的名称。\n\n"
++                        f"如要测试，请在下一条消息明确写 `名称：{self._turn_approved_name}`，"
++                        "并附上要运行的表达式或确认使用当前候选。")
++                elif requested_mode == "confirm" and not self._turn_confirm_authorized:
++                    out = "[挖掘未执行] 严格确认需要当前消息中的明确确认授权。"
++                    self._turn_terminal_reply = (
++                        "本轮未启动严格确认：预筛通过不等于已获确认授权。\n\n"
++                        f"如需继续，请在下一条消息明确写 `名称：{self._turn_approved_name}`，"
++                        "并写明“运行严格确认”。")
++                elif self._turn_mine_calls >= MAX_MINE_CALLS_PER_TURN:
++                    out = (f"[挖掘未执行] 本轮真实预筛额度已用完 "
++                           f"({self._turn_mine_calls}/{MAX_MINE_CALLS_PER_TURN})。")
++                    self._turn_terminal_reply = (
++                        "本轮自动挖掘已停止：每个用户回合最多执行一次真实预筛。\n\n"
++                        "如需测试另一个候选，请在下一条消息明确确认并重新给出名称。")
++                else:
++                    self._turn_mine_calls += 1
++                    out = self.tools.mine_factor(
++                        str(cmd.get("expression", "")),
++                        name=requested_name,
++                        hypothesis=str(cmd.get("hypothesis", "")),
++                        family=str(cmd.get("family", "price_volume")),
++                        mode=requested_mode,
++                        data_source=str(cmd.get("data_source", "static")),
++                        universe=str(cmd.get("universe", "zz1000")),
++                        timeout_s=int(cmd.get("timeout_s") or 600))
++                    status_m = re.search(r"\[挖掘结果\]\s*status=([a-z_]+)", out)
++                    status = status_m.group(1) if status_m else "completed"
++                    self._turn_terminal_reply = (
++                        f"本轮真实预筛已完成（{self._turn_mine_calls}/"
++                        f"{MAX_MINE_CALLS_PER_TURN}，状态：{status}）。\n\n"
++                        "为避免 AI 在同一轮自动试错或扩大搜索自由度，本轮不会继续测试其他候选，"
++                        "也不会自动进入严格确认。请先查看上述结果；若要继续，请在下一条消息"
++                        "明确给出 `名称：<因子名>` 并确认要测试的候选。")
+             elif act == "list_factor_history":
+                 out = self.tools.list_factor_history(
+                     str(cmd.get("expression", "")),
+@@ -793,28 +930,93 @@ class ChatSession:
+                     hypothesis=str(cmd.get("hypothesis", "")),
+                     save=bool(cmd.get("save", True)))
+             elif act == "reply":
+-                return "__REPLY__" + str(cmd.get("text", ""))
++                text = str(cmd.get("text", ""))
++                contract = cmd.get("contract")
++                if isinstance(contract, dict) and contract:
++                    gate = self._contract_gate(contract)
++                    if gate.startswith("__REPAIR__"):
++                        # 契约缺字段: 有限格式修复(整轮仅 1 次), 本回复不作终局输出,
++                        # 修复文案作为工具结果回喂模型(方案 §3.2)
++                        return gate[len("__REPAIR__"):]
++                    return "__REPLY__" + text + gate
++                return "__REPLY__" + text
+             else:
+                 out = f"(未知 action: {act})"
+         except Exception as e:  # noqa: BLE001 — 工具失败回喂模型, 不炸会话
+             out = (f"(工具执行失败 {type(e).__name__}: {e}; "
+                    f"请如实告知用户或改用其他动作)")
+-        ok = not out.startswith("(工具执行失败")
++        ok = not (out.startswith("(工具执行失败") or out.startswith("[挖掘未执行]"))
+         self._emit({"type": "tool", "action": act,
+                     "ok": ok,
+                     "dur_ms": int((time.perf_counter() - t0) * 1000),
+-                    "preview": out[:240]})
++                    "preview": out[:240],
++                    "mine_budget_used": self._turn_mine_calls if act == "mine_factor" else None,
++                    "mine_budget_limit": MAX_MINE_CALLS_PER_TURN if act == "mine_factor" else None})
+         # 爬取类工具成功后: 把来源账本快照作为事件回显(确定性, 不依赖模型自觉)
+         if ok and act in ("search_papers", "random_paper", "fetch_url") \
+                 and self.tools.sources:
+             self._emit({"type": "sources",
+                         "items": [{"n": s["n"], "title": s["title"] or s["id"],
+-                                   "url": s["url"]} for s in self.tools.sources]})
++                                   "url": s["url"],
++                                   "excerpt": s.get("excerpt", ""),
++                                   "evidence_level": s.get("evidence_level", "来源链接（待核验）")}
++                                  for s in self.tools.sources]})
+         return out
+ 
++    def _contract_gate(self, contract: dict) -> str:
++        """七段结构化合同校验(方案 §3.1/§3.2, 2026-10-15)。
++
++        完整性 → 有限格式修复(整轮仅 1 次, 返回 __REPAIR__ 由调用方转回喂) →
++        引用与本轮检索账本比对(防编造) → 证据支持状态(摘要线索/自产笔记不计
++        原始支持, §4.1)。结果以页脚注记附加给用户; 草稿状态明确停止晋级。
++        """
++        from .seven_contract import (validate, check_citations,
++                                     theory_support, repair_hint)
++        v = validate(contract)
++        if not v["ok"] and not self._turn_contract_repaired:
++            self._turn_contract_repaired = True
++            return "__REPAIR__" + repair_hint(v["missing"], v["errors"])
++        ledger = getattr(self.tools, "sources", None) or []
++        cites = check_citations(contract, ledger)
++        sup = theory_support(contract, ledger)
++        if v["ok"]:
++            self._turn_contract_status = ("draft" if sup["status"] != "supported"
++                                          else "complete")
++        else:
++            self._turn_contract_status = "draft"
++        lines: list[str] = []
++        if not v["ok"]:
++            miss = ", ".join(list(v["missing"]) + list(v["errors"])[:4]) or "-"
++            lines.append(f"[契约状态: 草稿 — 缺/不合法: {miss}；未进入可申请预筛状态]")
++        else:
++            lines.append("[契约状态: 完整（七项齐全）]")
++        if not cites["ok"]:
++            lines.append(f"[引用核验: {len(cites['fabricated'])} 条 URL 未出现在本轮"
++                         f"检索记录，理论核验不通过：{cites['fabricated'][0][:80]}]")
++        if sup["status"] == "insufficient":
++            lines.append("[证据支持: 不足 — 仅线索级/自产来源，"
++                         "不得表述为“理论已核验”]")
++        elif sup["status"] == "contradicted":
++            lines.append("[证据支持: 存在反证，须人工复核]")
++        elif sup["status"] == "supported":
++            lines.append(f"[证据支持: 原始来源 {sup['n_original']} 条"
++                         f"（网页原文摘录级）]")
++        if self._turn_contract_status == "draft":
++            lines.append("[晋级状态: 已停止 — 草稿/未过核验，不得进入预筛申请]")
++        return ("\n\n" + "\n".join(lines)) if lines else ""
++
+     # ------------------------------------------------------------------
+     def send(self, user_text: str) -> str:
+         """处理一次用户输入, 返回面向用户的回复文本。"""
++        # 仅认可当前这条用户输入中的显式命名；不沿用旧名称，防止陈旧授权在后续轮次
++        # 被模型拿来触发真实预筛。
++        self._turn_mine_calls = 0
++        self._turn_approved_name = _user_approved_factor_name(user_text)
++        self._turn_confirm_authorized = _user_approved_confirmation(user_text)
++        self._turn_terminal_reply = ""
++        # 七段合同校验状态(方案 §3.2, 2026-10-15): 每轮复位, 修复仅限 1 次
++        self._turn_contract_repaired = False
++        self._turn_contract_status = ""
+         convo = [
+             {"role": "system", "content": CHAT_SYSTEM},
+             {"role": "system", "content":
+@@ -858,6 +1060,10 @@ class ChatSession:
+                 reply_text = out[len("__REPLY__"):]
+                 self._emit({"type": "reply", "text": reply_text})
+                 break
++            if self._turn_terminal_reply:
++                reply_text = self._turn_terminal_reply
++                self._emit({"type": "reply", "text": reply_text})
++                break
+             if self.verbose:
+                 print(f"  [tool] {cmd.get('action')} → {out[:120]}...")
+             convo.append({"role": "assistant", "content": raw})
+diff --git a/scripts/workspace_server.py b/scripts/workspace_server.py
+index cf1b2a1..b20e805 100644
+--- a/scripts/workspace_server.py
++++ b/scripts/workspace_server.py
+@@ -33,7 +33,8 @@ sys.path.insert(0, str(PKG_ROOT))
+ from certalpha._paths import CACHE_DIR, RUNS_DIR  # noqa: E402
+ 
+ WORKDIR = Path(RUNS_DIR) / "workspace"
+-HISTORY_FILE = WORKDIR / "history.jsonl"
++# 测试钩子: CERTALPHA_HISTORY 可指向临时台账(链预算/幂等测试用), 默认不变
++HISTORY_FILE = Path(os.environ.get("CERTALPHA_HISTORY") or (WORKDIR / "history.jsonl"))
+ PENDING_FILE = WORKDIR / "pending_confirm.jsonl"   # 预筛通过 → 待确认队列(ast_hash 去重)
+ DIST_DIR = PKG_ROOT / "webapp-ui" / "dist"
+ PORT_DEFAULT = 8600
+@@ -131,16 +132,66 @@ def _detect_execution_mode() -> str:
+     return "offline_demo"
+ 
+ 
++# ---------------------------------------------------------------------------
++# 拒绝卡修订闭环 (用户裁定 2026-10-12; 台账 docs/裁定台账_拒绝卡修订闭环_20261012.md)
++# 预注册验收: ①修订链100%带parent指针 ②每链K≤3 ③修订后仍拒原样保留
++#   ④无人工授权不执行 ⑤既有台账回读不破 ⑥阈值冻结 ⑦不碰sealed holdout
++REVISE_MAX_CHAIN = 3
++
++
++def _history_rows() -> list[dict]:
++    """全量读取运行台账(内存内), 供修订链预算与去重查询。"""
++    if not HISTORY_FILE.exists():
++        return []
++    out: list[dict] = []
++    for line in HISTORY_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            out.append(json.loads(line))
++        except Exception:  # noqa: BLE001 — 坏行跳过, 不阻塞
++            continue
++    return out
++
++
++_REVISE_SYSTEM = """你是量化因子修订助手。对一个**已被预筛拒绝**的因子候选给出**一个**修订候选。
++只输出一个 JSON 对象, 字段:
++{"expression": "...", "family": "...", "hypothesis": "...", "mechanism": "...",
++ "mechanism_changed": false, "change_summary": "...", "rationale": "..."}
++
++算子白名单: rank/delay/ts_mean/ts_std/ts_delta/corr/slp/ts_sum/ts_max/ts_min/
++ts_quantile/ts_count/ema/wma/ts_rank/idx_max/idx_min/resi/rsquare/sign/clip,
++四则运算与 abs 可用; 窗口用数字字面量(1..250), 嵌套深度<=5, 算子调用<=12。
++
++硬规则(违反即废):
++1. 只允许修改一处(单一变量原则, 便于归因): 窗口档位(3/5/10/20/21/40/60/120)、
++   聚合方向(加减号/rank/ts_rank)、等价表达改写、或加中性化(rank/demean)。
++2. 严禁擦阈值式调参: 不得为刚好通过 |RankIC|/ICIR 阈值而微调参数;
++   不得询问、引用或写入任何阈值数字; 不得在表达式中嵌入条件/筛选/循环。
++3. 必须保留原候选的经济机制; 若确需更换机制, 置 mechanism_changed=true 并在
++   rationale 中明确声明: 更换了什么机制、为什么原机制下该表达式不成立。
++4. 截面可比: 需含 rank/ts_rank/rsquare/sign/idx_*/ts_count、比值或
++   ts_std/ts_delta/corr/slp 等成分; 禁止裸价格水平量(如 close-5)。
++5. 不得引入未来信息/前视, 只用 t 及以前的数据; 字段只能来自允许字段列表。
++6. 研究纪律: 禁止只把窗口从 N 改成 N±1 的同质微调; 若结构完全无法改进,
++   可原样返回并把 change_summary 写成 无实质改进空间。
++7. 这是研究层修订建议: 不预测通过, 不声称会提高收益。
++8. 只输出 JSON, 无任何前后缀文字。"""
++
++
+ class ResearchRunner:
+     """后台执行器: prescreen/confirm 走子进程; ai_generate 进程内线程(真 LLM API)。"""
+ 
++
+     def __init__(self):
+         self.runs: dict[str, dict] = {}
+         self.lock = threading.Lock()
+         self.mode = _detect_execution_mode()
+ 
+     # ------------------------------------------------------------------
+-    def start(self, kind: str, factor: dict, llm: dict | None = None) -> dict:
++    def start(self, kind: str, factor: dict, llm: dict | None = None,
++              lineage: dict | None = None) -> dict:
+         run_id = f"ws_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+         run_dir = WORKDIR / run_id
+         run_dir.mkdir(parents=True, exist_ok=True)
+@@ -183,6 +234,9 @@ class ResearchRunner:
+                 "warnings": _exp_warnings,
+             },
+         }
++        # 拒绝卡修订闭环(用户裁定 2026-10-12): 血缘随 rec 走, 落盘见 _append_history
++        if lineage:
++            rec["lineage"] = lineage
+         with self.lock:
+             self.runs[run_id] = rec
+         if kind == "ai_generate":
+@@ -418,6 +472,10 @@ class ResearchRunner:
+             "exitCode": rec["exitCode"],
+             "startedAt": rec["startedAt"], "finishedAt": rec["finishedAt"],
+         }
++        if rec.get("lineage"):
++            snap["lineage"] = rec["lineage"]
++        if r.get("proposal"):
++            snap["proposal"] = r["proposal"]
+         (run_dir / "report_snapshot.json").write_text(
+             json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
+         md = ["# CertAlpha 报告快照"]
+@@ -444,6 +502,9 @@ class ResearchRunner:
+                  ("runId", "kind", "status", "startedAt", "finishedAt",
+                   "executionMode", "demo", "factor")}
+         entry["reason"] = (rec.get("result") or {}).get("reason", "")
++        # 修订链血缘: parent 指针 + 链序号(预注册验收①: 修订链100%有parent指针)
++        if rec.get("lineage"):
++            entry["lineage"] = rec["lineage"]
+         # O3: 池名实不符警告随行落盘(历史页可见, 报告可审计)
+         _uw = (rec.get("result") or {}).get("universe_warning")
+         if _uw:
+@@ -491,6 +552,30 @@ class ResearchRunner:
+             save_state(_exp_state, RUNS_DIR)
+         except Exception:
+             pass  # 实验协议记录失败不阻塞运行
++        # 三类状态分离(方案 §2.2, 2026-10-15): 历史行同时携带执行状态与研究判定,
++        # 禁止把执行 success 当作研究通过; 方向检查(§3.3)冲突改判需修订。
++        try:
++            from certalpha.status_model import derive_research_verdict
++            _rv = derive_research_verdict(entry)
++            entry["research_verdict"] = _rv["verdict"]
++            entry["research_verdict_zh"] = _rv["zh"]
++            if _rv.get("note"):
++                entry["research_note"] = _rv["note"]
++            _rf = rec.get("factor") or {}
++            if _rf.get("expression"):
++                from certalpha.direction_check import check_direction
++                _d = check_direction(str(_rf.get("expression") or ""),
++                                     mechanism=str(_rf.get("mechanism") or ""),
++                                     hypothesis=str(_rf.get("hypothesis") or ""),
++                                     family=str(_rf.get("family") or ""))
++                entry["direction_check"] = _d["verdict"]
++                if _d["verdict"] == "conflict":
++                    entry["research_verdict"] = "needs_revision"
++                    entry["research_verdict_zh"] = "需修订"
++                    entry["research_note"] = ("假设与公式方向冲突: "
++                                              + "; ".join(_d["reasons"]))
++        except Exception:
++            pass  # 状态注入失败不阻塞落账
+         with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+ 
+@@ -614,6 +699,103 @@ def _trial_summary() -> dict:
+         return {"nTrials": None, "file": None}
+ 
+ 
++def _factor_lifecycle(expression: str) -> dict:
++    """Return a read-only, evidence-first lifecycle for one factor expression.
++
++    The endpoint never upgrades a prescreen result into a confirmation or a
++    portfolio admission.  It only derives state from the existing workspace
++    ledger and report snapshots, so the UI cannot imply an unrecorded run.
++    """
++    expr = str(expression or "").strip()[:2000]
++    if not expr:
++        return {"expression": "", "canonical": "", "ast_hash": "",
++                "stages": [], "similar": [], "error": "expression 必填"}
++    try:
++        from certalpha.factor_search.canonicalize import canonical_hash, canonicalize
++        canonical = canonicalize(expr)
++        ast_hash = canonical_hash(expr)
++    except Exception as exc:  # a lifecycle can still show the raw expression
++        canonical = ""
++        ast_hash = ""
++        parse_error = f"规范化失败: {type(exc).__name__}: {str(exc)[:120]}"
++    else:
++        parse_error = ""
++
++    rows: list[dict] = []
++    if HISTORY_FILE.exists():
++        for line in HISTORY_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
++            try:
++                item = json.loads(line)
++            except json.JSONDecodeError:
++                continue
++            if isinstance(item, dict):
++                rows.append(item)
++
++    def row_canonical(row: dict) -> str:
++        candidate = str((row.get("factor") or {}).get("expression") or "")
++        try:
++            from certalpha.factor_search.canonicalize import canonicalize
++            return canonicalize(candidate)
++        except Exception:  # malformed legacy expression is not a match
++            return ""
++
++    matches = [row for row in rows if canonical and row_canonical(row) == canonical]
++    matches.sort(key=lambda row: str(row.get("finishedAt") or row.get("startedAt") or ""), reverse=True)
++
++    def latest(kind: str) -> dict | None:
++        return next((row for row in matches if row.get("kind") == kind), None)
++
++    pre, confirm = latest("prescreen"), latest("confirm")
++    confirm_snap = _read_report_snapshot(str(confirm.get("runId"))) if confirm else None
++    cm = (confirm_snap or {}).get("metrics") or {}
++    holdout_done = bool(confirm and ("holdout_passed" in cm or "holdout_mean_ic" in cm))
++
++    def stage(label: str, state: str, detail: str, run: dict | None = None) -> dict:
++        return {"label": label, "state": state, "detail": detail,
++                "runId": (run or {}).get("runId", ""),
++                "status": (run or {}).get("status", "")}
++
++    stages = [
++        stage("假设", "ready", "已提供表达式；经济机制与来源须在对话中逐条核验。"),
++        stage("公式规范化", "ready" if canonical else "blocked",
++              f"canonical: {canonical}" if canonical else parse_error),
++        stage("静态检查", "complete" if pre else "pending",
++              "已进入预筛执行器（编译、字段与前视检查由执行器留痕）。" if pre
++              else "尚未执行；不因网页展示而自动运行。", pre),
++        stage("预筛", "complete" if pre else "pending",
++              (f"{pre.get('status', 'unknown')}：{str(pre.get('reason', ''))[:160]}" if pre
++               else "待用户明确命名并授权预筛。"), pre),
++        stage("严格确认", "complete" if confirm else "pending",
++              (f"{confirm.get('status', 'unknown')}：{str(confirm.get('reason', ''))[:160]}" if confirm
++               else "需用户在新一轮明确授权；预筛通过不会自动进入此步。"), confirm),
++        stage("外样本", "complete" if holdout_done else "pending",
++              ("严格确认报告已记录 holdout 读数。" if holdout_done
++               else "尚无已记录的外样本结论。"), confirm),
++        stage("组合", "blocked", "未自动接入组合；需要独立的组合评估与人工审批。"),
++    ]
++
++    target_ops = set(re.findall(r"([A-Za-z_]\w*)\s*\(", expr))
++    similar: list[dict] = []
++    for row in rows:
++        other_expr = str((row.get("factor") or {}).get("expression") or "")
++        if not other_expr or row in matches:
++            continue
++        other_ops = set(re.findall(r"([A-Za-z_]\w*)\s*\(", other_expr))
++        union = target_ops | other_ops
++        score = len(target_ops & other_ops) / len(union) if union else 0.0
++        if score >= 0.35:
++            similar.append({"runId": row.get("runId", ""),
++                            "name": (row.get("factor") or {}).get("name", ""),
++                            "expression": other_expr, "status": row.get("status", ""),
++                            "similarity": round(score, 3)})
++    similar.sort(key=lambda row: (-float(row["similarity"]), row["runId"]))
++    return {"expression": expr, "canonical": canonical, "ast_hash": ast_hash,
++            "matches": [{"runId": row.get("runId", ""), "kind": row.get("kind", ""),
++                         "status": row.get("status", ""), "reason": row.get("reason", ""),
++                         "finishedAt": row.get("finishedAt", "")} for row in matches[:12]],
++            "stages": stages, "similar": similar[:5], "error": parse_error}
++
++
+ def _read_pending() -> list[dict]:
+     """读待确认队列(最新在前)。损坏行跳过。"""
+     if not PENDING_FILE.exists():
+@@ -630,20 +812,29 @@ def _read_pending() -> list[dict]:
+     return rows[::-1]
+ 
+ 
+-def _confirm_pending(runner: "ResearchRunner") -> list[dict]:
+-    """把待确认队列全部提交严格确认(ast_hash 去重), 返回已提交的运行记录。
++def _confirm_pending(runner: "ResearchRunner") -> dict:
++    """把待确认队列逐条提交严格确认, 返回 {submitted, runs, skipped}。
+ 
+-    提交成功后把已提交的候选从队列移除(队列="待确认"实时反映, 确认结果见历史结果页)。
++    统一前置检查(方案 §5.1, 2026-10-15): 批量入口与单条确认走同一套候选级
++    检查(证据门 fail-closed / 身份授权 / 查重 / 方向), 逐条返回结果;
++    提交成功后才把候选从队列移除(确认结果见历史结果页)。
+     """
+-    recs = []
++    # 证据门与单条确认同源(此前批量绕过证据门 —— 本轮修复的口径缺口)
++    try:
++        from certalpha.evidence_ttl import confirm_gate, gate as _ev_gate
++        from certalpha.unified_precheck import precheck
++        _eg = _ev_gate()
++    except Exception as _be:  # noqa: BLE001
++        _eg = {"n_expired": -1, "status": "gate_error", "error": str(_be)[:160]}
++    _cg = confirm_gate(_eg if _eg.get("n_expired", 0) >= 0
++                       else {"n_expired": 1, "expired": [], "reason": "门禁不可用"})
++    rows = _history_rows()
++    recs: list[dict] = []
++    skipped: list[dict] = []
+     seen: set[str] = set()
+     submitted_hashes: set[str] = set()
+     for entry in _read_pending():
+         ast = entry.get("ast_hash") or ""
+-        if ast and ast in seen:
+-            continue
+-        if ast:
+-            seen.add(ast)
+         factor = {
+             "id": entry.get("factor_id", ""),
+             "name": entry.get("name", ""),
+@@ -652,12 +843,19 @@ def _confirm_pending(runner: "ResearchRunner") -> list[dict]:
+             "hypothesis": entry.get("hypothesis", ""),
+             "mechanism": entry.get("mechanism", ""),
+         }
+-        if not factor["expression"]:
++        pc = precheck({**factor, "ast_hash": ast}, "confirm",
++                      history_rows=rows, evidence_gate=_cg,
++                      seen_hashes=seen, authorization={"via": "batch_ui"})
++        if not pc["allowed"]:
++            skipped.append({"ast_hash": ast, "factor_id": entry.get("factor_id", ""),
++                            "status": pc["status"], "reason": pc["reason"]})
+             continue
++        if ast:
++            seen.add(ast)
+         recs.append(runner.start("confirm", factor))
+         if ast:
+             submitted_hashes.add(ast)
+-    # 从待确认队列移除已提交候选(原子重写)
++    # 从待确认队列移除已提交候选(原子重写; 未过检的候选留在队列, 状态见 skipped)
+     if submitted_hashes and PENDING_FILE.exists():
+         try:
+             keep = [l for l in PENDING_FILE.read_text(encoding="utf-8").splitlines()
+@@ -667,7 +865,7 @@ def _confirm_pending(runner: "ResearchRunner") -> list[dict]:
+                                     encoding="utf-8")
+         except (OSError, json.JSONDecodeError):
+             pass   # 队列清理失败不阻塞提交
+-    return recs
++    return {"submitted": len(recs), "runs": recs, "skipped": skipped}
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -1020,6 +1218,7 @@ class Handler(BaseHTTPRequestHandler):
+                           "temperature": None, "has_key": False, "models": [],
+                           "rag_strict": False}   # A3 治理: 证据不足即阻断(接侧栏严格模式)
+     llm_key: str = ""                  # 仅进程内存, 永不序列化/回显
++    ALLOWED_CHAT_MODELS = frozenset(["mimo-v2.6-flash", "qwen3.8-flash"])
+ 
+     # -- 基础 --
+     def log_message(self, fmt, *args):  # noqa: A003 — 静默默认访问日志
+@@ -1149,8 +1348,228 @@ class Handler(BaseHTTPRequestHandler):
+                                 "evidenceGate": {**_eg, "confirm_blocked": True}},
+                                409)
+                     return
++            # 候选级统一前置检查(方案 §5.1, 2026-10-15): 单条/批量/聊天同一套规则;
++            # 只查该候选自己的身份/证据门/方向/查重。409 = 被治理闸门拒绝, 不起子进程。
++            from certalpha.unified_precheck import precheck as _precheck
++            _pc = _precheck(dict(factor), kind,
++                            history_rows=_history_rows(),
++                            evidence_gate=(_cg if kind == "confirm" else None),
++                            authorization={"via": f"{kind}_ui"})
++            if not _pc["allowed"]:
++                _body = {"error": _pc["reason"], "precheck": _pc}
++                if kind == "confirm":
++                    _body["evidenceGate"] = {**_eg,
++                                             "confirm_blocked":
++                                                 _pc["status"] == "evidence_stale"}
++                self._json(_body, 409)
++                return
+             rec = self.runner.start(kind, factor)
+             rec["evidenceGate"] = _eg
++            rec["precheck"] = _pc["checks"]
++            self._json(rec, 200)
++        elif path == "/api/workspace/revise/propose":
++            # 拒绝卡闭环(用户裁定 2026-10-12): 只生成修订建议, 绝不自动回测。
++            # 链预算 K<=3; 阈值不碰; 与 ai_generate 同源静态检查 + canonical/AST 去重。
++            body = self._body()
++            parent_id = str(body.get("parentRunId") or "").strip()
++            rows = _history_rows()
++            parent = next((x for x in rows if x.get("runId") == parent_id), None)
++            if parent is None:
++                self._json({"error": "未找到父运行记录"}, 404)
++                return
++            if parent.get("kind") != "prescreen" or parent.get("status") != "rejected":
++                self._json({"error": "仅『预筛拒绝』的候选可生成修订建议"
++                                     f"(当前 kind={parent.get('kind')} "
++                                     f"status={parent.get('status')})"}, 409)
++                return
++            used = int((parent.get("lineage") or {}).get("revise_seq") or 0)
++            if used >= REVISE_MAX_CHAIN:
++                self._json({"error": f"链预算已用尽: 每链最多修订 {REVISE_MAX_CHAIN} 次"
++                                     f"(已用 {used})。拒绝原因按预注册纪律保留, 不再重提。"},
++                           409)
++                return
++            new_seq = used + 1
++            s = self.llm_settings
++            if not (s.get("has_key") and getattr(self, "llm_key", "")):
++                self._json({"error": "离线模式, 未配置 API Key — 无法生成修订建议"}, 400)
++                return
++            pf = parent.get("factor") or {}
++            ds = str(pf.get("data_source") or "static")
++            try:
++                from certalpha.factor_contract import capability_text
++                fields_txt = capability_text(ds)
++            except Exception:  # noqa: BLE001
++                fields_txt = "close/volume/high/low/open/amount"
++            model = str(s.get("model") or "").strip() or "qwen3.8-flash"
++            _m = parent.get("metrics") or {}
++            user_prompt = (
++                f"【原候选】\nexpression: {pf.get('expression', '')}\n"
++                f"family: {pf.get('family', '')}  mechanism: {pf.get('mechanism', '')}\n"
++                f"hypothesis: {pf.get('hypothesis', '')}\n\n"
++                f"【结构化拒绝原因】父运行 {parent_id}:\n"
++                f"{str(parent.get('reason') or '')[:600]}\n"
++                f"关键读数: rankic={_m.get('rankic')} icir={_m.get('icir')} "
++                f"coverage={_m.get('coverage')} turnover={_m.get('turnover')}\n\n"
++                f"【允许字段】({ds}): {fields_txt}\n\n"
++                f"【链位置】这是本链第 {new_seq}/{REVISE_MAX_CHAIN} 次修订。"
++            )
++            rid = f"ws_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
++            lineage = {"parent_run_id": parent_id, "revise_seq": new_seq,
++                       "chain_root": (parent.get("lineage") or {}).get("chain_root")
++                       or parent_id,
++                       "stage": "propose"}
++            proposal = None
++            err = ""
++            try:
++                from certalpha.llm_adapter import OpenAICompatClient
++                # 配置里的 model 可能是失效旧ID(如 qwen-3.8-flash 返404):
++                # 依次尝试 配置ID -> qwen3.8-flash -> glm-5.3-flash, 实际成功者如实入档
++                _cands = [m for m in (model, "qwen3.8-flash", "glm-5.3-flash") if m]
++                _tried: list[str] = []
++                raw = ""
++                _last_err: Exception | None = None
++                for _mname in _cands:
++                    if _mname in _tried:
++                        continue
++                    _tried.append(_mname)
++                    try:
++                        _cli = OpenAICompatClient(
++                            api_key=self.llm_key,
++                            base_url=(s.get("endpoint") or "https://api.b.ai/v1").rstrip("/"),
++                            model=_mname, temperature=0.3)
++                        raw = _cli.chat(_REVISE_SYSTEM, user_prompt)
++                        model = _mname  # 实际成功模型(如实记录)
++                        break
++                    except Exception as _le:  # noqa: BLE001
++                        _last_err = _le
++                if not raw:
++                    raise RuntimeError(f"LLM 调用失败(尝试 {_tried}): {_last_err}")
++                txt = (raw or "").strip()
++                if "```" in txt:
++                    _mf = re.search(r"```(?:json)?\s*(.*?)```", txt, re.S)
++                    if _mf:
++                        txt = _mf.group(1).strip()
++                obj = json.loads(txt)
++                expr = str(obj.get("expression") or "").strip()
++                if not expr:
++                    raise ValueError("模型未返回 expression")
++                # 静态检查: 与 ai_generate 同源两步(能力合同 + AST白名单/复杂度)
++                from certalpha.factor_contract import contract_violations
++                viol = contract_violations(expr, ds)
++                if viol:
++                    raise ValueError("静态检查未过: " + ", ".join(str(v) for v in viol))
++                from certalpha.orchestrator import _validate_expression_ast, canonical_ast_hash
++                _validate_expression_ast(expr)
++                new_h = canonical_ast_hash(expr)
++                try:
++                    old_h = canonical_ast_hash(str(pf.get("expression") or ""))
++                except Exception:  # noqa: BLE001
++                    old_h = ""
++                if old_h and new_h == old_h:
++                    raise ValueError("修订未改变表达式(与原候选 ast_hash 相同)")
++                dup = None
++                for x in rows:
++                    e0 = str((x.get("factor") or {}).get("expression") or "")
++                    if not e0:
++                        continue
++                    try:
++                        if canonical_ast_hash(e0) == new_h:
++                            dup = x.get("runId")
++                            break
++                    except Exception:  # noqa: BLE001 — 台账里不可解析表达式跳过
++                        continue
++                if dup:
++                    raise ValueError(f"与台账既有候选重复(ast_hash 命中 {dup}), 去重后不生成")
++                proposal = {
++                    "expression": expr,
++                    "family": str(obj.get("family") or pf.get("family") or ""),
++                    "hypothesis": str(obj.get("hypothesis") or pf.get("hypothesis") or ""),
++                    "mechanism": str(obj.get("mechanism") or pf.get("mechanism") or ""),
++                    "mechanism_changed": bool(obj.get("mechanism_changed")),
++                    "change_summary": str(obj.get("change_summary") or "")[:400],
++                    "rationale": str(obj.get("rationale") or "")[:600],
++                    "old_expression": str(pf.get("expression") or ""),
++                    "ast_hash": new_h, "parent_ast_hash": old_h,
++                    "model": model, "thresholds_touched": False,
++                }
++            except Exception as e:  # noqa: BLE001 — 失败显式呈现, 不静默
++                err = f"{type(e).__name__}: {str(e)[:300]}"
++            rec = {
++                "runId": rid, "kind": "revise",
++                "status": "proposed" if proposal else "failed",
++                "factor": {
++                    "id": str(pf.get("id") or rid),
++                    "name": f"{str(pf.get('name') or '候选')}·修订{new_seq}",
++                    "expression": (proposal or {}).get("expression", ""),
++                    "family": (proposal or {}).get("family", str(pf.get("family") or "")),
++                    "hypothesis": (proposal or {}).get("hypothesis",
++                                                        str(pf.get("hypothesis") or "")),
++                    "mechanism": (proposal or {}).get("mechanism",
++                                                      str(pf.get("mechanism") or "")),
++                    "data_source": ds, "universe": pf.get("universe") or "",
++                    "target_family": pf.get("target_family") or "",
++                    "subfamily": pf.get("subfamily") or "",
++                    "generation_query": pf.get("generation_query") or "",
++                },
++                "dateRange": {"start": "", "end": ""},
++                "startedAt": _now(), "finishedAt": _now(),
++                "stdout": "", "stderr": err, "exitCode": 0 if proposal else 1,
++                "executionMode": (f"修订建议 LLM({model}), 未经回测 — "
++                                  "须人工授权后重提"),
++                "demo": False,
++                "result": ({"reason": "修订建议#%d(待人工确认): %s"
++                                      % (new_seq, proposal["change_summary"]
++                                         or proposal["expression"]),
++                            "proposal": proposal} if proposal else
++                           {"reason": f"修订建议生成失败: {err}", "compile_error": err}),
++                "lineage": lineage,
++            }
++            run_dir = WORKDIR / rid
++            run_dir.mkdir(parents=True, exist_ok=True)
++            self.runner._snapshot_report(rec, run_dir)
++            self.runner._append_history(rec)
++            if not proposal:
++                self._json({"error": f"修订建议生成失败: {err}", "runId": rid,
++                            "lineage": lineage}, 422)
++                return
++            self._json({"runId": rid, "revise_seq": new_seq,
++                        "budget": {"used": new_seq, "max": REVISE_MAX_CHAIN},
++                        "proposal": proposal, "lineage": lineage}, 200)
++        elif path == "/api/workspace/revise/execute":
++            # 人工授权闸门: 只有本端点会真正启动预筛(预注册验收④无人工授权不执行)
++            body = self._body()
++            rid = str(body.get("reviseRunId") or "").strip()
++            rows = _history_rows()
++            prop = next((x for x in rows if x.get("runId") == rid), None)
++            if prop is None or prop.get("kind") != "revise":
++                self._json({"error": "未找到修订建议"}, 404)
++                return
++            if prop.get("status") != "proposed":
++                self._json({"error": f"该建议状态为 {prop.get('status')}, 不可执行"}, 409)
++                return
++            done = next((x for x in rows
++                         if (x.get("lineage") or {}).get("parent_run_id") == rid), None)
++            if done:
++                self._json({"error": f"该建议已执行过: {done.get('runId')} "
++                                     f"({done.get('startedAt')})"}, 409)
++                return
++            lin = prop.get("lineage") or {}
++            parent = next((x for x in rows
++                           if x.get("runId") == lin.get("parent_run_id")), None)
++            used = (int((parent.get("lineage") or {}).get("revise_seq") or 0)
++                    if parent else REVISE_MAX_CHAIN)
++            if used >= REVISE_MAX_CHAIN:
++                self._json({"error": "链预算复核未过(K<=3), 拒绝执行"}, 409)
++                return
++            factor = dict(prop.get("factor") or {})
++            if not str(factor.get("expression") or "").strip():
++                self._json({"error": "修订建议无表达式, 不可执行"}, 409)
++                return
++            rec = self.runner.start("prescreen", factor, lineage={
++                "parent_run_id": rid,
++                "revise_seq": int(lin.get("revise_seq") or (used + 1)),
++                "chain_root": lin.get("chain_root") or lin.get("parent_run_id"),
++                "stage": "re_prescreen"})
+             self._json(rec, 200)
+         elif path == "/api/workspace/evidence_renew":
+             # 证据重新核验 (第二阶段第1项): 侧车 verified_at=now + 台账 JSONL
+@@ -1202,8 +1621,13 @@ class Handler(BaseHTTPRequestHandler):
+         elif path == "/api/workspace/llm-settings":
+             body = self._body()
+             s = self.llm_settings
++            wl = Handler.ALLOWED_CHAT_MODELS
+             for k in ("provider", "endpoint", "model"):
+                 if k in body:
++                    if k == "model" and str(body[k])[:200] not in wl:
++                        self._json({"error": f"不支持的模型: {str(body[k])[:200]}; "
++                                     f"仅允许: {', '.join(sorted(wl))}"}, 400)
++                        return
+                     s[k] = str(body[k])[:200]
+             if "temperature" in body:
+                 try:
+@@ -1214,7 +1638,13 @@ class Handler(BaseHTTPRequestHandler):
+                 raw = body["models"]
+                 if isinstance(raw, str):
+                     raw = [x.strip() for x in raw.split(",")]
+-                s["models"] = [str(x)[:80] for x in (raw or []) if str(x).strip()][:6]
++                models = [str(x)[:80] for x in (raw or []) if str(x).strip()][:6]
++                bad = [m for m in models if m not in wl]
++                if bad:
++                    self._json({"error": f"不支持的模型: {bad}; "
++                                 f"仅允许: {', '.join(sorted(wl))}"}, 400)
++                    return
++                s["models"] = models
+             if "rag_strict" in body:        # A3 治理开关(严格模式: 证据不足即阻断)
+                 s["rag_strict"] = bool(body["rag_strict"])
+             key = body.get("apiKey")
+@@ -1228,8 +1658,9 @@ class Handler(BaseHTTPRequestHandler):
+                         "rag_strict": s.get("rag_strict", False),
+                         "has_key": s["has_key"]})
+         elif path == "/api/workspace/confirm-pending":
+-            recs = _confirm_pending(self.runner)
+-            self._json({"submitted": len(recs), "runs": recs}, 200)
++            # 2026-10-15: 函数现在直接返回 {submitted, runs, skipped}(逐条结果,
++            # 方案 §5.2); 前端只读 submitted/runs, skipped 为增量字段不破坏旧消费。
++            self._json(_confirm_pending(self.runner), 200)
+         elif path == "/api/workspace/chat":
+             body = self._body()
+             message = str(body.get("message", "")).strip()
+@@ -1242,9 +1673,15 @@ class Handler(BaseHTTPRequestHandler):
+                 }, 413)
+                 return
+             s = self.llm_settings
++            wl_c = Handler.ALLOWED_CHAT_MODELS
+             models = s.get("models") or ([s["model"]] if s.get("model") else [])
+             if body.get("model"):
+-                models = [str(body["model"])] + [m for m in models if m != body["model"]]
++                m = str(body["model"])
++                if m not in wl_c:
++                    self._json({"error": f"不支持的模型: {m}; "
++                                 f"仅允许: {', '.join(sorted(wl_c))}"}, 400)
++                    return
++                models = [m] + [x for x in models if x != m]
+             sid, err = self.chats.start_turn(message, llm={
+                 "api_key": getattr(self, "llm_key", ""),
+                 "models": models,
+@@ -1262,6 +1699,11 @@ class Handler(BaseHTTPRequestHandler):
+             if not sid or not model:
+                 self._json({"error": "sessionId 与 model 必填"}, 400)
+                 return
++            wl_c = Handler.ALLOWED_CHAT_MODELS
++            if model not in wl_c:
++                self._json({"error": f"不支持的模型: {model}; "
++                             f"仅允许: {', '.join(sorted(wl_c))}"}, 400)
++                return
+             snap = self.chats.set_model(sid, model)
+             if snap is None:
+                 self._json({"error": "会话不存在"}, 404)
+@@ -1463,6 +1905,9 @@ class Handler(BaseHTTPRequestHandler):
+             self._json(_overview())
+         elif path == "/api/workspace/factors":
+             self._json(_factors(regen="regen=1" in qs))
++        elif path == "/api/workspace/factor-lifecycle":
++            from urllib.parse import parse_qs
++            self._json(_factor_lifecycle(parse_qs(qs).get("expression", [""])[0]))
+         elif path == "/api/workspace/history":
+             rows = []
+             if HISTORY_FILE.exists():
+@@ -1694,12 +2139,16 @@ class Handler(BaseHTTPRequestHandler):
+                 data = json.loads(r.read().decode("utf-8"))
+             ids = [str(m.get("id")) for m in data.get("data", []) if m.get("id")]
+             ids = sorted(set(ids))[:500] or fallback   # 上限 50→500(2026-10-06)
++            wl = Handler.ALLOWED_CHAT_MODELS
++            ids = [m for m in ids if m in wl] or sorted(wl)
+             cls._models_cache.update(at=time.time(), models=ids,
+                                      source="provider /models 发现")
+             return {"models": ids, "current": s.get("model", ""),
+                     "source": "provider /models 发现"}
+         except Exception as e:  # noqa: BLE001 — 发现失败回退配置链
+             note = f"provider 发现失败({type(e).__name__}), 回退配置链"
++            wl = Handler.ALLOWED_CHAT_MODELS
++            fallback = [m for m in fallback if m in wl] or sorted(wl)
+             cls._models_cache.update(at=time.time(), models=fallback, source=note)
+             return {"models": fallback, "current": s.get("model", ""),
+                     "source": note}

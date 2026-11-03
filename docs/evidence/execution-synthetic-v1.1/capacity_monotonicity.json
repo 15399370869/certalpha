@@ -1,0 +1,72 @@
+{
+ "schema": "capacity-monotonicity-v1",
+ "generated_at": "2026-09-27T15:51:45Z",
+ "rows": {
+  "cap_1e7": {
+   "intent": 10000,
+   "fill": 200,
+   "unfilled": 9800,
+   "ratio": 0.02,
+   "impact_ps": 0.385
+  },
+  "cap_1e8": {
+   "intent": 100000,
+   "fill": 200,
+   "unfilled": 99800,
+   "ratio": 0.002,
+   "impact_ps": 1.335
+  },
+  "part_0.05": {
+   "intent": 100000,
+   "fill": 200,
+   "unfilled": 99800,
+   "ratio": 0.002,
+   "impact_ps": 1.335
+  },
+  "part_0.01": {
+   "intent": 100000,
+   "fill": 0,
+   "unfilled": 100000,
+   "ratio": 0.0,
+   "impact_ps": 0.0
+  }
+ },
+ "checks": [
+  {
+   "name": "capital_x10_fill_not_less",
+   "expect": "200 >= 200",
+   "pass": true
+  },
+  {
+   "name": "capital_x10_ratio_not_inflated",
+   "expect": "0.002000 <= 0.020000+eps",
+   "pass": true
+  },
+  {
+   "name": "capital_x10_unfilled_not_better",
+   "expect": "99800 >= 9800",
+   "pass": true
+  },
+  {
+   "name": "capital_x10_impact_not_better",
+   "expect": "impact_ps non-decreasing",
+   "pass": true
+  },
+  {
+   "name": "participation_0.05→0.01_fill_not_more",
+   "expect": "0 <= 200",
+   "pass": true
+  },
+  {
+   "name": "participation_tight_unfilled_not_less",
+   "expect": "100000 >= 99800",
+   "pass": true
+  },
+  {
+   "name": "participation_tight_ratio_not_higher",
+   "expect": "ratio non-increasing",
+   "pass": true
+  }
+ ],
+ "pass": true
+}

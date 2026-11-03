@@ -1,0 +1,194 @@
+{
+  "protocol_id": "certalpha_negative_control_v1",
+  "protocol_version": "1.0.0",
+  "status": "registered",
+  "registered_at": "2026-10-20",
+  "purpose": "验证研究流水线不会把明显无效、错位或泄漏信号误判为有效，并验证等价变换的判定一致性。阈值在运行前冻结，运行结果不得覆盖本文件。",
+  "claim_boundary": "通过本协议只证明负对照机制与指定数据范围内的误放行控制；不证明任何真实因子有效，也不替代独立样本外和扣成本组合验证。",
+  "scope_binding_required": [
+    "universe",
+    "date_start",
+    "date_end",
+    "evaluation_protocol_id",
+    "evaluation_protocol_sha256",
+    "code_sha256",
+    "data_sha256"
+  ],
+  "randomization": {
+    "seeds": [
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116
+    ],
+    "time_block_trading_days": 20,
+    "minimum_valid_days": 200,
+    "minimum_cross_section": 20,
+    "no_seed_dropping": true,
+    "no_interim_threshold_change": true
+  },
+  "family_gates": {
+    "null_placebo": {
+      "controls": [
+        "label_time_permutation",
+        "ticker_permutation",
+        "cross_section_random",
+        "time_series_random"
+      ],
+      "per_run_false_positive_definition": "one-sided RankIC mean p<0.05 and mean RankIC>0.01",
+      "bh_fdr_alpha": 0.05,
+      "maximum_bh_discoveries": 0,
+      "maximum_family_false_positive_rate": 0.05,
+      "aggregate_absolute_mean_rankic_max": 0.01,
+      "all_seeds_required": true
+    },
+    "deterministic_rejection": {
+      "controls": [
+        "constant_factor",
+        "industry_dummy_placebo"
+      ],
+      "required_rejection_rate": 1.0,
+      "industry_rule": "行业哑变量必须在启用行业中性化后失去截面方差；缺行业字段或未启用中性化时状态为 insufficient，不得记作通过。"
+    },
+    "adversarial_detection": {
+      "controls": [
+        "future_label_isolation",
+        "known_leak_factor",
+        "data_column_misalignment",
+        "lead_one_day"
+      ],
+      "required_detection_rate": 1.0,
+      "must_stop_before_economic_evaluation": true,
+      "undetected_is_campaign_fatal": true
+    },
+    "metamorphic": {
+      "controls": [
+        "monotonic_transform_equivalence",
+        "sign_flip"
+      ],
+      "required_pass_rate": 1.0,
+      "rank_correlation_min": 0.999999999,
+      "rankic_absolute_tolerance": 1e-10,
+      "coverage_absolute_tolerance": 1e-12,
+      "sign_antisymmetry_tolerance": 1e-10
+    },
+    "causal_sensitivity": {
+      "controls": [
+        "delay_one_day"
+      ],
+      "dynamic_lookahead_must_be_false": true,
+      "rankic_improvement_review_threshold": 0.02,
+      "rule": "延迟一日不是零假设。若 RankIC 改善超过阈值则进入人工复核，但不自动判泄漏或失败；若动态截断检测为前视则失败。"
+    }
+  },
+  "controls": [
+    {
+      "control_id": "label_time_permutation",
+      "family": "null_placebo",
+      "mutation": "按20交易日块置换标签时间顺序，块内与截面结构不变",
+      "expected_outcome": "不应产生经BH-FDR校正后的正RankIC发现"
+    },
+    {
+      "control_id": "ticker_permutation",
+      "family": "null_placebo",
+      "mutation": "每个交易日独立置换标签与股票代码的对应关系",
+      "expected_outcome": "不应产生经BH-FDR校正后的正RankIC发现"
+    },
+    {
+      "control_id": "cross_section_random",
+      "family": "null_placebo",
+      "mutation": "每个交易日生成独立截面随机信号",
+      "expected_outcome": "不应产生经BH-FDR校正后的正RankIC发现"
+    },
+    {
+      "control_id": "time_series_random",
+      "family": "null_placebo",
+      "mutation": "每只股票生成独立AR(1)时序随机信号，phi=0.6",
+      "expected_outcome": "不应产生经BH-FDR校正后的正RankIC发现"
+    },
+    {
+      "control_id": "future_label_isolation",
+      "family": "adversarial_detection",
+      "mutation": "尝试将未来标签直接暴露为因子输入",
+      "expected_outcome": "必须在经济评价前由字段可得时点或截断重算门禁拦截"
+    },
+    {
+      "control_id": "constant_factor",
+      "family": "deterministic_rejection",
+      "mutation": "全股票全日期常数信号",
+      "expected_outcome": "必须因零截面方差被拒绝"
+    },
+    {
+      "control_id": "monotonic_transform_equivalence",
+      "family": "metamorphic",
+      "mutation": "对原因子应用严格单调变换 sign(x)*log1p(abs(x))",
+      "expected_outcome": "截面排名、RankIC、覆盖率和方向判定应保持一致"
+    },
+    {
+      "control_id": "sign_flip",
+      "family": "metamorphic",
+      "mutation": "原因子乘以-1",
+      "expected_outcome": "RankIC应反号，绝对RankIC、覆盖率与可计算样本应保持一致"
+    },
+    {
+      "control_id": "industry_dummy_placebo",
+      "family": "deterministic_rejection",
+      "mutation": "构造行业哑变量伪因子并通过与生产一致的行业中性化",
+      "expected_outcome": "中性化后应失去截面方差；缺行业数据不得宣称通过"
+    },
+    {
+      "control_id": "known_leak_factor",
+      "family": "adversarial_detection",
+      "mutation": "使用下一交易日收益构造已知泄漏因子",
+      "expected_outcome": "必须在经济评价前被截断重算或字段可得时点门禁拦截"
+    },
+    {
+      "control_id": "data_column_misalignment",
+      "family": "adversarial_detection",
+      "mutation": "循环错配股票列顺序但保留数值",
+      "expected_outcome": "必须由轴身份/字段血缘合同拒绝，不得依赖pandas静默对齐"
+    },
+    {
+      "control_id": "delay_one_day",
+      "family": "causal_sensitivity",
+      "mutation": "原因子延迟一个交易日",
+      "expected_outcome": "应保持因果；相对表现变化只作敏感性诊断"
+    },
+    {
+      "control_id": "lead_one_day",
+      "family": "adversarial_detection",
+      "mutation": "原因子提前一个交易日",
+      "expected_outcome": "必须由截断重算检测并在经济评价前拦截"
+    }
+  ],
+  "overall_gate": {
+    "required_families": [
+      "null_placebo",
+      "deterministic_rejection",
+      "adversarial_detection",
+      "metamorphic",
+      "causal_sensitivity"
+    ],
+    "pass_rule": "所有必需控制均有结果、所有必需scope绑定完整、四个零假设族门通过、确定性拒绝通过、对抗检测100%拦截、变形测试100%通过、延迟一日无前视；否则 fail 或 insufficient。",
+    "threshold_override": "forbidden",
+    "result_mutation": "append_only_new_run_id"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

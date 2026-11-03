@@ -1,0 +1,8 @@
+{
+    "schema":  "certalpha-s4u-smoke-launch-v1",
+    "started_at":  "2026-10-02T01:04:32.2052728+08:00",
+    "child":  "<LOCALAPPDATA>\\certalpha\\evidence-staging\\s4u-20261001\\smoke\\run_s4u_smoke_elevated.ps1",
+    "launch":  "COMPLETED",
+    "child_exit_code":  0,
+    "ended_at":  "2026-10-02T01:04:48.7616846+08:00"
+}

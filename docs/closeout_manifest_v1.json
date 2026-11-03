@@ -1,0 +1,270 @@
+{
+ "schema": "closeout-manifest-v1",
+ "built_utc": "2026-10-05T04:34:17+00:00",
+ "closeout_status": "CLOSED-PROVISIONAL-DEVELOPMENT-OOF",
+ "evidence_head": "a3a30cce63256110a91f839d4ae399119cd09402",
+ "evidence_head_short": "a3a30cce6325",
+ "path_base": {
+  "parent_root": "仓库父目录 (ai挖掘因子/) — 以 task5_data/ 或 certalpha/ 开头的路径以此为基准",
+  "repo_root": "仓库根 (certalpha/) — 其余 docs/ tests/ scripts/ certalpha/ 开头的路径以此为基准",
+  "resolve_rule": "先按前缀归组再解析; 两树工件对本清单均只读; 运行期/跨树证据快照见 docs/evidence/closeout-no-cost-portable-v1/"
+ },
+ "closeout_doc_delta_rule": "本清单在 evidence_head 之后以 docs-only 提交 (delta=docs/closeout_manifest_v1.json 及 docs/evidence/closeout-no-cost-portable-v1/**); 边界核查报告为 evidence_head 内既有件 (2131f04 起) 并由本清单 SHA 绑定; 代码树零改动可由 git diff --name-only <head> <doc_commit> 复核",
+ "policy": {
+  "path": "docs/closeout_policy_v1.json",
+  "sha256": "ff02db2984545d2bcb7ac02333978b163732c8623ca6cb10f64b8ebcaacf4a71"
+ },
+ "claims": {
+  "checker": "scripts/check_closeout_claims.py",
+  "rc": 0,
+  "exemptions": 6,
+  "rule": "0.36829 必须同屏 provisional development OOF + 无成本; certified/final/实盘/统计显著 等升格词零命中 (豁免6件SHA绑定，数量由 policy 动态取，不写死)"
+ },
+ "test_evidence": {
+  "inventory": {
+   "path": "tests/test_inventory.json",
+   "sha256": "226b531bfde1b64f69c56a5b207b3cdb468acf296373ceced2ac90593dd1a478",
+   "files": 101,
+   "cases": 1781
+  },
+  "isolated_manifest": {
+   "path": "certalpha\\.runtime\\test-manifests\\c4d8e42087809cee\\a3a30cce6325\\test_count.json",
+   "head_sha": "a3a30cce63256110a91f839d4ae399119cd09402",
+   "files": 101,
+   "passed": 1781,
+   "total": 1781,
+   "failed_files": [],
+   "inventory_sha256": "226b531bfde1b64f69c56a5b207b3cdb468acf296373ceced2ac90593dd1a478",
+   "log_sha256": "28f0af1bf0cca2c777ea5de9cd18b5d08e6edefaa72bdd78b0312de247f77ce6",
+   "command": "python tests/run_all.py",
+   "dirty": false,
+   "dirty_paths": [],
+   "runtime_noise_paths": [
+    "M tests/_r5_fixtures/g15_gate/fold1/.score_lock",
+    " M tests/_r5_fixtures/g15_gate/nested_score_once.jsonl",
+    " M tests/_r5_fixtures/g15_scope/y_scope.2020-06-30.61b0a45a.meta.json",
+    " M tests/_r5_fixtures/report_nd/nested_report.json"
+   ],
+   "started_at": "2026-10-05T02:37:21Z",
+   "ended_at": "2026-10-05T03:39:34Z"
+  },
+  "counts_explained": {
+   "master_66_1325": "df6610a 基线 (R23-C: 5 件 replay 测试入册)",
+   "wt_65_1371": "r20-replay-hardening 分支 (R20-7b 3 件 + R23-D test_preflight_lock_gates 入册)",
+   "why_differ": "两分支自 merge-base 40788c4 各自增册, 测试文件集不同 (master 独有 4 件 replay 系; r20 独有 3 件), 故 66/1325 与 65/1371 是两个 checkout 的真实各自读数, 不可合并、不择优取大",
+   "merged_final": "101 文件 / 1781 用例",
+   "merged_basis": "r20→master 合并 (d30016e) 后并集实测: 原 master 66 + r20 独有 {preflight_lock_gates, inner_folds_v3, inner_adapter_v1, replay_return_security(更名)} + 收尾新 3 件 {test_manifest_isolation, state_schema, closeout_evidence_index}; 由 --refresh-inventory 在 evidence_head 现场重封"
+  }
+ },
+ "preflight": {
+  "path": "task5_data/fusion/PREFLIGHT_V2_LATEST.json",
+  "sha256": "92339b1f7bb71f9cdd3d8d8feb96d12fd67caa760879d6268e3e7688869d0c72",
+  "head": "a3a30cce6325",
+  "overall": "FAIL",
+  "n_red": 1,
+  "red_gates": [
+   "g16"
+  ],
+  "axes": {
+   "readiness": "FORMAL-CODE-NOT-READY",
+   "determinism": "DETERMINISM-LOCAL-PASS",
+   "authorization": "A8-EXTENSION-NOT-AUTHORIZED",
+   "cloud_launch": "CLOUD-LAUNCH-BLOCKED"
+  },
+  "closeout_note": "治理待决下的开发基线收口: g16 红 = A8-4 legacy 迁移件 待 apply 裁决 (审批单 PENDING), 设计内红, 未伪造全绿; readiness=FORMAL-CODE-NOT-READY 由该单门独致"
+ },
+ "state": {
+  "path": "task5_data/fusion/STATE.json",
+  "sha256": "a20f6c8df2f64f0dff4d5ec2ea36c12d4e1595a0133523f59ddbc01908a38978",
+  "schema_version": "state-schema-v1",
+  "batch5": {
+   "pack_file": "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+   "pack_sha256": "ce2ec1851e4952d76d0b7510010549fe9a018c6999cf15a17073ca4a7882f7a8",
+   "authorized": false,
+   "status": "PENDING",
+   "basis": "STATE.next_action + USER_RULINGS_R21 §R20-6⑭"
+  },
+  "migration_ruling": {
+   "approval_file": "docs/replay_legacy_migration_approval_v1.md",
+   "approval_sha256": "58765ac662a1b44ef8891443fbb8126b30bee386f5ae2d1c6f8943adfdf59590",
+   "candidate_sha256": "e61f7ca3e662444b921464c45388b3933dda901a01d39e88785740cb000fdd0d",
+   "plan_file_sha256": "0b3545f1ac50b505a4d049e733f51d529ad37c81ed8b3b01b9fc0a31ac522a37",
+   "plan_semantic_sha256": "5ba4ce36b4f07149a381e06ff610970cdc05f08f8a4e364343826390238610f0",
+   "legacy_status": "PENDING-USER-RULING (审批单 docs/replay_legacy_migration_approval_v1.md 四条件+显式apply令; 未apply)",
+   "status": "PENDING",
+   "apply_authorized": false
+  },
+  "cloud_actions": {
+   "replay_run": "NOT-AUTHORIZED",
+   "outer_apply": "NOT-RUN",
+   "outer_score": "NOT-RUN",
+   "basis": {
+    "r21_denied_keys": [
+     "A8第5批",
+     "holdout/final读取(继续封存)",
+     "outer score",
+     "云replay",
+     "正式outer apply"
+    ],
+    "r23_block_confirmation": true
+   }
+  },
+  "final_label_seal": {
+   "holdout": "SEALED",
+   "final_labels": "SEALED",
+   "mounted": false,
+   "basis": "r23_block_confirmation 第5条 + USER_RULINGS_R21 §R20-6⑪"
+  }
+ },
+ "governance_docs": {
+  "batch5_pack": {
+   "path": "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+   "sha256": "ce2ec1851e4952d76d0b7510010549fe9a018c6999cf15a17073ca4a7882f7a8",
+   "status": "PENDING"
+  },
+  "migration_approval": {
+   "path": "docs/replay_legacy_migration_approval_v1.md",
+   "sha256": "58765ac662a1b44ef8891443fbb8126b30bee386f5ae2d1c6f8943adfdf59590",
+   "status": "PENDING"
+  },
+  "note": "两件互不替代; 裁决前禁止云 replay/outer/holdout (见 boundary_check)"
+ },
+ "boundary_check": {
+  "path": "docs/closeout_boundary_check.json",
+  "sha256": "b46ac2a025c14c4ddf5aa806c39b3d2a098abd6d7209db901d1bf9dc2ea59c5c",
+  "status": "PASS",
+  "checks": 11
+ },
+ "determinism": {
+  "verdict": "DETERMINISM-BITWISE-PASS",
+  "evidence_index": {
+   "path": "task5_data\\fusion\\determinism_v13\\CLOSEOUT_EVIDENCE_INDEX_v1.json",
+   "sha256": "a34e7917845ef3da9cb13687e9416b6c7bf3c3490eb9832ab3eac573c3633fc6",
+   "items": 17,
+   "verify": "PASS"
+  },
+  "ruling_basis": "R21 §R20-4 (79e25a7, INNER-MANIFEST-V3-READY)"
+ },
+ "metrics_disclosure": {
+  "primary": {
+   "name": "fold_equal_mean_score",
+   "value": 0.36829,
+   "required_label": "provisional development OOF",
+   "cost_basis": "no-cost (gross, zero transaction cost)",
+   "deprecated_aliases": [
+    "mean_scores"
+   ],
+   "prohibited_contexts": [
+    "replay-certified",
+    "formal outer",
+    "independent holdout",
+    "final score",
+    "可实盘/实盘收益",
+    "成本后超额",
+    "生产就绪",
+    "统计显著"
+   ]
+  },
+  "secondary": {
+   "name": "pooled_oof_score",
+   "value": 0.36692,
+   "label": "secondary / sensitivity only; 不得替代已预注册主口径",
+   "value_common_626": 0.36569,
+   "day_set": "n=629 含三折首日 (首日 turnover 缺失以折内均值填充, R16 审计同口径); 626 天共同日集 (三值非 None 才入) = 0.36569; 两者皆日标量线性聚合, 禁按数值择优 (R16/R17)",
+   "recompute_check": "scripts/recompute_closeout_numbers.py 双口径复算: pooled_629_fill==0.36692 且 pooled_626_common==0.36569, 任一不符即非零退出"
+  },
+  "folds": [
+   {
+    "id": "OF1",
+    "window": "2021",
+    "recipe": "ridge_RA + lgbm_RA",
+    "weight": "25%/75%",
+    "lambda": 0.05,
+    "normalization": "row",
+    "replay_status": "DIVERGED"
+   },
+   {
+    "id": "OF2",
+    "window": "2022",
+    "recipe": "ridge_RA + catr_R",
+    "weight": "25%/75%",
+    "lambda": 0.05,
+    "normalization": "row",
+    "replay_status": "MATCH"
+   },
+   {
+    "id": "OF3",
+    "window": "2023-01 至 2023-08-07",
+    "recipe": "ridge_RA + catr_R",
+    "weight": "25%/75%",
+    "lambda": 0.05,
+    "normalization": "row",
+    "replay_status": "MATCH"
+   }
+  ],
+  "numerical_baseline": {
+   "script": "scripts/recompute_closeout_numbers.py",
+   "raw_output": "task5_data/fusion/determinism_v13/CLOSEOUT_NUMBERS_RECOMPUTE_v1.json",
+   "raw_output_sha256": "aa44edd7030c2e6213f4a1bad328ac01fd6beff046fe06a285fd0b0743a14010",
+   "status": "PASS",
+   "batch": "c6740b32011b",
+   "values": {
+    "fold_scores": {
+     "OF1": 0.34297,
+     "OF2": 0.38511,
+     "OF3": 0.37678
+    },
+    "fold_equal_mean_score": 0.36829,
+    "pooled_629_fill": 0.36692,
+    "pooled_626_common": 0.36569,
+    "diagnostic_block_q10": 0.35198
+   },
+   "rule": "全部收尾数字必须由冻结 raw 程序化重算复现 (fold 字段对照 R15_STAGE1_ACCEPTANCE, normalization 对照 raw recipe); 手填总数拒收; 任一值/字段不符即非零退出"
+  },
+  "required_statements": {
+   "provisional": [
+    "provisional development oof",
+    "provisional"
+   ],
+   "nocost": [
+    "无成本",
+    "不含交易成本",
+    "未计交易成本",
+    "不含佣金",
+    "零成本",
+    "no-cost",
+    "no cost",
+    "zero cost",
+    "without transaction cost",
+    "gross of"
+   ]
+  },
+  "prohibited": [
+   "replay-certified",
+   "formal outer",
+   "independent holdout",
+   "final score",
+   "可实盘收益",
+   "成本后超额",
+   "生产就绪",
+   "统计显著"
+  ]
+ },
+ "user_rulings_bound": [
+  {
+   "date": "2026-09-27",
+   "text": "取消检查mimo问题，直接完成收尾任务，自己给出最优方案，进行收尾"
+  },
+  {
+   "date": "2026-09-27",
+   "text": "完成不考虑成本的项目收尾任务后，再根据 task5_execution_cost_supplement_v1.html 搭建成本模型"
+  }
+ ],
+ "limitations": [
+  "fold1 replay DIVERGED (数值判词不变), fold2/3 MATCH",
+  "三折有限窗口; 主口径为 provisional development OOF (非 replay-certified)",
+  "无交易成本口径 (no-cost); 成本模型另件 (execution_cost_supplement)",
+  "outer apply/score 未运行; holdout/final 封存未挂载; 云 replay 未授权",
+  "A8 预算 4/4 已尽; 第五批与 legacy 迁移均 PENDING 用户裁决"
+ ]
+}

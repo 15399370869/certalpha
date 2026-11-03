@@ -1,0 +1,152 @@
+{
+ "schema": "closeout-portable-pack-v1",
+ "idempotence": "内容零时间戳 (run 数据除外, 随输入不变); 同输入重跑字节幂等; manifest.json 最后落盘为完整性标志; verify() 逐件 sha 复核",
+ "path_base": {
+  "parent": "仓库父目录 (ai挖掘因子/) — 以 task5_data/ 开头的 snapshot source 以此为基准",
+  "repo": "仓库根 (certalpha/) — docs/ scripts/ .runtime/ 开头的路径以此为基准",
+  "resolve_rule": "按每件 base 字段归组解析; 包内全部内容为只读快照, 不回写任何来源"
+ },
+ "bound_run": {
+  "head_sha": "f14a342d5c2462d8a72b8f1ecd68686c9adca77a",
+  "files": 83,
+  "passed": 1545,
+  "total": 1545,
+  "failed_files": [],
+  "dirty": false,
+  "inventory_sha256": "f2d12c2941fc77791cf603ff7bca123db7a121dcdb97d56b023382382ea7a3fd",
+  "log_sha256": "dc0c3b94ea7ecce05cba15bc37127653989015797efa7c6f20152575ca5eb8c1",
+  "command": "python tests/run_all.py",
+  "started_at": "2026-09-28T08:40:17Z",
+  "ended_at": "2026-09-28T09:02:19Z"
+ },
+ "closeout_manifest": {
+  "path": "docs/closeout_manifest_v1.json",
+  "sha256": "e8737e45236d6be56bf36845068b893bd115afef5cc11027a2e787fe98f19df8",
+  "evidence_head": "f14a342d5c2462d8a72b8f1ecd68686c9adca77a"
+ },
+ "claims": {
+  "status": "PASS",
+  "files_with_trigger": 15,
+  "trigger_occurrences": 26,
+  "exemptions_used": [
+   "FUSION_PREREG_v1.1.md",
+   "FUSION_PREREG_v1.2.md",
+   "FUSION_PREREG_v1.3.md",
+   "task5_data/fusion/BATCH5_AUTHORIZATION_PACK_v1.md",
+   "task5_data/fusion/FUSION_PREREG_v1.1_to_v1.2.diff.md",
+   "task5_data/fusion/USER_RULINGS_R20.md"
+  ],
+  "exemptions_unused": [],
+  "violations": [],
+  "policy_sha256": "31c7d14631c98766f00cd22e57f2ab3aa5495026674cfd3ae829bf3eb58d4900",
+  "rc": 0
+ },
+ "snapshot_files": [
+  {
+   "name": "CLOSEOUT_EVIDENCE_INDEX_v1.json",
+   "base": "parent",
+   "source": "task5_data/fusion/determinism_v13/CLOSEOUT_EVIDENCE_INDEX_v1.json",
+   "sha256": "5d5548593e96b660385e14413e73016b914cc23f9a41fa562ca4037e15ef21b8",
+   "bytes": 4670
+  },
+  {
+   "name": "CLOSEOUT_NUMBERS_RECOMPUTE_v1.json",
+   "base": "parent",
+   "source": "task5_data/fusion/determinism_v13/CLOSEOUT_NUMBERS_RECOMPUTE_v1.json",
+   "sha256": "aa44edd7030c2e6213f4a1bad328ac01fd6beff046fe06a285fd0b0743a14010",
+   "bytes": 2173
+  },
+  {
+   "name": "PREFLIGHT_V2_LATEST.json",
+   "base": "parent",
+   "source": "task5_data/fusion/PREFLIGHT_V2_LATEST.json",
+   "sha256": "92339b1f7bb71f9cdd3d8d8feb96d12fd67caa760879d6268e3e7688869d0c72",
+   "bytes": 6091
+  },
+  {
+   "name": "R15_STAGE1_ACCEPTANCE.json",
+   "base": "parent",
+   "source": "task5_data/nested/batches/c6740b32011b/R15_STAGE1_ACCEPTANCE.json",
+   "sha256": "e2be74207b68e24276f2eec1a6690b5fcd93e0ce00d61eed4e0cfba0d13b8ec7",
+   "bytes": 1931
+  },
+  {
+   "name": "STATE.json",
+   "base": "parent",
+   "source": "task5_data/fusion/STATE.json",
+   "sha256": "a20f6c8df2f64f0dff4d5ec2ea36c12d4e1595a0133523f59ddbc01908a38978",
+   "bytes": 25920
+  },
+  {
+   "name": "batch_comparison.json",
+   "base": "parent",
+   "source": "task5_data/nested/batches/c6740b32011b/batch_comparison.json",
+   "sha256": "fd618b6ef8aa42cefef5c1998432325006b8818c009fd314a9715faf080311ef",
+   "bytes": 902
+  },
+  {
+   "name": "closeout_no_cost_v1_1_evidence.md",
+   "base": "repo",
+   "source": "docs/closeout_no_cost_v1_1_evidence.md",
+   "sha256": "b95e07e6efc1e35a607dd671234241556716dfa10c719e49378367ec8272cfb2",
+   "bytes": 3708
+  },
+  {
+   "name": "nested_report.json",
+   "base": "parent",
+   "source": "task5_data/nested/batches/c6740b32011b/nested_report.json",
+   "sha256": "74ee096bccb9631d16e21385dce6fecee01897d29f18fccacfdd85b404820514",
+   "bytes": 3766
+  },
+  {
+   "name": "run_all.log",
+   "base": "repo",
+   "source": ".runtime\\test-manifests\\813edaa9c42bdedf\\f14a342d5c24\\run_all_20260928T084017.log",
+   "sha256": "dc0c3b94ea7ecce05cba15bc37127653989015797efa7c6f20152575ca5eb8c1",
+   "bytes": 5824
+  },
+  {
+   "name": "task5_closeout_no_cost_v1.html",
+   "base": "repo",
+   "source": "docs/task5_closeout_no_cost_v1.html",
+   "sha256": "f61fc9175954697d65025d3f69727d1dd7b64e5a81a3e0f0e59f87f13d360aa5",
+   "bytes": 27305
+  },
+  {
+   "name": "task5_execution_cost_supplement_v1.html",
+   "base": "repo",
+   "source": "docs/task5_execution_cost_supplement_v1.html",
+   "sha256": "171d936e4135b1788c910b6a313f9f86194c79c6f648f977794056c6864bfe80",
+   "bytes": 34506
+  },
+  {
+   "name": "test_count.json",
+   "base": "repo",
+   "source": ".runtime\\test-manifests\\813edaa9c42bdedf\\f14a342d5c24\\test_count.json",
+   "sha256": "1a17c5d3729cd18e81873fb99a18fdbb3af611b101fe6792babf09e044aba50b",
+   "bytes": 19498
+  }
+ ],
+ "git_bound_docs": [
+  {
+   "path": "docs/closeout_boundary_check.json",
+   "base": "repo",
+   "sha256": "b46ac2a025c14c4ddf5aa806c39b3d2a098abd6d7209db901d1bf9dc2ea59c5c"
+  },
+  {
+   "path": "docs/closeout_manifest_v1.json",
+   "base": "repo",
+   "sha256": "e8737e45236d6be56bf36845068b893bd115afef5cc11027a2e787fe98f19df8"
+  },
+  {
+   "path": "docs/closeout_policy_v1.json",
+   "base": "repo",
+   "sha256": "31c7d14631c98766f00cd22e57f2ab3aa5495026674cfd3ae829bf3eb58d4900"
+  },
+  {
+   "path": "scripts/check_closeout_claims.py",
+   "base": "repo",
+   "sha256": "d5963ff647698f6be147c8106b24bf3f37a9ec69fd242e79c0d4c35ca61bc0b8"
+  }
+ ]
+}

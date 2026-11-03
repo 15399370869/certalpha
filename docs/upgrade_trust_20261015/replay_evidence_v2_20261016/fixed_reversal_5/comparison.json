@@ -1,0 +1,408 @@
+{
+  "id": "fixed_reversal_5",
+  "expression": "-ts_delta(close, 5) / delay(close, 5)",
+  "purpose": "Fixed short-horizon reversal formula; no profitability claim.",
+  "boundary": null,
+  "early_exit": false,
+  "calculation_agreement": true,
+  "production_prescreen_passed": false,
+  "production_rejection_reasons": [
+    "ICIR=0.243 < 0.3"
+  ],
+  "metrics": {
+    "mean_rankic": {
+      "production": 0.04322,
+      "independent": 0.04322,
+      "difference": 0.0,
+      "passed": true
+    },
+    "icir": {
+      "production": 0.2428,
+      "independent": 0.2428,
+      "difference": 0.0,
+      "passed": true
+    },
+    "coverage": {
+      "production": 0.9932,
+      "independent": 0.9932,
+      "difference": 0.0,
+      "passed": true
+    },
+    "turnover": {
+      "production": 0.3086,
+      "independent": 0.3086,
+      "difference": 0.0,
+      "passed": true
+    },
+    "annual_turnover": {
+      "production": 75.3,
+      "independent": 75.3,
+      "difference": 0.0,
+      "passed": true
+    },
+    "monotonicity": {
+      "production": 0.3,
+      "independent": 0.3,
+      "difference": 0.0,
+      "passed": true
+    },
+    "top_bottom_spread": {
+      "production": -0.003085,
+      "independent": -0.003085,
+      "difference": 0.0,
+      "passed": true
+    }
+  },
+  "checks": {
+    "factor_panel": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 0.0,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "daily_rankic": {
+      "passed": true,
+      "axes_equal": true,
+      "nan_positions_equal": true,
+      "max_absolute_difference": 5.551115123125783e-17,
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "group_means": true,
+    "strict_monotonic": true,
+    "prescreen_decision": true,
+    "early_exit_agreement": true
+  },
+  "info_metrics": {
+    "applicable": true,
+    "cs_autocorr": {
+      "production": 0.7906,
+      "independent": 0.7906,
+      "difference": 0.0,
+      "passed": true
+    },
+    "monthly_ic_pos_share": {
+      "production": 0.6,
+      "independent": 0.6,
+      "difference": 0.0,
+      "passed": true
+    },
+    "monotonicity_pvalue": {
+      "production": 0.581,
+      "independent": 0.581,
+      "difference": 0.0,
+      "passed": true
+    },
+    "signal_halflife_days": {
+      "production": 2.06,
+      "independent": 2.06,
+      "difference": 0.0,
+      "passed": true
+    },
+    "n_months": {
+      "production": 5,
+      "independent": 5,
+      "passed": true
+    },
+    "autocorr_lags": {
+      "production": {
+        "1": 0.7906,
+        "2": 0.5791,
+        "3": 0.3723,
+        "5": -0.01,
+        "10": 0.0381
+      },
+      "independent": {
+        "1": 0.7906,
+        "2": 0.5791,
+        "3": 0.3723,
+        "5": -0.01,
+        "10": 0.0381
+      },
+      "passed": true
+    }
+  },
+  "turnover_reconciliation": {
+    "applicable": true,
+    "daily_series": {
+      "n_days": 93,
+      "production": [
+        0.0,
+        0.16666666666666669,
+        0.2,
+        0.16666666666666669,
+        0.30000000000000004,
+        0.30000000000000004,
+        0.2,
+        0.2666666666666667,
+        0.5666666666666668,
+        0.4,
+        0.3666666666666667,
+        0.23333333333333336,
+        0.13333333333333333,
+        0.2,
+        0.16666666666666666,
+        0.3666666666666667,
+        0.3,
+        0.33333333333333337,
+        0.4,
+        0.36666666666666664,
+        0.3333333333333333,
+        0.33333333333333337,
+        0.1,
+        0.26666666666666666,
+        0.3,
+        0.2666666666666667,
+        0.3666666666666667,
+        0.23333333333333334,
+        0.33333333333333337,
+        0.2666666666666667,
+        0.4666666666666667,
+        0.39999999999999997,
+        0.3666666666666667,
+        0.3666666666666667,
+        0.2,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.3666666666666667,
+        0.2666666666666667,
+        0.2666666666666667,
+        0.3333333333333333,
+        0.36666666666666664,
+        0.3333333333333333,
+        0.3666666666666667,
+        0.4,
+        0.26666666666666666,
+        0.36666666666666664,
+        0.4,
+        0.26666666666666666,
+        0.33333333333333337,
+        0.33333333333333337,
+        0.43333333333333335,
+        0.2,
+        0.36666666666666664,
+        0.3666666666666667,
+        0.3333333333333333,
+        0.23333333333333334,
+        0.23333333333333334,
+        0.26666666666666666,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.2,
+        0.2,
+        0.30000000000000004,
+        0.2666666666666667,
+        0.30000000000000004,
+        0.4,
+        0.26666666666666666,
+        0.36666666666666664,
+        0.3666666666666667,
+        0.33333333333333337,
+        0.43333333333333335,
+        0.3666666666666667,
+        0.39999999999999997,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.4,
+        0.30000000000000004,
+        0.3666666666666667,
+        0.33333333333333337,
+        0.30000000000000004,
+        0.33333333333333337,
+        0.2,
+        0.3,
+        0.23333333333333334,
+        0.4,
+        0.23333333333333334,
+        0.3,
+        0.3,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.33333333333333337,
+        0.23333333333333334
+      ],
+      "independent": [
+        0.0,
+        0.16666666666666669,
+        0.2,
+        0.16666666666666669,
+        0.30000000000000004,
+        0.30000000000000004,
+        0.2,
+        0.2666666666666667,
+        0.5666666666666668,
+        0.4,
+        0.3666666666666667,
+        0.23333333333333336,
+        0.13333333333333333,
+        0.2,
+        0.16666666666666666,
+        0.3666666666666667,
+        0.3,
+        0.33333333333333337,
+        0.4,
+        0.36666666666666664,
+        0.3333333333333333,
+        0.33333333333333337,
+        0.1,
+        0.26666666666666666,
+        0.3,
+        0.2666666666666667,
+        0.3666666666666667,
+        0.23333333333333334,
+        0.33333333333333337,
+        0.2666666666666667,
+        0.4666666666666667,
+        0.39999999999999997,
+        0.3666666666666667,
+        0.3666666666666667,
+        0.2,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.3666666666666667,
+        0.2666666666666667,
+        0.2666666666666667,
+        0.3333333333333333,
+        0.36666666666666664,
+        0.3333333333333333,
+        0.3666666666666667,
+        0.4,
+        0.26666666666666666,
+        0.36666666666666664,
+        0.4,
+        0.26666666666666666,
+        0.33333333333333337,
+        0.33333333333333337,
+        0.43333333333333335,
+        0.2,
+        0.36666666666666664,
+        0.3666666666666667,
+        0.3333333333333333,
+        0.23333333333333334,
+        0.23333333333333334,
+        0.26666666666666666,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.2,
+        0.2,
+        0.30000000000000004,
+        0.2666666666666667,
+        0.30000000000000004,
+        0.4,
+        0.26666666666666666,
+        0.36666666666666664,
+        0.3666666666666667,
+        0.33333333333333337,
+        0.43333333333333335,
+        0.3666666666666667,
+        0.39999999999999997,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.4,
+        0.30000000000000004,
+        0.3666666666666667,
+        0.33333333333333337,
+        0.30000000000000004,
+        0.33333333333333337,
+        0.2,
+        0.3,
+        0.23333333333333334,
+        0.4,
+        0.23333333333333334,
+        0.3,
+        0.3,
+        0.33333333333333337,
+        0.3666666666666667,
+        0.33333333333333337,
+        0.23333333333333334
+      ],
+      "atol": 1e-12,
+      "max_abs_difference": 0.0,
+      "passed": true
+    },
+    "detail_floats": {
+      "mean_daily_turnover": {
+        "production": 0.30860215053763446,
+        "independent": 0.30860215053763446,
+        "passed": true
+      },
+      "mean_turnover_days": {
+        "production": 0.31195652173913047,
+        "independent": 0.31195652173913047,
+        "passed": true
+      },
+      "median": {
+        "production": 0.3333333333333333,
+        "independent": 0.3333333333333333,
+        "passed": true
+      },
+      "p95": {
+        "production": 0.4,
+        "independent": 0.4,
+        "passed": true
+      }
+    },
+    "detail_ints": {
+      "n_valid_days": {
+        "production": 93,
+        "independent": 93,
+        "passed": true
+      },
+      "n_zero_days": {
+        "production": 1,
+        "independent": 1,
+        "passed": true
+      },
+      "n_rebalance_days": {
+        "production": 92,
+        "independent": 92,
+        "passed": true
+      },
+      "first_day_excluded": {
+        "production": 0,
+        "independent": 0,
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "reasons_reconciliation": {
+    "production": [
+      "ICIR=0.243 < 0.3"
+    ],
+    "independent": [
+      "ICIR=0.243 < 0.3"
+    ],
+    "equal": true,
+    "production_passed": false,
+    "independent_passed": false,
+    "early_exit_agrees": true,
+    "icir_valid_agrees": true
+  },
+  "lookahead_reconciliation": {
+    "production": {
+      "lookahead": false,
+      "worst_diff": 0.0,
+      "tol": 1e-12,
+      "checked_points": 12,
+      "requested_points": 12
+    },
+    "production_violations": [],
+    "independent": {
+      "lookahead": false,
+      "worst_diff": 0.0,
+      "tol": 1e-12,
+      "checked_points": 12,
+      "requested_points": 12
+    },
+    "independent_violations": [],
+    "flag_equal": true,
+    "checked_equal": true,
+    "requested_equal": true,
+    "violation_dates_equal": true,
+    "worst_diff_equal": true,
+    "passed": true
+  }
+}

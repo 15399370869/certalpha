@@ -1,0 +1,148 @@
+{
+ "acceptance": {
+  "code_manifest": {
+   "explicit": true,
+   "hash": "c83622ee76ffe80e446eca6fce95ee6a5730958b7c5b12f4c7e60a9cb2b67617",
+   "manifest_dir": "PROJECT_ROOT/data/manifests",
+   "manifest_file": "code_c83622ee76ffe80e.json",
+   "matches_preflight": true,
+   "n_files": 75,
+   "source": "certalpha.manifests.ensure_code_manifest"
+  },
+  "determinism": {
+   "joint_two_runs_identical": true,
+   "pack_idempotent": true,
+   "preflight_two_runs_identical": true
+  },
+  "loader_calls": {
+   "final": 0,
+   "holdout": 0,
+   "note": "\u5408\u6210\u6001\u58f0\u660e\u503c; \u6d3b\u4f53\u8bc1\u636e\u89c1 determinism.loader_probe",
+   "outer": 0
+  },
+  "negative_matrix_axes": {
+   "data": "pass",
+   "execution": "pass",
+   "ledger": "pass"
+  },
+  "negative_matrix_cases": [
+   77,
+   77
+  ],
+  "provisional": false,
+  "status": "EXECUTION-SYNTHETIC-ACCEPTANCE-PASS"
+ },
+ "adapter": {
+  "gate": "E020_OUTER_ADAPTER_NOT_READY",
+  "outer_adapter_ready": false
+ },
+ "authorization_status": "OUTER-EXECUTION-NOT-AUTHORIZED",
+ "authorizations": {
+  "auth_batch5": "NOT-AUTHORIZED",
+  "auth_c5_cost_aware_reselect": "NOT-AUTHORIZED",
+  "auth_g16_migration_apply": "NOT-AUTHORIZED",
+  "auth_holdout_final": "SEALED-NOT-AUTHORIZED",
+  "auth_real_oof_cost_apply": "NOT-AUTHORIZED",
+  "fusion_p9_12_boundary": "NOT-SUBMITTED"
+ },
+ "candidate_status": "EXECUTION-OUTER-CANDIDATE-READY",
+ "code_sha256": "cf8c1be6ca80d5b44af7447fcda0e361e48782d31138549b4b4553b85729a1cc",
+ "components": {
+  "authorization_request_template.json": "7c0a796913376a9a5a6974fd1f8c0d6fdc2d1c2eec3a53531a1373ff9fb7d4a2",
+  "command_plan.md": "c6d7a5012e447476acdedee7892430910ce2dea81743ed7e8db1f049144da545",
+  "engineering_state.json": "fed0d1ddce654da395d0a29ceddbd6612452120857364655a70861704537101b",
+  "expected_outputs.json": "f78adba99d5910dc2515e9b16cef0bfaa6d6604afebbacc5391d27a55d3d7e51",
+  "input_manifest_template.json": "379182c7c7771e705a3d544c5d8187ef9f6c7c61d258d091a55968bf58b90c24",
+  "joint_preflight.json": "afc664b2b41143b0ebfd47b6a0575a22eae32a9ac3b9ae2d9dd0f56991405740",
+  "preflight.json": "89e717d700625d1ab66e71dca6f53b0230790c5b9c27aef1f3a79828b2166900",
+  "production_preflight_schema.json": "9c97965f71f4cc9c68bd086d6924d23c8dc5122f6db806aaf4621754cf4aa108",
+  "project_status.json": "c0d9949ea6d29e8a9344a600cef2e9179be189f00701c1e6ab06cc62c47e57ca",
+  "rollback_plan.md": "57a4ee5630e13f9478029fc89a91fc7adcbe16c765864c6685ca37f383176dfe",
+  "synthetic_acceptance.json": "d0ff18e3d6bdba7e7082dcedc2057b5043440026d42bde92d4e83315d0f4c8b5"
+ },
+ "engineering_state": {
+  "phases": {
+   "E0": "done",
+   "E2": "done",
+   "E3": "done",
+   "E4": "done",
+   "E5": "done",
+   "E6": "done"
+  },
+  "schema": "execution-engineering-state-v1.1"
+ },
+ "exact_head_run": {
+  "dirty": false,
+  "ended_at": "2026-09-29T08:31:11Z",
+  "failed_files": [],
+  "files": 87,
+  "head_sha": "c4395146466bd011d8fc076fb558a00426eef495",
+  "inventory_sha256": "8d41140af035e5419fba1e0f0a3b5b58a94d2b0f521d2100c7dddd80bfa28933",
+  "manifest_path": "D:\\Quantity Finance\\ai\u6316\u6398\u56e0\u5b50\\certalpha\\.runtime\\test-manifests\\e128254fbbcb7997\\c4395146466b\\test_count.json",
+  "manifest_sha256": "809b06b1bddf512448691c422ad24cb67192ee89ef9cc77e595c47ead1a65a70",
+  "passed": 1587,
+  "skipped": 0,
+  "started_at": "2026-09-29T08:05:50Z",
+  "total": 1587
+ },
+ "input_manifest_summary": {
+  "pending": 9,
+  "ready": 0,
+  "status": "PENDING-AUTHORIZATION",
+  "total": 9
+ },
+ "joint_preflight": {
+  "all_green": false,
+  "engineering_state_sha256": "fed0d1ddce654da395d0a29ceddbd6612452120857364655a70861704537101b",
+  "outer_marker": "OUTER-EXECUTION-NOT-AUTHORIZED",
+  "status": "JOINT-PREFLIGHT-RED"
+ },
+ "loader_calls": {
+  "final": 0,
+  "holdout": 0,
+  "note": "\u5408\u6210\u6001\u58f0\u660e\u503c; \u6d3b\u4f53\u8bc1\u636e\u89c1 determinism.loader_probe",
+  "outer": 0
+ },
+ "no_real_results": true,
+ "note": "\u5019\u9009\u5305=\u5019\u9009\u5c31\u7eea\u975e\u6267\u884c\u8bb8\u53ef; \u4e94\u9879\u72ec\u7acb\u6388\u6743\u4e0e fusion P9-12 \u5747\u672a\u83b7\u6279; \u65e0\u4efb\u4f55\u771f\u5b9e outer \u7ed3\u679c\u3002",
+ "preflight_summary": {
+  "bound_head": "c4395146466bd011d8fc076fb558a00426eef495",
+  "code_manifest_hash": "c83622ee76ffe80e446eca6fce95ee6a5730958b7c5b12f4c7e60a9cb2b67617",
+  "dirty_at_build_run": false,
+  "real_data": {
+   "authorized_capabilities_present": false,
+   "batch5_consumed": false,
+   "c5_reselect": "NOT-STARTED",
+   "final": "SEALED",
+   "g16": "RED (\u8bbe\u8ba1\u5185, \u8fc1\u79fb apply \u672a\u83b7\u6279)",
+   "holdout": "SEALED",
+   "loader_calls": {
+    "final": 0,
+    "holdout": 0,
+    "outer": 0
+   },
+   "loader_calls_note": "\u672c\u811a\u672c\u4ec5\u8bfb\u534f\u8bae/\u6d4b\u8bd5\u6e05\u5355/git; \u4e09\u7c7b loader \u672a\u5bfc\u5165",
+   "outer": "NOT-AUTHORIZED",
+   "stray_result_dirs": []
+  },
+  "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+  "tree_clean_at_build": true
+ },
+ "production_preflight_summary": {
+  "checks": 12,
+  "fail": 1,
+  "green": 3,
+  "pending": 8,
+  "ready": 3
+ },
+ "protocol_sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
+ "schema": "execution-outer-candidate-v2",
+ "v1_components": [
+  "production_preflight_schema.json",
+  "authorization_request_template.json",
+  "command_plan.md",
+  "rollback_plan.md",
+  "expected_outputs.json",
+  "input_manifest_template.json"
+ ]
+}

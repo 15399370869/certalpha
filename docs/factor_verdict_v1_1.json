@@ -1,0 +1,225 @@
+{
+  "protocol_id": "factor_verdict_v1",
+  "version": "1.1.0",
+  "status": "FROZEN",
+  "frozen_date": "2026-10-16",
+  "title": "factor_verdict_v1 判定协议（在打开最终检验数据前签定）",
+  "provenance": {
+    "source_text": "用户方案原文（2026-10-16 会话粘贴）：冻结清单 + 六类判据表 + 三态合成 + 执行顺序",
+    "user_decision": "用户裁定 2026-10-16：跳过裁定直接全量开工（协议+配置+引擎一次做完），边做边报进度",
+    "method_sources": {
+      "fdr": "https://onlinelibrary.wiley.com/doi/10.1111/j.2517-6161.1995.tb02031.x",
+      "dsr": "https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf"
+    },
+    "scope_note": "六类阈值为建议冻结的新协议阈值；不声称现有代码已全部执行，也不是普适行业标准。方法论文只作出处引用。"
+  },
+  "signature": {
+    "signed_by": null,
+    "signed_date": null,
+    "note": "签字与日期留空待本人填写；协议哈希先于任何最终检验数据打开（哈希门=签定的机器凭据）"
+  },
+  "gates": {
+    "hash_before_final_data": true,
+    "hash_before_final_data_text": "计算协议哈希后，才允许打开最终检验数据；协议与活动双哈希 sidecar 缺失或不匹配一律 fail-closed 拒绝终检",
+    "immutability": "sidecar 以 O_EXCL 创建，不可覆盖；已冻结协议/活动任何字段改动必须升版本并新建活动",
+    "amendment_rule": "改公式、阈值或选择规则，必须建立新活动；已查看的区间不能再作为它的独立终审",
+    "no_direction_flip": "方向在活动冻结时预先确定并写入快照；引擎只读冻结方向，证据里携带的方向字段一律忽略，不得看完最终结果再翻转",
+    "failure_feedback_ban": "最终检验失败摘要不得回流同一区间下一轮搜索",
+    "consumption_registry_step0": "真实活动冻结前第 0 步必须查 holdout 消耗登记（certalpha.holdout 全局 registry，重叠>=50% 扫描），假设'某区间未被消耗'不得当既成事实"
+  },
+  "frozen_fields_required": [
+    "candidates+formula_hash",
+    "direction_per_candidate",
+    "universe",
+    "explore_window",
+    "final_window",
+    "label_spec(horizon/timing/trade_timing)",
+    "embargo_days",
+    "rebalance_rule",
+    "costs_per_item",
+    "target_capital(+participation/fill caps)",
+    "thresholds_ref(protocol sha256, 且活动内嵌副本与协议现值一致)",
+    "seeds",
+    "code_version",
+    "data_version",
+    "attempt_scope(计入多重检验的全部尝试范围, 跨会话完整)"
+  ],
+  "thresholds": {
+    "statistical": {
+      "signed_mean_rankic_gt": 0.0,
+      "hac_z_min": 2.0,
+      "fdr_q_max": 0.05,
+      "fdr_method": "benjamini-hochberg",
+      "min_valid_days": 60
+    },
+    "economic": {
+      "hac_ci_confidence": 0.95,
+      "hac_ci_lower_gt": 0.0,
+      "net_sharpe_annual_min": 0.5,
+      "annualization": 252,
+      "risk_free_rate_annual": 0.0,
+      "participation_cap_source": "activity.target_capital.participation_cap_pct",
+      "fill_rate_cap_source": "activity.target_capital.fill_rate_cap_pct",
+      "min_valid_days": 60
+    },
+    "robustness": {
+      "n_subsegments": 4,
+      "min_valid_subsegments": 3,
+      "param_multipliers": [
+        0.8,
+        0.9,
+        1.1,
+        1.2
+      ],
+      "max_param_failures": 1,
+      "validity_ratio_vs_explore_original": 0.5,
+      "min_group_share_same_direction": 0.6666666666666666,
+      "group_min_valid_days": 30,
+      "large_group_rule": "组有效天数 >= 该维度有效组天数中位数",
+      "opposite_group_z_min": 2.0
+    },
+    "lookahead": {
+      "truncation_max_abs_diff_max": 1e-10,
+      "require_positive_control": true,
+      "positive_control_rule": "同版本检测器必须抓到已知前视阳性对照；没被抓到=失败，被抓到=检测器通过"
+    },
+    "reproducibility": {
+      "output_abs_tol": 1e-09,
+      "final_verdict_must_match_exactly": true,
+      "require_versions": [
+        "code_version",
+        "data_version",
+        "deps_lock",
+        "seed"
+      ],
+      "min_valid_days": 60
+    },
+    "multiplicity": {
+      "dsr_probability_min": 0.95,
+      "required_source": "net_returns",
+      "ledger_complete_required": true,
+      "min_trials": 1,
+      "sr_std_require_estimated": true,
+      "sr_std_min_cross_section": 5,
+      "min_valid_days": 60
+    }
+  },
+  "composition": {
+    "fail": "任一（证据充分的）必选条件未达 / 明确前视 / 版本不符 / 重跑不一致",
+    "insufficient": "无明确失败，但至少一项必选检查缺数据、样本量或完整台账",
+    "pass": "所有适用必选检查均有证据且全部达标",
+    "precedence": "fail > insufficient > pass；不适用须证明并记录（证明缺失=证据不足，不得推定通过）",
+    "class_rule": "类内条件级三态合成同类优先级：任一条件 fail → 类 fail；无 fail 但任一条件证据不足 → 类证据不足；否则类 pass"
+  },
+  "execution_order": [
+    "1 探索数据 + 合成阳性/阴性对照测试判定器（本阶段）",
+    "2 冻结协议与候选（双哈希落盘）",
+    "3 一次性运行最终检验",
+    "4 输出三态结论（失败摘要不回流同区间搜索）"
+  ],
+  "operationalizations": [
+    {
+      "id": "OP-1",
+      "topic": "样本量下限",
+      "decision": "各类有效样本 <60 判证据不足",
+      "rationale": "沿用本库 holdout_ic_check 的 n<60 'HAC 稳健判定不充分' 约定，非新造数字",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-2",
+      "topic": "HAC 口径",
+      "decision": "Newey-West Bartlett 核，自动滞后 L=floor(4*(n/100)^(2/9))，复用 certalpha.holdout._hac_se",
+      "rationale": "与既有封存段终审同源，避免新口径分叉",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-3",
+      "topic": "稳健类·参数失效定义",
+      "decision": "某参数倍数失效 = 方向化 IC<=0 或 < 0.5×原参数探索期 IC（与子段有效性同一条规则）",
+      "rationale": "方案写'预定的失效定义'未给数值；与子段共用同一条规则可解释性最强",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-4",
+      "topic": "稳健类·有效分组与大组",
+      "decision": "有效分组=方向化日 IC 有效天数>=30；大组=该维度有效组天数>=中位数；反向显著=方向化均值<0 且 HAC|z|>=2",
+      "rationale": "方案未定义'有效/大组/显著反向'操作口径",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-5",
+      "topic": "稳健类·2/3 的分母",
+      "decision": "行业与市值两维的有效组合并池计算同向占比",
+      "rationale": "方案原句'行业与市值有效分组中至少 2/3 同向'未指明分维还是合池",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-6",
+      "topic": "可复现容差",
+      "decision": "逐日数值输出 |diff|<=1e-9；最终三态判定必须逐字一致",
+      "rationale": "方案写'预定数值容差'未给数",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-7",
+      "topic": "FDR 候选全集完整性",
+      "decision": "证据必须显式携带 universe_complete 与 includes_failures 两个布尔；任一 false/缺失 → 证据不足",
+      "rationale": "方案要求候选范围含失败及未入选尝试，但台账完整性本身可能未闭合",
+      "status": "assistant_default_awaiting_user_ruling"
+    },
+    {
+      "id": "OP-8",
+      "topic": "DSR 的 sr_std",
+      "decision": "净策略 DSR 的 σ_SR 必须由真实同批试验 Sharpe 横截面估计: 证据字段 trials_sharpe_series（每试验扣费后日频 Sharpe, 有效读数 >= sr_std_min_cross_section=5）; 不可得 → 标条件不足、不出有效 DSR 裁决; 候选 ICIR 横截面与被代理对象非同一统计对象, 不得作替代; 横截面不足时仍不套默认 0.5 硬判（沿 fullcheck E-11 inconclusive 语义）",
+      "rationale": "独立复验_v4 V4-03: 旧「ICIR 横截面估计净策略 σ_SR」为不合格代理（统计对象不匹配）, 不得留为可通过状态; 真实 Sharpe 试验链（选项①）未建成期间先以②关闭通过路径, 建成后另行升版启用",
+      "status": "decided_user_2026-10-16_option_2 (AMD-1)"
+    },
+    {
+      "id": "OP-9",
+      "topic": "经济类年化与无风险利率",
+      "decision": "年化 sqrt(252)，rf=0",
+      "rationale": "方案未给",
+      "status": "assistant_default_awaiting_user_ruling"
+    }
+  ],
+  "known_limitations": [
+    {
+      "id": "L-1",
+      "text": "稳健类相对条软肋：子段/参数有效性 = IC >= 0.5×原参数探索期 IC。若探索期 IC 本身近 0，该条形同虚设、只余 IC>0。按'终检期照此判定不得重新选比例'的冻结规则不静默修，仅登记。"
+    },
+    {
+      "id": "L-2",
+      "text": "经济类与乘法类 DSR 依赖'扣费后策略日收益'链（订单规模/成交/成本模型），该链尚未建成 → 真实活动在建成前这两类预期为证据不足，不是通过。"
+    },
+    {
+      "id": "L-3",
+      "text": "FDR/DSR 的候选全集与试验数依赖跨会话完整台账；台账未闭合时多重检验类只能证据不足（OP-7）。"
+    },
+    {
+      "id": "L-4",
+      "text": "holdout 标签当前仅逻辑掩码未物理隔离（批八待裁定）；本协议双哈希门是'开终检数据前'的机器闸，物理隔离属数据层后续工作。"
+    },
+    {
+      "id": "L-5",
+      "text": "本阶段合成对照只证明判定器语义正确，不构成任何真实因子业绩证据。"
+    }
+  ],
+  "references": {
+    "benjamini_hochberg_1995": "https://onlinelibrary.wiley.com/doi/10.1111/j.2517-6161.1995.tb02031.x",
+    "bailey_lopez_de_prado_dsr": "https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf"
+  },
+  "amendments": [
+    {
+      "amendment_id": "AMD-1",
+      "date": "2026-10-16",
+      "supersedes": {
+        "file": "factor_verdict_v1.json",
+        "version": "1.0.0",
+        "sha256": "e22a0ecd983c62ff8024ada56348f235811f98e6702c61f9b951779a2ecb6476"
+      },
+      "change": "OP-8: 净策略 DSR 的 σ_SR 源由「同批试验 ICIR 横截面」改为「真实同批试验 Sharpe 横截面」(证据字段 trials_sharpe_series, 每试验扣费后日频 Sharpe, 有效读数>=5); 不可得 → 标条件不足、不出有效 DSR 裁决; 候选 ICIR 横截面不得作替代",
+      "source": "独立复验_v4 V4-03 推荐选项② + 用户 2026-10-16 转发裁定（分阶段: 选项①待逐试验净收益链建成后另行升版实施）",
+      "immutability_note": "按 gates.immutability 升版本重签; v1.0.0 文件与其 sidecar 原样保留未覆盖"
+    }
+  ]
+}

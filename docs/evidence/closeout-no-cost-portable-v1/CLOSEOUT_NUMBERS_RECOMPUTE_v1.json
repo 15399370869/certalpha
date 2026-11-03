@@ -1,0 +1,79 @@
+{
+ "schema": "closeout-numbers-recompute-v1",
+ "formula_version": "task5_nested.py:L940-987@7aa348e",
+ "batch": "c6740b32011b",
+ "inputs": {
+  "fold1": {
+   "path": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\nested\\batches\\c6740b32011b\\fold1\\outer_result.json",
+   "sha256": "cf23baeede3b58618b415a4be0a543d0d0b30b196871d9a7746f111f862c67df"
+  },
+  "fold2": {
+   "path": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\nested\\batches\\c6740b32011b\\fold2\\outer_result.json",
+   "sha256": "c6af7db8631eae66411e07b239a1ff97afc27e9919c7573b30bf74f91b5629c1"
+  },
+  "fold3": {
+   "path": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\nested\\batches\\c6740b32011b\\fold3\\outer_result.json",
+   "sha256": "82868d100dedcc6afe09021ffc2b29741b0a329d455606753d951f3b3319d383"
+  }
+ },
+ "fold_scores": {
+  "fold1": 0.34297,
+  "fold2": 0.38511,
+  "fold3": 0.37678
+ },
+ "fold_recipe": {
+  "fold1": {
+   "families": {
+    "linear": "ridge_RA",
+    "tree": "lgbm_RA"
+   },
+   "weights": {
+    "linear": 0.25,
+    "tree": 0.75
+   },
+   "lam": 0.05,
+   "weight_arm": "row"
+  },
+  "fold2": {
+   "families": {
+    "linear": "ridge_RA",
+    "tree": "catr_R"
+   },
+   "weights": {
+    "linear": 0.25,
+    "tree": 0.75
+   },
+   "lam": 0.05,
+   "weight_arm": "row"
+  },
+  "fold3": {
+   "families": {
+    "linear": "ridge_RA",
+    "tree": "catr_R"
+   },
+   "weights": {
+    "linear": 0.25,
+    "tree": 0.75
+   },
+   "lam": 0.05,
+   "weight_arm": "row"
+  }
+ },
+ "fold_equal_mean_score": 0.36829,
+ "pooled_oof_score": 0.36692,
+ "pooled_629_fill": 0.36692,
+ "pooled_626_common": 0.36569,
+ "diagnostic_block_q10": 0.35198,
+ "n_oof_days": 626,
+ "n_oof_days_fill": 629,
+ "n_ic_days": 629,
+ "n_turnover_days": 626,
+ "per_fold_pooled_days": {
+  "fold1": 242,
+  "fold2": 241,
+  "fold3": 143
+ },
+ "day_set_rule": "双口径: pooled_629_fill=含三折首日 (首日 to 缺失以折内均值填充, n=629, 复现审计 0.36692); pooled_626_common=三值均非 None 才入 (n=626, 本项目 66f8559 起同源口径 0.36569); 折间时间窗不重叠故无同日覆盖",
+ "policy_match": true,
+ "diffs": []
+}

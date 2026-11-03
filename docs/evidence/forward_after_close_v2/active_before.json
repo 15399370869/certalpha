@@ -1,0 +1,19 @@
+{
+  "campaign": "campaign_10m_v2",
+  "runtime": "runtime_10m_v2",
+  "contract_sha256": "5a05721dc57fdfc761291def0b8bf2835f14f49b1f6e4d824fee8e4d11e55838",
+  "first_signal_date": "2026-11-03",
+  "first_possible_execution_date": "2026-11-04",
+  "superseded_campaigns": [
+    "campaign",
+    "campaign_v2",
+    "campaign_v3",
+    "campaign_10m_v1"
+  ],
+  "automation_id": "455",
+  "schedule": "Weekdays 18:30 Asia/Singapore",
+  "capital_per_account_cny": 10000000,
+  "baostock_dependencies": "C:/Users/17479/Documents/Codex/2026-10-09/d3-freeze/upstream_probe_20261030/deps",
+  "collection_budget_seconds": 10800,
+  "effective_at_utc": "2026-11-03T07:16:01.548410+00:00"
+}

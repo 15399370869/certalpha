@@ -1,0 +1,32 @@
+{
+  "schema": "certalpha.lookahead-certification-policy/v1",
+  "policy_id": "project_no_lookahead_v1",
+  "required_model_chains": [
+    "D2_Ridge_LightGBM_CatBoost_R_and_RA",
+    "D2_robustness_and_selection",
+    "D3_surrogate_tree",
+    "AE",
+    "Kronos",
+    "dual_isolation_Ridge",
+    "candidate_selection",
+    "formula_confirmation",
+    "financial_NLI_non_trading"
+  ],
+  "required_data_controls": [
+    "content_integrity",
+    "authenticated_historical_vintages",
+    "field_availability",
+    "revision_lineage",
+    "universe_prefix_invariance",
+    "corporate_action_vintages"
+  ],
+  "required_execution_controls": [
+    "raw_to_portfolio_prefix_replay",
+    "fitted_state_binding",
+    "external_io_isolation",
+    "selection_exposure_audit",
+    "negative_leak_controls"
+  ],
+  "admission_rule": "Every required model chain, data control and execution control must be CERTIFIED under the same content-bound inventory. NOT_EVALUATED, scoped probes and current-byte integrity never count as certification.",
+  "claim_boundary": "A project certificate is restricted to explicitly enumerated source files, model chains, data versions and execution environment. It is not a proof about external pretrained data, future vendor corrections or unregistered inputs."
+}

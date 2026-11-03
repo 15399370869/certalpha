@@ -1,0 +1,2 @@
+protocol_id=task5_execution_cost_v1_1
+sha256=d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4

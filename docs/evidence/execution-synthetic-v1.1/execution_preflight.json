@@ -1,0 +1,151 @@
+{
+ "schema": "execution-preflight-v1",
+ "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+ "generated_at_utc": "2026-09-27T15:48:48Z",
+ "generator": "scripts/build_execution_preflight.py",
+ "protocol": {
+  "id": "task5_execution_cost_v1_1",
+  "path": "docs\\execution_protocol_v1.1.json",
+  "sha256": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
+  "md_pin_match": true
+ },
+ "tests": {
+  "manifest_path": ".runtime\\test-manifests\\fd677bfb55ba4f8a\\7bbebee8b890\\test_count.json",
+  "manifest_sha256": "6100bd340d77f7b05237cde043bd0e8127188973dc98e70422c63d9c1394677d",
+  "command": "python tests/run_all.py",
+  "head_sha": "7bbebee8b89020fe4294e23f91afe19bf7067325",
+  "dirty": false,
+  "files": 78,
+  "passed": 1502,
+  "total": 1502,
+  "skipped": 0,
+  "failed_files": [],
+  "started_at": "2026-09-27T14:28:18Z",
+  "ended_at": "2026-09-27T14:48:23Z",
+  "python": "3.12.13",
+  "inventory_sha256": "299ec054610e0ae388aa58d437775f952bafd7623b781e3dd76c30964684a085",
+  "requirements_lock_sha256": "b3fd98389504cb523f317477848f655637bb38eaeecd7e0d66f69a08f200844d"
+ },
+ "code": {
+  "git_head": "7bbebee8b89020fe4294e23f91afe19bf7067325",
+  "branch": "master",
+  "head_aligned": true,
+  "tree_clean_at_build": true,
+  "code_dirs_drift_since_run": []
+ },
+ "gates": {
+  "G1": {
+   "name": "数据纯度与PIT (E005错期fail-closed)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23",
+    "test_task5_masks.py": "pass 22/22"
+   },
+   "status": "PASS"
+  },
+  "G2": {
+   "name": "执行状态机与订单守恒",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G3": {
+   "name": "未来信息隔离 (前缀逐字节)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G4": {
+   "name": "费用金标 (10/5bps+佣金bps不被min掩盖+half-up+E010)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G5": {
+   "name": "滑点/冲击非负、对称、ADV单调",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G6": {
+   "name": "交易限制 (停牌/涨跌停/ST/次新/参与率/horizon)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G7": {
+   "name": "会计逐分恒等 (现金/持仓/公司行动)",
+   "sources": {
+    "test_execution_core.py": "pass 23/23"
+   },
+   "status": "PASS"
+  },
+  "G8": {
+   "name": "零成本基线等价 ≤20bps",
+   "sources": {
+    "test_execution_c3_gates.py": "pass 9/9"
+   },
+   "status": "PASS"
+  },
+  "G9": {
+   "name": "容量单调 (资本放大/参与率收紧)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G10": {
+   "name": "原子发布故障性 (幂等/自愈/异内容拒改)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G11": {
+   "name": "证据绑定 (现场重算比对)",
+   "sources": {
+    "test_execution_c2_gates.py": "pass 12/12"
+   },
+   "status": "PASS"
+  },
+  "G12": {
+   "name": "官方不干扰 (哈希前后不变+清单隔离)",
+   "sources": {
+    "test_execution_c3_gates.py": "pass 9/9",
+    "test_test_manifest_isolation.py": "pass 11/11"
+   },
+   "status": "PASS"
+  },
+  "G13": {
+   "name": "数据授权 (能力级, fail-closed)",
+   "sources": {
+    "test_execution_c3_gates.py": "pass 9/9",
+    "test_execution_p1_gates.py": "pass 10/10"
+   },
+   "status": "PASS",
+   "mode": "PASS-BY-DENIAL",
+   "note": "拒绝本身即通过: 无授权 → G13 拒绝样例 由源测试断言 rc≠0, 未发生任何真实数据加载"
+  }
+ },
+ "real_data": {
+  "outer": "NOT-AUTHORIZED",
+  "holdout": "SEALED",
+  "final": "SEALED",
+  "authorized_capabilities_present": false,
+  "loader_calls": {
+   "outer": 0,
+   "holdout": 0,
+   "final": 0
+  },
+  "loader_calls_note": "本脚本仅读协议/测试清单/git; 三类 loader 未导入",
+  "stray_result_dirs": [],
+  "batch5_consumed": false,
+  "g16": "RED (设计内, 迁移 apply 未获批)",
+  "c5_reselect": "NOT-STARTED"
+ },
+ "failures": []
+}

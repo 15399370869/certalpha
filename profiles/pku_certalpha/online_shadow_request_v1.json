@@ -1,0 +1,16 @@
+{
+  "id": "d2_shadow_new_v1",
+  "config": {
+    "scope": "SHADOW_ONLY",
+    "daily_market_assumption": "AKSHARE_DAILY_AVAILABLE",
+    "calendar_status": "WAITING_VERIFIED_CALENDAR",
+    "outcome_horizon_sessions": 20,
+    "minimum_training_candidates": 100,
+    "outcome_thresholds": {
+      "rankic_min": 0.01,
+      "worst_block_ic_min": 0.0,
+      "turnover_max": 1.0
+    },
+    "claim_boundary": "Engineering shadow baseline only. Thresholds are illustrative frozen settings, not validated economic optimality. No production orders."
+  }
+}

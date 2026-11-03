@@ -1,0 +1,173 @@
+// 全局工作区状态: 四页导航 + 运行记录轮询 + 跨页因子传递(首页→实验室)
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { api, type FactorEvidenceGrade, type Overview, type RunRecord, type RunStatus } from './lib/api'
+
+import { readRoute, writeRoute, type PageId, type WorkspaceRoute } from './lib/navigation'
+export type { PageId } from './lib/navigation'
+
+/** 首页(对话)送入因子实验室的待验证因子 */
+export interface PendingFactor {
+  name: string
+  expression: string
+  family: string
+  mechanism: string
+  hypothesis?: string
+  principle?: Record<string, unknown>
+  evidence_grade?: FactorEvidenceGrade
+  source: 'chat_manual' | 'chat_ai' | 'builtin'
+}
+
+/** AI 对话生成的完整回测代码 → 送入「回测进程」编辑器 */
+export interface PendingCode {
+  name: string
+  code: string
+  source: 'chat' | 'export'
+}
+
+const TERMINAL: RunStatus[] = ['success', 'rejected', 'needs_revision', 'duplicate', 'failed']
+
+interface WorkspaceState {
+  page: PageId
+  goto: (p: PageId) => void
+  overview: Overview | null
+  runs: RunRecord[]
+  activeRun: RunRecord | null
+  activeRunId: string | null
+  selectRun: (runId: string | null) => void
+  launch: (kind: 'prescreen' | 'confirm', factor: RunRecord['factor']) => Promise<string>
+  refreshRuns: () => void
+  pendingFactor: PendingFactor | null
+  setPendingFactor: (f: PendingFactor | null) => void
+  pendingCode: PendingCode | null
+  setPendingCode: (c: PendingCode | null) => void
+  pendingChatPrompt: string | null
+  setPendingChatPrompt: (s: string | null) => void
+  /** 任务详情页(§10): 七段式解释一个 runId 的完整身份与判定 */
+  taskRunId: string | null
+  openTask: (runId: string | null) => void
+}
+
+const Ctx = createContext<WorkspaceState | null>(null)
+
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const [route, setRoute] = useState<WorkspaceRoute>(() => readRoute(window.location.href))
+  const { page } = route
+  const taskRunId = page === 'task' ? route.runId : null
+  const activeRunId = page === 'runs' || page === 'history' ? route.runId : null
+  const navigate = useCallback((next: WorkspaceRoute) => {
+    setRoute(writeRoute(window, next))
+  }, [])
+  useEffect(() => {
+    const restore = () => setRoute(writeRoute(window, readRoute(window.location.href), true))
+    restore()
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
+  const [overview, setOverview] = useState<Overview | null>(null)
+  const [runs, setRuns] = useState<RunRecord[]>([])
+  const [pendingFactor, setPendingFactor] = useState<PendingFactor | null>(null)
+  const [pendingCode, setPendingCode] = useState<PendingCode | null>(null)
+  const [pendingChatPrompt, setPendingChatPrompt] = useState<string | null>(null)
+  const pollRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    api.overview().then(setOverview).catch(() => setOverview(null))
+  }, [])
+
+  const refreshRuns = useCallback(() => {
+    setRuns((prev) => [...prev])
+  }, [])
+
+  const launch = useCallback(
+    async (kind: 'prescreen' | 'confirm', factor: RunRecord['factor']) => {
+      const rec = await api.startRun(kind, factor)
+      setRuns((prev) => [rec, ...prev.filter((r) => r.runId !== rec.runId)])
+      navigate({ page: 'runs', runId: rec.runId })
+      return rec.runId
+    },
+    [navigate],
+  )
+
+  // 验收⑤(§6.2): 刷新/重开页面后从服务器权威活动表找回运行中任务,
+  // 不依赖浏览器内存; 磁盘活动表 ∪ 内存 inMemory 并集去重。
+  useEffect(() => {
+    let alive = true
+    api.activeTasks().then((d) => {
+      if (!alive) return
+      const ids = new Set<string>([
+        ...Object.keys(d.active ?? {}),
+        ...Object.keys(d.inMemory ?? {}),
+      ])
+      if (ids.size === 0) return
+      ids.forEach(async (rid) => {
+        try {
+          const fresh = await api.run(rid)
+          if (!alive) return
+          if (fresh.status === 'queued' || fresh.status === 'running') {
+            setRuns((cur) => [fresh, ...cur.filter((r) => r.runId !== rid)])
+          }
+        } catch { /* 已结束任务不在内存, 忽略 */ }
+      })
+    }).catch(() => { /* 服务器未起: 首屏允许无活动任务 */ })
+    return () => { alive = false }
+  }, [])
+
+  // 活跃运行轮询: 只要有非终态运行就持续刷新(验收: 明确的任务进度)
+  useEffect(() => {
+    const tick = async () => {
+      setRuns((prev) => {
+        const pending = prev.filter((r) => !TERMINAL.includes(r.status))
+        if (pending.length === 0) return prev
+        pending.forEach(async (p) => {
+          try {
+            const fresh = await api.run(p.runId)
+            setRuns((cur) => cur.map((r) => (r.runId === fresh.runId ? fresh : r)))
+          } catch { /* 单次轮询失败忽略, 下一轮重试 */ }
+        })
+        return prev
+      })
+      pollRef.current = window.setTimeout(tick, 1500)
+    }
+    pollRef.current = window.setTimeout(tick, 1200)
+    return () => { if (pollRef.current) window.clearTimeout(pollRef.current) }
+  }, [])
+
+  const activeRun = useMemo(
+    () => runs.find((r) => r.runId === activeRunId) ?? null,
+    [runs, activeRunId],
+  )
+
+  const goto = useCallback((p: PageId) => {
+    navigate({ page: p, runId: p === route.page ? route.runId : null })
+  }, [navigate, route])
+  const openTask = useCallback((runId: string | null) => {
+    navigate({ page: runId ? 'task' : 'history', runId })
+  }, [navigate])
+  const selectRun = useCallback((runId: string | null) => {
+    navigate({ page: 'history', runId })
+  }, [navigate])
+
+  // A copied URL may refer to a completed run absent from the active-task list.
+  useEffect(() => {
+    if (!activeRunId) return
+    let alive = true
+    api.run(activeRunId).then((fresh) => {
+      if (alive) setRuns((cur) => [fresh, ...cur.filter((r) => r.runId !== fresh.runId)])
+    }).catch(() => { /* Keep the address; a missing record never selects another task. */ })
+    return () => { alive = false }
+  }, [activeRunId])
+
+  return (
+    <Ctx.Provider value={{ page, goto, overview, runs, activeRun, activeRunId, selectRun, launch, refreshRuns, pendingFactor, setPendingFactor, pendingCode, setPendingCode, pendingChatPrompt, setPendingChatPrompt, taskRunId, openTask }}>
+      {children}
+    </Ctx.Provider>
+  )
+}
+
+// oxlint-disable-next-line react/only-export-components -- hook 与 Provider 同文件是 React 惯例, Fast Refresh 降级为整页刷新不影响正确性, 拆文件会使全站 import 链失去内聚
+export function useWorkspace(): WorkspaceState {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('useWorkspace 必须在 WorkspaceProvider 内使用')
+  return v
+}

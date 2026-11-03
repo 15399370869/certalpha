@@ -1,0 +1,51 @@
+{
+ "schema": "project-status-v1",
+ "generated_at_utc": "2026-09-29T08:31:11Z",
+ "generator": "scripts/build_execution_preflight.py",
+ "axes": {
+  "no_cost_closeout": {
+   "status": "CLOSED-PROVISIONAL-EVIDENCE-COMPLETE",
+   "tags": [
+    "closeout-no-cost-v1",
+    "closeout-no-cost-v1.1"
+   ],
+   "metric_note": "fold_equal 为 provisional (0.36829), 权威数值见 closeout 证据件与 checker 结果"
+  },
+  "formal_fusion": {
+   "status": "BLOCKED-BY-G16-AND-AUTHORIZATION",
+   "preflight": {
+    "path": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\fusion\\PREFLIGHT_V2_LATEST.json",
+    "available": true,
+    "file_sha256": "92339b1f7bb71f9cdd3d8d8feb96d12fd67caa760879d6268e3e7688869d0c72",
+    "overall": "FAIL",
+    "g16": {
+     "id": "g16",
+     "name": "A8-4 ledger 三折齐/算法树同/legacy 阻断",
+     "state": "RED",
+     "problems": [
+      "ledger missing folds: [2]",
+      "legacy snapshot ledger rows (auto-blocked): ['fold1', 'fold3']",
+      "A8-4 pre-migration legacy ledger; FAIL expected until line A candidate applied by separate user ruling"
+     ],
+     "notes": [],
+     "detail": {}
+    },
+    "note": "只读引用; 本脚本不改 fusion 任何记录"
+   }
+  },
+  "execution_synthetic": {
+   "status": "EXECUTION-SYNTHETIC-PIT-PASS",
+   "preflight_path": "docs\\execution_preflight_v1.1.json",
+   "preflight_sha256": "89e717d700625d1ab66e71dca6f53b0230790c5b9c27aef1f3a79828b2166900",
+   "bound_run_head": "c4395146466bd011d8fc076fb558a00426eef495"
+  }
+ },
+ "authorizations": {
+  "outer_execution_apply": "NOT-AUTHORIZED",
+  "g16_migration_apply": "RED-NOT-APPROVED",
+  "batch5": "PENDING",
+  "c5_cost_aware_reselect": "NOT-STARTED",
+  "holdout_final": "SEALED",
+  "note": "五项互不推导, 各自独立书面授权"
+ }
+}
