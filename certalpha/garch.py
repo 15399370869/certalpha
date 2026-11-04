@@ -26,17 +26,23 @@ def _fit_marginal(returns):
         return float(np.mean(np.log(variances) + squared / variances))
 
     max_persistence = 1. - 1e-6
-    fit = minimize(
-        loss, [0.05, 0.1, 0.85], method="SLSQP",
-        bounds=[(1e-8, None), (0., max_persistence), (0., max_persistence)],
-        constraints=[{"type": "ineq", "fun": lambda p: max_persistence - p[1] - p[2]}],
-        options={"ftol": 1e-10, "maxiter": 200},
-    )
-    omega, alpha, beta = fit.x
-    if (not fit.success or not np.isfinite(fit.x).all() or not np.isfinite(fit.fun)
-            or omega <= 0 or alpha < 0 or beta < 0 or alpha + beta >= 1):
+    # A high-persistence start can fail SLSQP on valid, spiky price-limit
+    # histories. Retry from a less persistent interior point, then fail closed.
+    for start in ([0.05, 0.1, 0.85], [0.1, 0.05, 0.7]):
+        fit = minimize(
+            loss, start, method="SLSQP",
+            bounds=[(1e-8, None), (0., max_persistence), (0., max_persistence)],
+            constraints=[{"type": "ineq", "fun": lambda p: max_persistence - p[1] - p[2]}],
+            options={"ftol": 1e-10, "maxiter": 200},
+        )
+        if (fit.success and np.shape(fit.x) == (3,) and np.isfinite(fit.x).all()
+                and np.isfinite(fit.fun) and fit.x[0] > 0 and fit.x[1] >= 0
+                and fit.x[2] >= 0 and fit.x[1] + fit.x[2] < 1):
+            break
+    else:
         raise ValueError(f"GARCH(1,1) fit failed: {fit.message}")
 
+    omega, alpha, beta = fit.x
     variances = _variance_path(squared, omega, alpha, beta)
     standardized = residuals / np.sqrt(variances[:-1])
     next_vol = scale * np.sqrt(variances[-1])

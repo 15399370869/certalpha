@@ -96,11 +96,28 @@ def test_allocator_fails_closed_on_missing_data_and_fit_errors(returns, monkeypa
         _allocator(constant, covariance_method='ccc_garch').risk(date)
     assert error.value.details['date'] == str(date)
 
-    def failed_fit(*args, **kwargs):
-        return garch_result
-
     from scipy.optimize import OptimizeResult
     garch_result = OptimizeResult(x=[.1, .1, .8], fun=1., success=False, message='fixture failure')
-    monkeypatch.setattr(garch, 'minimize', failed_fit)
+    monkeypatch.setattr(garch, 'minimize', lambda *args, **kwargs: garch_result)
     with pytest.raises(CombinationError, match='B: GARCH.*fixture failure'):
         allocator.risk(date)
+
+
+def test_marginal_retries_from_second_interior_start(returns, monkeypatch):
+    from scipy.optimize import OptimizeResult
+
+    real_minimize = __import__('scipy.optimize', fromlist=['minimize']).minimize
+    starts = []
+
+    def first_start_fails(*args, **kwargs):
+        starts.append(tuple(args[1]))
+        if len(starts) == 1:
+            return OptimizeResult(x=[.1, .1, .8], fun=1., success=False,
+                                  message='first start failed')
+        return real_minimize(*args, **kwargs)
+
+    from certalpha import garch
+    monkeypatch.setattr(garch, 'minimize', first_start_fails)
+    standardized, forecast = _fit_marginal(returns['B'].to_numpy())
+    assert len(starts) == 2
+    assert np.isfinite(standardized).all() and forecast > 0
