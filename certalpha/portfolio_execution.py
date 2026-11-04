@@ -425,16 +425,25 @@ def run_portfolio_execution(
         if len(hi):
             history = {k:_field(history_panel.tail(20),k).astype(float)
                        for k in ("close","adjustment_factor","volume","amount")}
-            # A newly listed member may have no pre-listing observations. Keep
-            # those NaNs: rolling ADV/volatility still need real observations.
-            # Missing history of an already listed security remains an error.
+            # Pre-listing and source-identified suspension rows have no price
+            # observations. Preserve their NaNs in the rolling liquidity inputs.
+            # An unexplained gap in an already listed security remains an error.
             pre_listing = pd.DataFrame(False,index=history_panel.tail(20).index,columns=codes)
             for code in codes:
                 known_listing = pd.to_datetime(frames['listing_date'][code].dropna(),errors='coerce').dropna()
                 if len(known_listing):
                     pre_listing[code] = pre_listing.index < known_listing.min()
+            allowed_missing = pre_listing
+            if {'is_suspended','has_market_row','is_listed'} <= _fields(history_panel):
+                suspended = _field(history_panel.tail(20),'is_suspended').eq(True)
+                no_market = _field(history_panel.tail(20),'has_market_row').eq(False)
+                listed = _field(history_panel.tail(20),'is_listed').eq(True)
+                if not (suspended.columns.equals(codes) and no_market.columns.equals(codes)
+                        and listed.columns.equals(codes)):
+                    raise PortfolioExecutionError('流动性预热历史交易状态证券轴不一致')
+                allowed_missing = pre_listing | (suspended & no_market & listed)
             for name, frame in history.items():
-                if not frame.columns.equals(codes) or np.isinf(frame.to_numpy()).any() or (frame.isna() & ~pre_listing).any().any():
+                if not frame.columns.equals(codes) or np.isinf(frame.to_numpy()).any() or (frame.isna() & ~allowed_missing).any().any():
                     raise PortfolioExecutionError(f"流动性预热历史 {name} 缺口或证券轴不一致")
                 if (frame<0).any().any() or (name in {"close","adjustment_factor"} and (frame<=0).any().any()):
                     raise PortfolioExecutionError(f"流动性预热历史 {name} 数值非法")
