@@ -1,4 +1,5 @@
 import { IndexBacktest } from '../components/IndexBacktest'
+import { ForwardAccountOverview } from '../components/ForwardAccountOverview'
 import { useEffect, useState } from 'react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts'
 type Row = {id:string;name:string;status:string;last_day:string;equity_cny:number;forward_days:number}
@@ -22,6 +23,7 @@ export function PaperTradingPage(){
  const latestCash=detail?.last.journal?.daily?.[0]?.cash_cents
  return <div className="mx-auto max-w-6xl space-y-5">
   <header><h1 className="text-xl font-semibold">模拟交易</h1><p className="mt-2 text-sm text-muted">冻结策略 → 每日新增数据 → 次日模拟成交 → 持仓与净值留痕。历史追赶单独标记，不计为前向观察。</p></header>
+  <ForwardAccountOverview />
   <IndexBacktest />
   {error&&<div role="alert" className="rounded-lg border border-red-500/50 p-4 text-red-300 whitespace-pre-wrap">{error}</div>}
   {notice&&<p role="status" className="text-sm text-brand">{notice}</p>}
