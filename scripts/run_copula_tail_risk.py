@@ -35,8 +35,8 @@ def read_prices(path, *, vix=False):
 
 def align_returns(vix, assets, start=None, end=None):
     """Match each Chinese session to the latest strictly prior US session date."""
-    if len(vix) < 2 or len(assets) < 2:
-        raise ValueError("Need at least two VIX closes and two assets")
+    if len(vix) < 2 or not assets:
+        raise ValueError("Need at least two VIX closes and one asset")
     common_start = max(s.index[0] for s in assets.values())
     common_end = min(s.index[-1] for s in assets.values())
     prices = pd.DataFrame({code: s.loc[common_start:common_end] for code, s in assets.items()})
@@ -93,7 +93,7 @@ def main(argv=None):
         parser.error(str(exc))
 
     result.update({
-        "protocol": "v2.0",
+        "protocol": "v3.0" if len(assets) == 1 else "v2.0",
         "runtime": {"python": platform.python_version(), "numpy": np.__version__,
                     "pandas": pd.__version__, "scipy": scipy.__version__},
         "code_sha256": {Path(path).name: hashlib.sha256(Path(path).read_bytes()).hexdigest()

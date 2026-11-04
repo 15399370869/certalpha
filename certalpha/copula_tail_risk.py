@@ -1,4 +1,4 @@
-"""Estimate joint lower-tail risk conditional on an observed stress proxy."""
+"""Estimate lower-tail crash risk conditional on an observed stress proxy."""
 
 from itertools import combinations
 
@@ -71,12 +71,13 @@ def _empirical(values, shock_q, crash_q):
     crash = np.all(values[:, 1:] <= crash_cuts, axis=1)
     shocks = int(shock.sum())
     both = int((shock & crash).sum())
+    crash_label = "crash" if values.shape[1] == 2 else "joint_crash"
     return {
         "shock_return_at_cutoff": float(-shock_cut),
         "asset_returns_at_cutoff": crash_cuts.tolist(),
         "shock_days": shocks,
-        "joint_crash_days": int(crash.sum()),
-        "shock_and_joint_crash_days": both,
+        f"{crash_label}_days": int(crash.sum()),
+        f"shock_and_{crash_label}_days": both,
         "conditional_probability": both / shocks,
         "unconditional_probability": float(crash.mean()),
     }
@@ -86,11 +87,11 @@ def estimate_tail_risk(
     returns, *, shock_q=0.01, crash_quantiles=(0.01, 0.005),
     bootstrap=300, block_size=10, seed=20261104,
 ):
-    """Use rows of [positive-direction shock return, asset returns...] in date order."""
+    """Use a shock return followed by one or more asset returns per date."""
     returns = np.asarray(returns, dtype=float)
-    if (returns.ndim != 2 or returns.shape[1] < 3
+    if (returns.ndim != 2 or returns.shape[1] < 2
             or not np.isfinite(returns).all()):
-        raise ValueError("Expected finite aligned returns for one shock and at least two assets")
+        raise ValueError("Expected finite aligned returns for one shock and at least one asset")
     quantiles = (shock_q, *crash_quantiles)
     if not crash_quantiles or not all(0 < q < 0.5 for q in quantiles):
         raise ValueError("Quantiles must be between zero and 0.5")
@@ -103,11 +104,13 @@ def estimate_tail_risk(
     values[:, 0] *= -1
     correlation, df = _fit(values)
 
+    single_asset = dim == 2
+
     def probabilities(matrix, degrees, q, points):
         all_bounds = [shock_q] + [q] * (dim - 1)
         return [
             _tail_probability(matrix, all_bounds, points, degrees) / shock_q,
-            _tail_probability(matrix[1:, 1:], all_bounds[1:], points, degrees),
+            q if single_asset else _tail_probability(matrix[1:, 1:], all_bounds[1:], points, degrees),
         ]
 
     sobol = stats.qmc.Sobol(d=dim - 1, scramble=True, seed=seed).random_base2(15)
@@ -130,6 +133,8 @@ def estimate_tail_risk(
             samples[q].append([*modeled, observed])
 
     scenarios = []
+    event_count = "shock_and_crash_days" if single_asset else "shock_and_joint_crash_days"
+    sparse_flag = "few_observed_crash_events" if single_asset else "few_observed_joint_events"
     for q in crash_quantiles:
         empirical = _empirical(values, shock_q, q)
         student = probabilities(correlation, df, q, sobol)
@@ -150,7 +155,7 @@ def estimate_tail_risk(
                          "unconditional_probability": gaussian[1]},
             "independence_probability": q ** (dim - 1),
             "empirical_conditional_95pct_interval": intervals[2] if intervals else None,
-            "few_observed_joint_events": empirical["shock_and_joint_crash_days"] < 10,
+            sparse_flag: empirical[event_count] < 10,
         })
 
     pairwise = []
