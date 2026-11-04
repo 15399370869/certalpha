@@ -1,3 +1,6 @@
+from contextlib import redirect_stdout
+import io
+import json
 import unittest
 from unittest.mock import patch
 
@@ -6,7 +9,7 @@ import pandas as pd
 from scipy import integrate, stats
 
 from certalpha.copula_tail_risk import _tail_probability, estimate_tail_risk
-from scripts.run_copula_tail_risk import align_returns, read_prices
+from scripts.run_copula_tail_risk import align_returns, main, read_prices
 
 
 class CopulaTailRiskTests(unittest.TestCase):
@@ -69,3 +72,25 @@ class CopulaTailRiskTests(unittest.TestCase):
         with patch("pathlib.Path.read_bytes", return_value=content):
             with self.assertRaisesRegex(ValueError, "duplicate session date"):
                 read_prices("duplicate.csv")
+
+    def test_single_index_cli_reports_market_crash(self):
+        rng = np.random.default_rng(43)
+        dates = pd.date_range("2012-01-02", periods=2200, freq="B")
+        vix = pd.Series(20 * np.exp(rng.normal(0, 0.1, len(dates)).cumsum()), index=dates)
+        index = pd.Series(1000 * np.exp(rng.normal(0, 0.02, len(dates)).cumsum()), index=dates)
+        output = io.StringIO()
+        with patch("scripts.run_copula_tail_risk.read_prices",
+                   side_effect=[(vix, {}), (index, {})]), redirect_stdout(output):
+            main(["--vix", "vix.csv", "--asset", "000985", "index.csv",
+                  "--asset-source", "test", "--bootstrap", "0"])
+
+        result = json.loads(output.getvalue())
+        self.assertEqual(result["protocol"], "v3.0")
+        self.assertEqual(result["columns"], ["vix_return", "000985"])
+        self.assertEqual(result["sample"]["rows"], len(dates) - 2)
+        scenario = result["scenarios"][0]
+        empirical = scenario["empirical"]
+        self.assertEqual(empirical["conditional_probability"],
+                         empirical["shock_and_crash_days"] / empirical["shock_days"])
+        self.assertNotIn("joint_crash_days", empirical)
+        self.assertEqual(scenario["student_t"]["unconditional_probability"], 0.01)
