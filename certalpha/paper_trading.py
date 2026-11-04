@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 from .evaluation_protocol import content_hash, get_protocol, load_registry
 from .portfolio_execution import REQUIRED_FIELDS, run_portfolio_execution
+from .kelly import KellyConfig, allocate_timing, run_kelly_execution
+from .kelly_hmm import filtered_trend_probability
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -55,6 +57,30 @@ class PaperTrading:
         db.execute('INSERT INTO audit(account,at,action,detail) VALUES(?,?,?,?)',(ident,now().isoformat(),action,detail))
     def create(self,config,panel,actions):
         config=dict(config); factors=config.get('factors') or []
+        sizing = config.get('sizing', 'equal')
+        if sizing not in ('equal', 'kelly'):
+            raise ValueError('未知仓位方式')
+        kelly = None
+        if sizing == 'kelly':
+            supplied = config.get('kelly') or {}
+            if not isinstance(supplied, dict) or set(supplied) - {'fraction', 'lookback', 'min_samples', 'max_exposure', 'max_weight', 'hmm_enabled', 'hmm_lookback', 'hmm_min_samples'}:
+                raise ValueError('未知凯利参数')
+            hmm_enabled = supplied.get('hmm_enabled', False)
+            hmm_lookback = supplied.get('hmm_lookback', 60)
+            hmm_min_samples = supplied.get('hmm_min_samples', 30)
+            if (type(hmm_enabled) is not bool or type(hmm_lookback) is not int
+                    or type(hmm_min_samples) is not int
+                    or not 20 <= hmm_min_samples <= hmm_lookback <= 252):
+                raise ValueError('HMM 参数非法')
+            kelly_config = KellyConfig(fraction=supplied.get('fraction', .1),
+                lookback=supplied.get('lookback', 10), min_samples=supplied.get('min_samples', 10),
+                max_exposure=supplied.get('max_exposure', .25),
+                max_weight=supplied.get('max_weight', .05))
+            kelly_config.validate()
+            kelly = {'fraction': kelly_config.fraction, 'lookback': kelly_config.lookback,
+                     'min_samples': kelly_config.min_samples, 'max_exposure': kelly_config.max_exposure,
+                     'max_weight': kelly_config.max_weight, 'hmm_enabled': hmm_enabled,
+                     'hmm_lookback': hmm_lookback, 'hmm_min_samples': hmm_min_samples}
         if config.get('rights_events'):
             from .rights_settlement import RightsSettlement
             RightsSettlement(config['rights_events'], str(panel.index[0].date()))
@@ -83,6 +109,7 @@ class PaperTrading:
             'factors':factors,'universe':config.get('universe','hs300'),'data_source':'CSMAR','frozen_codes':list(panel['close'].columns),
             'protocol_ref':ref,'protocol':protocol,'registry':load_registry(),'code_sha256':fingerprint(),
             'execution':{'top_n':top,'rebalance_days':hold,'capital_cny':capital,'participation_rate':participation},
+            'sizing': sizing, 'kelly': kelly,
             'independent_evaluation':False,'claim_boundary':'冻结后逐日观察；非确证合同、非全链无前视认证，日线模拟非实盘成交。',
             'known_limits':['固定证券列，新增证券需新建账户；指数成员仍按日掩码','依赖本地CSMAR更新，不自动购买或抓取行情','回补旧日期标记历史追赶，不计前向天数','采用既有日线成交模型，不代表真实开盘成交']}
         contract['sha256']=content_hash(contract)
@@ -154,7 +181,50 @@ class PaperTrading:
                 start=prefix.index.get_loc(pd.Timestamp(c['anchor']))-c['warmup_sessions']
                 run_panel=prefix.iloc[start:]; run_scores=saved.reindex(run_panel.index)
                 relevant=[x for x in actions if (x.get('record_date','') if x.get('kind') == 'RIGHTS_ISSUE' else x.get('ex_date',''))<=str(day.date())]
-                result=run_portfolio_execution(run_scores,run_panel,corporate_actions=relevant,protocol_ref=c['protocol_ref'],protocol_registry_path=str(registry),**c['execution'])
+                execution_args = dict(corporate_actions=relevant, protocol_ref=c['protocol_ref'],
+                                      protocol_registry_path=str(registry), **c['execution'])
+                if c.get('sizing') == 'kelly':
+                    # A shadow equal-weight account supplies net returns even when the
+                    # Kelly account is in cash. Its own signals use only each date's data.
+                    reference_scores = signal(run_panel, c['factors'])
+                    reference = run_portfolio_execution(reference_scores, run_panel, **execution_args)
+                    rows = reference['trade_journal']['daily']
+                    equities = pd.Series({pd.Timestamp(r['date']): r['equity_cents']
+                                          for r in rows if r.get('phase') != 'initial'}, dtype=float)
+                    reference_returns = equities.pct_change().dropna()
+                    # Include the first execution day against initial capital.
+                    first = equities.index[0]
+                    reference_returns.loc[first] = equities.loc[first] / (c['execution']['capital_cny'] * 100) - 1
+                    reference_returns = reference_returns.sort_index()
+                    decisions = []
+                    k = c['kelly']
+                    cfg = KellyConfig(fraction=k['fraction'], lookback=k['lookback'],
+                                      min_samples=k['min_samples'], max_exposure=k['max_exposure'],
+                                      max_weight=1.)
+                    for signal_day in run_panel.index[::c['execution']['rebalance_days']]:
+                        prior_returns = reference_returns.loc[reference_returns.index <= signal_day]
+                        trend = None
+                        regime = None
+                        active_signal = signal_day >= pd.Timestamp(c['anchor'])
+                        if k['hmm_enabled'] and active_signal:
+                            regime = filtered_trend_probability(prior_returns, asof=signal_day,
+                                lookback=k['hmm_lookback'], min_samples=k['hmm_min_samples'])
+                            trend = regime['probability']
+                        timing = allocate_timing(prior_returns.to_frame('strategy'), asof=signal_day,
+                                                 config=cfg, trend_probability=trend,
+                                                 regime_asof=signal_day if trend is not None else None)
+                        ranked = reference_scores.loc[signal_day].dropna().sort_values(ascending=False, kind='stable').head(c['execution']['top_n']) if active_signal else pd.Series(dtype=float)
+                        if active_signal and len(ranked) < c['execution']['top_n']:
+                            raise ValueError('凯利参考账户有效信号不足Top-K')
+                        exposure = timing['weights']['strategy']
+                        timing['execution_weights'] = {str(code): min(exposure / len(ranked), k['max_weight']) for code in ranked.index}
+                        timing['execution_cash_weight'] = 1 - sum(timing['execution_weights'].values())
+                        timing['diagnostics']['hmm'] = regime
+                        timing['sha256'] = content_hash({key: value for key, value in timing.items() if key != 'sha256'})
+                        decisions.append(timing)
+                    result = run_kelly_execution(run_scores, run_panel, decisions=decisions, **execution_args)
+                else:
+                    result=run_portfolio_execution(run_scores,run_panel,**execution_args)
                 j=result['trade_journal']
                 if prev['journal']:
                     for table in ['daily','positions','trades','orders','actions']:
@@ -171,6 +241,8 @@ class PaperTrading:
                     'scores_sha256':hashlib.sha256(sr).hexdigest(),'journal':j,'actions':relevant,
                     'equity_cny':j['daily'][-1]['equity_cents']/100,'net_return':result['summary']['net_return'],
                     'summary':result['summary'],'analytics':result.get('analytics'),'signal':{str(k):float(v) for k,v in computed.iloc[-1].dropna().items()}}
+                if c.get('sizing') == 'kelly':
+                    body['kelly_decision'] = decisions[(len(run_panel)-2)//c['execution']['rebalance_days']]
                 body['hash']=content_hash(body); seq+=1; advanced+=1
                 db.execute('INSERT INTO events VALUES(?,?,?,?,?,?)',(ident,seq,body['day'],json.dumps(body,allow_nan=False),raw,sr)); prev=body
             db.execute('UPDATE accounts SET status=? WHERE id=?',('OBSERVING',ident)); self.audit(db,ident,'ADVANCE',str(advanced))
