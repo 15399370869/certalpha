@@ -2984,6 +2984,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "unknown endpoint"}, 404)
 
     def _api_get(self, path: str, qs: str):
+        if path == "/api/workspace/forward-accounts":
+            from urllib.parse import parse_qs, urlsplit
+            from certalpha.forward_accounts_web import request
+
+            query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+            account = query.get("account", [None])[0]
+            active = Path(os.environ.get("CERTALPHA_FORWARD_ACTIVE") or
+                          Path(RUNS_DIR) / "factor_forward_accounts_20261103_v1" / "active.json")
+            result, code = request(active, account)
+            self._json(result, code)
+            return
         forward_match = re.fullmatch(r'/api/workspace/runs/([A-Za-z0-9_-]{1,120})/forward-validation(?:/(hfv_[a-f0-9]{24}))?', path)
         if forward_match:
             from certalpha.history_forward_validation import Store, precheck
