@@ -122,6 +122,9 @@ def assemble(report_path, roster_path, csmar_dir, out, *, warmup=270, retained_c
         result=dict(status='BLOCKED',day=day,expected=len(codes),issues=issues)
         write(out/'admission.json',result);return result
     sources=[ref(report_path),ref(roster_path)]
+    for source in report.get('source_files',[]):
+        if sha(source['path'])!=source['sha256']:raise ValueError('mixed raw source bytes changed')
+        sources.append(source)
     calendar_paths=sorted({c for p in report['selected'].values()
                           for c in Path(p).parent.glob('calendar_*.json')})
     calendar={}
@@ -160,7 +163,7 @@ def assemble(report_path, roster_path, csmar_dir, out, *, warmup=270, retained_c
                     if not ex or ex>day or ex<start:continue
                     if ex in events:raise ValueError('duplicate corporate event')
                     event_hash=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest()
-                    events[ex]=dividend(row,code,'Baostock/query_dividend_data/'+event_hash)
+                    events[ex]=dividend(row,code,row.get('source_ref') or 'Baostock/query_dividend_data/'+event_hash)
             hist=anchors.get(code,pd.DataFrame());frames=[];prev_raw=prev_adj=None;overlap=0
             anchor_end=str(hist.index.max()) if not hist.empty else stock['listed_date']
             for change in records(folder/'adjust.json'):

@@ -1,19 +1,8 @@
-"""研报知识库 RAG — TF-IDF 检索 + 引用溯源 (D2 阶段, 评审建议: kb_digest 占位符落地).
+"""Registered literature corpus, versioned Markdown chunks and lexical TF-IDF.
 
-设计
-----
-* 语料: data/ 的 Markdown 笔记(华泰63篇/广发28篇/国盛/建投精读底稿
-  + 实验诊断 + 元教训), 按标题层级切成节级 chunk。
-* 中文检索不依赖分词器: 字符 n-gram (1-3) TF-IDF 对研报术语足够锐利,
-  零第三方依赖(纯 numpy), 离线可跑。
-* 产出两种形态:
-  1. KBRetriever.search(query) -> 节级证据块(带 doc 名+标题溯源)
-  2. HypothesisAgent.kb_digest 接入: build_context 注入 Top-K 证据摘要,
-     LLM 假设的 kb_docs 字段因此能真实引用 华泰AI92/广发㉕ 等出处。
-
-诚实边界: TF-IDF 是词面匹配——同义改写召回弱于向量模型;
-但知识库是自建笔记(术语与提示词高度一致), 词面命中率高,
-起步阶段性价比最优。后续可无缝换 embedding 后端(接口已抽象)。
+Structured context/permissions live in rag_evidence. This module's legacy tuple
+digest API delegates to that policy. Search scores are corpus-dependent; neither
+a hit nor a source tier proves an empirical claim. No factor trial runs here.
 """
 from __future__ import annotations
 
@@ -58,6 +47,8 @@ def _load_registry(notes_dir: str) -> list[dict]:
 
 def _iter_corpus_files(notes_dir: str) -> list[str]:
     """按注册表递归枚举语料文件(去重); 无注册表时退回顶层 *.md。"""
+    from .literature_library import hidden_documents
+    hidden = hidden_documents(notes_dir)
     files: list[str] = []
     seen: set[str] = set()
     entries = _load_registry(notes_dir) or [{"dir": ".", "include": _INCLUDE,
@@ -70,6 +61,8 @@ def _iter_corpus_files(notes_dir: str) -> list[str]:
                 if path in seen:
                     continue
                 rel = os.path.relpath(path, notes_dir)
+                if rel.replace("\\", "/") in hidden:
+                    continue
                 if any(h in rel for h in _EXCLUDE_HINTS):
                     continue
                 if any(h in rel for h in entry["exclude"]):
@@ -85,7 +78,7 @@ def _iter_corpus_files(notes_dir: str) -> list[str]:
 
 @dataclass
 class Chunk:
-    chunk_id: str          # sha1 前12位
+    chunk_id: str          # 文档版本 + 标题路径 + 精确位置的 SHA-256
     doc: str               # 文件名(引用溯源用)
     heading: str           # 所在节的完整标题路径
     text: str              # 节正文(含标题行)
@@ -94,6 +87,11 @@ class Chunk:
     tier_status: str = ""  # SELF_GENERATED | DECLARED_SOURCE | WEB_REPOST |
                            # LOCAL_UNVERIFIED_RESEARCH | INSTITUTIONAL_RESEARCH_VERIFIED
     evidence_eligible: bool = False   # 能否作正式理论证据 (S4/S5 恒 False)
+
+    document_sha256: str = ""
+    char_start: int = 0     # decoded UTF-8 text character offsets, NOT PDF offsets
+    char_end: int = 0
+    context_sections: list[dict] = field(default_factory=list)
 
     def cite(self) -> str:
         return f"{self.doc}::{self.heading}"
@@ -299,55 +297,80 @@ _EVIDENCE_RE = re.compile(
 
 
 def split_markdown(text: str, doc: str, max_chars: int = 1200,
-                   backfill: dict | None = None) -> list[Chunk]:
-    """按最小标题切节; 超长节再按段落二切。"""
-    matches = list(_HEADING_RE.finditer(text))
-    spans = []
-    for i, m in enumerate(matches):
-        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        spans.append((m.group(2).strip(), text[m.start():end]))
-    if not spans:                       # 无标题文件 -> 整体一块
-        spans = [(doc, text)]
+                   backfill: dict | None = None, *,
+                   document_sha256: str = "") -> list[Chunk]:
+    """Versioned chunks with exact decoded-text offsets and ancestor context.
 
-    chunks: list[Chunk] = []
-    for heading, body in spans:
-        body = body.strip()
-        if len(body) <= max_chars:
-            chunks.append((heading, body))
-        else:                           # 段落级二切
-            parts, cur = [], []
-            size = 0
-            for para in body.split("\n\n"):
-                if len(para) > max_chars:
-                    # 超长单段落(无空行, 如大表格/长列表): 硬切片
-                    if cur:
-                        parts.append("\n\n".join(cur))
-                        cur, size = [], 0
-                    for s in range(0, len(para), max_chars):
-                        parts.append(para[s:s + max_chars])
-                    continue
-                # 先检查后追加: 保证多段落路径的块不超过 max_chars
-                if cur and size + len(para) + 2 > max_chars:
-                    parts.append("\n\n".join(cur))
-                    cur, size = [], 0
-                cur.append(para)
-                size += len(para) + 2
-            if cur:
-                parts.append("\n\n".join(cur))
-            for j, p in enumerate(parts):
-                chunks.append((f"{heading} (part{j+1})" if len(parts) > 1 else heading,
-                               p.strip()))
-    out = []
+    PDF page numbers cannot be inferred from Markdown headings. Claim validation
+    remains the responsibility of knowledge_model and its hash-pinned page store.
+    """
+    if max_chars < 40:
+        raise ValueError("max_chars must be at least 40")
+    version = document_sha256 or hashlib.sha256(text.encode("utf-8")).hexdigest()
+    # Ignore heading-like lines inside fenced formula/code blocks.
+    matches, fence, pos = [], "", 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.lstrip()
+        marker = re.match(r"(`{3,}|~{3,})", stripped)
+        if marker:
+            token = marker.group(1)
+            if not fence:
+                fence = token
+            elif token[0] == fence[0] and len(token) >= len(fence):
+                fence = ""
+        elif not fence:
+            m = _HEADING_RE.match(line.rstrip("\r\n"))
+            if m:
+                matches.append((pos, len(m.group(1)), m.group(2).strip()))
+        pos += len(line)
+    spans, parents = [], []
+    if not matches or matches[0][0] > 0:
+        spans.append(dict(start=0, end=matches[0][0] if matches else len(text),
+                          heading=doc, ancestors=[]))
+    preamble = list(spans)
+    for i, (start, level, title) in enumerate(matches):
+        while parents and parents[-1][0] >= level:
+            parents.pop()
+        heading = " / ".join([p[1] for p in parents] + [title])
+        section = dict(start=start, end=matches[i+1][0] if i+1 < len(matches) else len(text),
+                       heading=heading, ancestors=preamble + [p[2] for p in parents])
+        spans.append(section)
+        parents.append((level, title, section))
     tier, tstat = source_tier_of(doc, text[:800], backfill=backfill)
-    for heading, body in chunks:
-        if len(body) < 40:              # 过短无信息量(纯分隔/目录行)
+    out = []
+    for section in spans:
+        # Keep the ancestor metadata, but don't rank an empty heading as evidence.
+        section_body = text[section['start']:section['end']]
+        if not _HEADING_RE.sub('', section_body).strip():
             continue
-        cid = hashlib.sha1(f"{doc}::{heading}".encode()).hexdigest()[:12]
-        m = _EVIDENCE_RE.search(body) or _EVIDENCE_RE.search(text[:400])
-        ev = m.group(1) if m else ""
-        out.append(Chunk(chunk_id=cid, doc=doc, heading=heading, text=body,
-                         evidence=ev, source_tier=tier, tier_status=tstat,
-                         evidence_eligible=_evidence_eligible(tier)))
+        contexts = [dict(heading=a['heading'], char_start=a['start'],
+                         char_end=a['end'], text=text[a['start']:a['end']])
+                    for a in section['ancestors'] + [section]]
+        start, end, part = section['start'], section['end'], 0
+        while start < end:
+            stop = min(start + max_chars, end)
+            if stop < end:
+                boundary = text.rfind("\n", start + max_chars // 2, stop)
+                if boundary > start:
+                    stop = boundary + 1
+            left = start + len(text[start:stop]) - len(text[start:stop].lstrip())
+            right = stop - (len(text[start:stop]) - len(text[start:stop].rstrip()))
+            body = text[left:right]
+            start = stop
+            if not body:
+                continue
+            part += 1
+            heading = section['heading']
+            if section['end'] - section['start'] > max_chars:
+                heading += f" (part{part})"
+            identity = json.dumps(["chunk/v2", doc, version, heading, left, right], ensure_ascii=False)
+            cid = hashlib.sha256(identity.encode()).hexdigest()
+            m = _EVIDENCE_RE.search(body) or _EVIDENCE_RE.search(text[:400])
+            out.append(Chunk(cid, doc, heading, body,
+                             evidence=m.group(1) if m else "", source_tier=tier,
+                             tier_status=tstat, evidence_eligible=_evidence_eligible(tier),
+                             document_sha256=version, char_start=left, char_end=right,
+                             context_sections=contexts))
     return out
 
 
@@ -361,11 +384,13 @@ def load_corpus(notes_dir: str = DEFAULT_NOTES_DIR) -> list[Chunk]:
     for path in _iter_corpus_files(notes_dir):
         rel = os.path.relpath(path, notes_dir).replace("\\", "/")
         try:
-            with open(path, encoding="utf-8", errors="replace") as f:
-                text = f.read()
+            with open(path, "rb") as f:
+                raw = f.read()
+            text = raw.decode("utf-8", errors="replace")
         except OSError:
             continue
-        for ch in split_markdown(text, rel, backfill=backfills.get(rel)):
+        for ch in split_markdown(text, rel, backfill=backfills.get(rel),
+                                 document_sha256=hashlib.sha256(raw).hexdigest()):
             all_chunks.append(ch)
     return all_chunks
 
@@ -481,23 +506,13 @@ class TfidfIndex:
 def build_kb_digest(query: str, notes_dir: str = DEFAULT_NOTES_DIR,
                     index: TfidfIndex | None = None, top_k: int = 4,
                     per_chunk_chars: int = 260) -> tuple[str, list[str]]:
-    """检索并压缩成提示词友好的摘要。返回 (digest_text, cited_docs)。
+    """兼容二元返回值 (digest_text, retrieved_docs)，检索不代表实际引用。
 
-    R16 #8: 条目带证据级(从卡片头解析)——B 级以下条目只可作灵感来源,
-    不得作为结论引用(SYSTEM_PROMPT 约定), 摘要中显式标注级别。
-    2026-10-10 §六: 每条另标**来源级**(S1..S5 / 自产), 网页摘要与未声明出处
-    一律 S4, 令 LLM 在提示词层就能看到"哪些只是线索、哪些可作理论依据"。
+    所有摘要经 rag_evidence 的探索权限与范围完整性标注；来源分级与逐条
+    主张核验保持分离。需要结构化溯源的调用方直接用 build_evidence_packet。
     """
-    idx = index or TfidfIndex(load_corpus(notes_dir))
-    hits = idx.search(query, top_k=top_k)
-    if not hits:
-        return "(知识库无相关条目)", []
-    lines, docs = [], []
-    for i, (ch, sc) in enumerate(hits, 1):
-        excerpt = re.sub(r"\s+", " ", ch.text)[:per_chunk_chars]
-        ev = f", 证据级{ch.evidence}" if ch.evidence else ""
-        tier = tier_label(ch.source_tier, ch.tier_status)
-        lines.append(f"[KB{i}] 出处 {ch.cite()} (相关度{sc}{ev}{tier})\n{excerpt}")
-        if ch.doc not in docs:
-            docs.append(ch.doc)
-    return "\n\n".join(lines), docs
+    from .rag_evidence import build_evidence_packet, get_index, render_packet
+    idx = index if index is not None else get_index(notes_dir, literature_only=False)
+    packet = build_evidence_packet(query, idx, top_k=top_k,
+                                   per_chunk_chars=per_chunk_chars)
+    return render_packet(packet), packet["retrieved_docs"]

@@ -76,6 +76,13 @@ def test_source_bound_assembly_and_tamper_detection(tmp_path,monkeypatch):
     changed=m.assemble(tmp_path/'report.json',tmp_path/'roster.json',tmp_path,tmp_path/'blocked')
     assert changed['status']=='BLOCKED'
     assert 'changed' in changed['issues'][0]['reason']
+    # A mixed-source declaration cannot hide changed external source bytes.
+    external=tmp_path/'mcp.json';external.write_text('original')
+    report=m.read(tmp_path/'report.json');report['source_files']=[m.ref(external)]
+    (tmp_path/'report.json').write_text(json.dumps(report))
+    external.write_text('tampered')
+    with pytest.raises(ValueError,match='mixed raw source bytes changed'):
+        m.assemble(tmp_path/'report.json',tmp_path/'roster.json',tmp_path,tmp_path/'external_blocked')
 
 
 def test_10m_account_first_loss_and_immature_metrics():

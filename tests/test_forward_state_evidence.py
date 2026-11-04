@@ -16,7 +16,7 @@ DAY='2026-11-03'
 STAMP=DAY+'T08:30:00+00:00'
 SESSIONS=['2026-11-02',DAY,'2026-11-04']
 BAR=dict(date=DAY,open=10.,high=10.5,low=9.5,close=10.,volume=20000.,amount=200000.)
-STOCK=dict(code='000001',name='示例',exchange='SZ',listed_date='1991-04-03',roster_asof=DAY,source='sz')
+STOCK=dict(code='000001',name='示例',exchange='SZ',listed_date='1991-04-03',roster_asof=DAY,source='sz',scope='CURRENT_SHSZ_A_EXCLUDING_DELISTING')
 QUOTE=dict(**{k:v for k,v in BAR.items() if k!='date'},preclose=10.,name='示例')
 
 
@@ -54,6 +54,7 @@ def test_intraday_event_does_not_erase_real_trading():
     ({'dated':[{**BAR,'close':10.1}]},'DATED_BAR_CONFLICT:close'),
     ({'dated':[BAR,BAR]},'DUPLICATE_DATED_BAR'),
     ({'events':[event('未知状态')]},'UNSUPPORTED_OR_DUPLICATE_SUSPENSION_EVENT'),
+    ({'events':[{**event('连续停牌'),'停牌截止时间':'unknown'}]},'SUSPENSION_EVENT_DATE_CONFLICT'),
     ({'ths':{**QUOTE,'preclose':None}},'UNKNOWN_LIMIT_REFERENCE_OR_REGIME'),
 ])
 def test_conflicts_cannot_pass(overrides,reason):
@@ -185,3 +186,25 @@ def test_failed_retry_does_not_hide_verified_same_day_snapshot(tmp_path):
     save(archive/'attempt_2/result.json',{'day':DAY,'run_path':str(tmp_path/'failed')})
     chosen,rejected=select_fallback(archive,inputs['roster_path'])
     assert chosen==good and len(rejected)==1
+
+
+def test_dropping_a_security_cannot_create_false_full_coverage(tmp_path):
+    inputs=evidence(tmp_path);path=inputs['roster_path'];body=json.loads(path.read_text(encoding='utf-8'))
+    body['roster'].pop();path.write_text(json.dumps(body),encoding='utf-8')
+    with pytest.raises(ValueError,match='complete exchange-defined'):build_states(**inputs)
+
+
+def test_process_success_without_exact_ledger_rows_is_not_capture(tmp_path):
+    import sqlite3
+    from scripts.assemble_forward_state_bundle import capture_recorded
+    path=tmp_path/'bundle.json';save(path,{'fixture':'SYNTHETIC_ONLY'})
+    with sqlite3.connect(tmp_path/'accounts.sqlite3') as db:
+        db.execute('CREATE TABLE inputs(day TEXT,receipt TEXT)')
+        db.execute('CREATE TABLE signals(day TEXT)')
+        db.execute('INSERT INTO inputs VALUES(?,?)',(DAY,json.dumps({'bundle_sha256':sha(path)})))
+    assert not capture_recorded(tmp_path,DAY,path,2)
+    with sqlite3.connect(tmp_path/'accounts.sqlite3') as db:
+        db.executemany('INSERT INTO signals VALUES(?)',[(DAY,),(DAY,)])
+    assert capture_recorded(tmp_path,DAY,path,2)
+    path.write_text('{}')
+    assert not capture_recorded(tmp_path,DAY,path,2)

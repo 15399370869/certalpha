@@ -25,7 +25,7 @@ from . import csmar_loader as _csmar
 from .industry_pit import (DEFAULT_CLASSIFICATION, INDUSTRY_PIT_VERSION,
                            load_industry_class)
 
-PIT_DATA_VERSION = "pit-data-v1.12-effective-membership-resset-anchors"
+PIT_DATA_VERSION = "pit-data-v1.13-dated-security-identity"
 PIT_CONTRACT_VERSION = "pit-field-contract-v5"
 CORPORATE_ACTION_POLICY_REGISTRY = (
     Path(__file__).resolve().parents[1]

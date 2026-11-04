@@ -443,5 +443,5 @@ class ChatWorkflow:
             '每计划 1–6 步、最多一次 mine_factor prescreen，必须明确 name/expression/hypothesis、区间和股票池。'
             '支持步骤：mine_factor、gen_strategy_code(save=true)、save_digest、assess_financial_entailment、run_truncation_demo。'
             '普通咨询可以在 Explore 直接回答；不能为了凑流程创建无意义试验。'
-            '论文下载仅写会话证据缓存；策略与精读是草稿，待 Commit 归档。\n'
+            '论文下载在会话缓存核验后登记共享原始文献；AI 解读只存机器草稿，正式研究成果仍需 Commit 归档。\n'
             + json.dumps({k: state[k] for k in ('stage', 'version', 'plan', 'plan_hash', 'approval', 'steps', 'receipt')}, ensure_ascii=False))

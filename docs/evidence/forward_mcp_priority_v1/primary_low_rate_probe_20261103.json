@@ -1,0 +1,10 @@
+{
+  "observed_at_utc": "2026-11-03T11:19:00.500910+00:00",
+  "mode": "one sequential connection; two read-only queries; 2 seconds between queries",
+  "calls": [],
+  "login": {
+    "code": "10002007",
+    "message": "网络接收错误。",
+    "seconds": 15.203
+  }
+}

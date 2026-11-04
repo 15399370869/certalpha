@@ -13,7 +13,7 @@ const actions: Record<string, string> = {
   run_truncation_demo: '检查时间截断', reply: '整理回答',
 }
 export function secondsDuration(ms: number): string {
-  const s = Math.max(0, Math.floor(Number.isFinite(ms) ? ms / 1000 : 0))
+  const s = Math.max(0, Math.ceil(Number.isFinite(ms) ? ms / 1000 : 0))
   return `${s >= 3600 ? `${Math.floor(s / 3600)}小时 ` : ''}${s >= 60 ? `${Math.floor(s / 60) % 60}分 ` : ''}${s % 60}秒`
 }
 

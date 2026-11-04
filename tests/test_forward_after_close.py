@@ -105,17 +105,16 @@ def test_orchestrates_absolute_frozen_entry_financial_and_no_fake_trades(tmp_pat
             roster=campaign/'daily_sources/2026-11-03/current_roster.json';roster.parent.mkdir(parents=True)
             roster.write_text(json.dumps({'day':'2026-11-03','roster':ROSTER}))
             assert Path(command[command.index('--active')+1]).is_absolute()
-            return 2
+            return 0
         if command[2].endswith('collect_forward_fallback.py'):
             output=campaign/'fallback_sources/2026-11-03/latest.json';output.parent.mkdir(parents=True)
             output.write_text('{}')
         return 2
     result=service.attempt(tmp_path/'base/active.json',runner=runner)
-    assert len(calls)==5
+    assert len(calls)==2
     assert calls[1][2].endswith('collect_forward_fallback.py')
-    assert calls[2][2].endswith('collect_forward_dated_bars.py')
-    assert calls[3][2].endswith('assemble_forward_state_bundle.py')
-    assert '--publish' in calls[3]
+    assert '--roster-only' in calls[0]
+    assert result['reason']=='CROSS_SOURCE_SNAPSHOT_NOT_READY'
     assert all('--collect' not in c for c in calls)
     assert result['status']=='PARTIAL_OR_BLOCKED'
     assert result['ledger']['buys']==result['ledger']['sells']==result['ledger']['signals']==0

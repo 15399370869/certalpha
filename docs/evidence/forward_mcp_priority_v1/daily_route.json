@@ -1,0 +1,61 @@
+{
+  "day": "2026-11-03",
+  "observed_at_utc": "2026-11-03T12:08:48.484124+00:00",
+  "status": "PARTIAL_OR_BLOCKED",
+  "source_policy": "HITHINK_MCP_FIRST_EXISTING_PRIMARY_GAPS_ONLY",
+  "stages": {
+    "roster": 0,
+    "snapshot": 0,
+    "dated": 0,
+    "mcp_required": 0,
+    "mixed_before": 0,
+    "primary_gaps": 2,
+    "mixed_after": 0,
+    "financial": 0
+  },
+  "reused_stages": [
+    "snapshot",
+    "dated",
+    "mcp_required",
+    "mixed_before",
+    "mixed_after",
+    "financial"
+  ],
+  "ledger": {
+    "accounts": 455,
+    "inputs": 0,
+    "signals": 0,
+    "settlements": 0,
+    "buys": 0,
+    "sells": 0,
+    "latest_audit": {
+      "at": "2026-11-03T10:05:18.642234+00:00",
+      "status": "BLOCKED_MISSING_QUALIFIED_MARKET_BUNDLE",
+      "reason": "Need source-bound adjusted price history, daily trade states and corporate-action coverage; current roster alone is insufficient",
+      "expected_stocks": 5223,
+      "issues": [
+        {
+          "reason": "MISSING_RAW_CAPTURE",
+          "count": 5024,
+          "examples": [
+            "000672",
+            "000676",
+            "000677",
+            "000678",
+            "000679"
+          ]
+        }
+      ],
+      "evidence": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\accounts.sqlite3"
+    }
+  },
+  "run_path": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\after_close_service\\2026-11-03\\attempt_1793707694409405800",
+  "formal_delta_u": null,
+  "live_trading_authorized": false,
+  "mcp_report": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\mcp_required\\2026-11-03\\latest.json",
+  "mixed_report": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\mcp_assembled\\2026-11-03\\latest.json",
+  "complement_plan": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\certalpha_runs\\factor_forward_accounts_20261103_v1\\campaign_10m_v2\\mcp_assembled\\2026-11-03\\attempt_1793707339089690800\\gap_plan.json",
+  "primary_no_progress_rounds": 1,
+  "state_admission_returncode": null,
+  "reason": "MISSING_OR_CONFLICTING_HISTORY_ADJUSTMENT_SETTLEMENT_EVIDENCE"
+}

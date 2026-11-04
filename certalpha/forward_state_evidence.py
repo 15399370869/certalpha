@@ -1,5 +1,5 @@
 """Recompute daily execution states from dated, identity-bound raw observations."""
-from datetime import datetime
+from datetime import date,datetime
 import json
 import math
 from pathlib import Path
@@ -53,6 +53,11 @@ def derive_state(stock, day, *, ak, ths, dated, events, st_member, sessions):
     active=[]
     for event in events:
         begin=str(event.get('停牌时间',''))[:10];end=str(event.get('停牌截止时间') or '')[:10]
+        try:
+            date.fromisoformat(begin)
+            if end:date.fromisoformat(end)
+        except ValueError:
+            problems.append('SUSPENSION_EVENT_DATE_CONFLICT');continue
         if not begin or begin>day or (end and end<day):
             problems.append('SUSPENSION_EVENT_DATE_CONFLICT');continue
         active.append(event)
@@ -101,15 +106,19 @@ def build_states(roster_path, fallback_path, dated_report_path, sessions):
     bindings={};roster_path=Path(roster_path).resolve();roster_doc=read(roster_path);day=roster_doc['day']
     bindings[str(roster_path)]=sha(roster_path);roster=roster_doc['roster'];source_dir=roster_path.parent
     if not roster or len({r['code'] for r in roster})!=len(roster):raise ValueError('empty/duplicate roster')
-    originals={}
+    originals={};exchange_sources={}
     for source in ('sh_main','sh_star','sz'):
         folder=source_dir/source;verified_source(folder,bindings);body=read(folder/'data.json')
         if sha(folder/'data.json')!=roster_doc['sources'][source] or dated_day(body['retrieved_at'])!=day:raise ValueError('roster source date/hash changed')
         table=body['table']
+        exchange_sources[source]=[dict(zip(table['columns'],values)) for values in table['data']]
         for values in table['data']:
             r=dict(zip(table['columns'],values));code=r['A股代码' if source=='sz' else '证券代码']
             if code in originals:raise ValueError('duplicate exchange source identity')
             originals[code]=(source,r['A股简称' if source=='sz' else '证券简称'],str(r['A股上市日期' if source=='sz' else '上市日期'])[:10])
+    from .current_shsz_universe import assemble_roster
+    expected,_=assemble_roster(exchange_sources,day)
+    if roster!=expected:raise ValueError('roster does not cover the complete exchange-defined current universe')
     for stock in roster:
         if originals.get(stock['code'])!=(stock['source'],stock['name'],stock['listed_date']):raise ValueError('roster does not match exchange observation')
         if stock['exchange']!=('SZ' if stock['source']=='sz' else 'SH'):raise ValueError('roster exchange mismatch')

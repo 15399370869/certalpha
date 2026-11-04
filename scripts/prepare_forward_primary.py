@@ -17,7 +17,7 @@ from certalpha.current_shsz_universe import assemble_roster
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--active',type=Path,required=True)
-    p.add_argument('--budget-seconds',type=int,default=600);a=p.parse_args()
+    p.add_argument('--budget-seconds',type=int,default=600);p.add_argument('--roster-only',action='store_true');a=p.parse_args()
     active,runtime,campaign,contract=checked_active(a.active);day=now().date().isoformat()
     state=session_state(contract,now())
     if state!='READY':print(json.dumps({'status':state}));return 2
@@ -42,6 +42,18 @@ def main():
                   sources={n:sha(dest/n/'data.json') for n in sources})
         if not roster_path.exists():save(roster_path,body)
         elif json.loads(roster_path.read_text(encoding='utf-8'))['roster']!=roster:raise ValueError('same-day roster revised')
+        if a.roster_only:
+            seed=campaign/'market_sources'/day/'attempt_calendar_seed'
+            for year in (int(day[:4])-1,int(day[:4])):
+                candidates=sorted((campaign/'market_sources').glob('*/attempt_*/calendar_'+str(year)+'.json'))
+                for candidate in reversed(candidates):
+                    data=json.loads(candidate.read_text(encoding='utf-8'))
+                    if data.get('error_code')!='0' or not data.get('rows'):continue
+                    seed.mkdir(parents=True,exist_ok=True);target=seed/candidate.name
+                    if not target.exists():target.write_bytes(candidate.read_bytes())
+                    break
+            print(json.dumps(dict(status='ROSTER_READY_NO_PRIMARY_MARKET_DOWNLOAD',stocks=len(roster))))
+            return 0
         market=campaign/'market_sources'/day;market.mkdir(parents=True,exist_ok=True)
         cmd=[sys.executable,'-u',str(runtime/'scripts/collect_forward_market.py'),'--out',str(market),'--day',day,
              '--roster',str(roster_path),'--deps',active['baostock_dependencies'],'--budget-seconds',str(a.budget_seconds)]

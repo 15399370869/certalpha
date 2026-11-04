@@ -173,6 +173,7 @@ class _Tools:
                  notes_dir: str = ""):
         self.bridge = bridge or HermesBridge().load()
         self.notes_dir = Path(notes_dir)
+        self.shared_notes_dir = Path(notes_dir)
         # evidence_level 描述来源可支持的范围；不把摘要检索误作已验证结论。
         self.sources: list[dict] = []   # [{n, id, url, title, excerpt, evidence_level}]
         self.last_results: list[dict] = []
@@ -750,8 +751,15 @@ class _Tools:
             src["evidence_level"] = "论文PDF已下载但正文不可解析（需OCR）"
             status = "downloaded_unreadable"
 
+        if getattr(self, 'workflow_isolated', False):
+            from .literature_library import ingest_original
+            registered = ingest_original(src, self.shared_notes_dir)
+            rag_doc = registered['doc']
+            src['rag_doc'] = rag_doc
+            src['library_status'] = registered['status']
+
         head = (
-            f"[PDF 入库] status={status}\n"
+            f"[PDF 已下载并校验] status={status}\n"
             f"标题: {doc.title}\n来源: {doc.source_url}\n"
             f"实际PDF: {used_pdf_url or src.get('pdf_url') or '-'}\n"
             f"本地PDF: {doc.pdf_name}\nRAG文档: {rag_doc or ('会话证据缓存，未入库' if getattr(self, 'workflow_isolated', False) else '写入失败')}\n"
@@ -1382,6 +1390,9 @@ class _Tools:
                  f"- **PDF字节数**: {primary.get('pdf_bytes', 0)}",
                  f"- **PDF文本字符数**: {primary.get('pdf_text_chars', 0)}",
                  "",
+                 "- **文档角色**: MACHINE_DRAFT",
+                 "- **核验状态**: PENDING（机器草稿／待核验）",
+                 "模型生成的内容不是论文原文，不独立支持理论或实证结论。", "",
                  "## 问题", problem, "",
                  "## 方法", method, "",
                  "## 数据与实证", evidence, "",
@@ -2174,6 +2185,21 @@ class ChatSession:
                 break
         else:
             reply_text = self._finish_turn(convo, '本轮工具预算已用完')
+        # Persist generated prose separately from the immutable original card.
+        # This is a machine draft receipt, never a workflow approval or certificate.
+        if (getattr(self.tools, 'workflow_isolated', False)
+                and getattr(self.tools, 'paper_context_required', False)
+                and reply_text and not reply_text.startswith('(已中断')):
+            primary = next((s for s in self.tools.sources if s.get('pdf_verified')
+                            and s.get('rag_doc') and s.get('library_status') != 'RECYCLED'), None)
+            if primary:
+                try:
+                    from .literature_library import save_machine_draft
+                    primary['machine_draft_doc'] = save_machine_draft(
+                        self.tools.shared_notes_dir, primary['rag_doc'], reply_text,
+                        str(self.workflow.state['task_id']))
+                except (OSError, ValueError, TimeoutError) as exc:
+                    reply_text += '\n\n[机器草稿未保存] ' + str(exc)
         self.history.append({"role": "user", "content": user_text})
         self.history.append({"role": "assistant", "content": reply_text})
         return reply_text
