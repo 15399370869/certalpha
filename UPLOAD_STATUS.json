@@ -1,6 +1,7 @@
 {
-  "state": "uploading",
-  "release_tag": "private-backup-20261103-clean",
-  "expected_archives": 67,
-  "files": 56220
+  "state": "complete",
+  "updated_at": "2026-11-04T10:54:41+0800",
+  "archives": 67,
+  "release": "https://github.com/15399370869/certalpha/releases/tag/private-backup-20261103-clean",
+  "verified_sha256": true
 }
