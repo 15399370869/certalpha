@@ -2911,6 +2911,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "kind 须为 strategy|run|article 且 key 必填"}, 400)
                 return
             self._json(_toggle_favorite(kind, key), 200)
+        elif path in ("/api/workspace/rag/delete-preview", "/api/workspace/rag/delete", "/api/workspace/rag/restore"):
+            from certalpha._paths import NOTES_DIR
+            from certalpha.literature_library import deletion_preview, delete_item, restore_item
+            body = self._body()
+            try:
+                if path.endswith('/delete-preview'):
+                    result = deletion_preview(NOTES_DIR, body.get('doc'), body.get('scope', 'article'))
+                elif path.endswith('/delete'):
+                    result = delete_item(NOTES_DIR, body.get('doc'), body.get('scope', 'article'), body.get('token'))
+                else:
+                    result = restore_item(NOTES_DIR, body.get('id'))
+                self._json({'ok': True, 'result': result})
+            except (ValueError, OSError, TimeoutError) as exc:
+                self._json({'ok': False, 'error': str(exc)}, 409)
         elif path == "/api/workspace/rag/crawl":
             body = self._body()
             source = str(body.get("source", "arxiv")).strip()
@@ -3137,6 +3151,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/workspace/pending":
             from certalpha.confirmation_queue import pending_catalog
             self._json({"rows": pending_catalog(_read_pending(), repo_root=PKG_ROOT, workdir=WORKDIR)})
+        elif path == "/api/workspace/rag/trash":
+            from certalpha._paths import NOTES_DIR
+            from certalpha.literature_library import read_state
+            self._json({'items': [r for r in read_state(NOTES_DIR)['trash'] if r['active']]})
         elif path == "/api/workspace/rag/articles":
             self._json({"articles": _rag_articles(),
                         "crawl": _load_crawl_state(),
@@ -3172,6 +3190,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             from certalpha._paths import NOTES_DIR
             ppath = Path(NOTES_DIR) / "rag_pdfs" / fname
+            from certalpha.literature_library import pdf_removed
+            if pdf_removed(NOTES_DIR, fname):
+                self._json({"error": "PDF 已移入回收站，可在文章库恢复"}, 410)
+                return
             if not ppath.is_file():
                 self._json({"error": "PDF 不存在"}, 404)
                 return
@@ -3544,7 +3566,7 @@ def _rag_reader_source(doc):
     from certalpha._paths import NOTES_DIR
     from certalpha.knowledge_model import read_pdf_page_store
     meta = next((a for a in _rag_articles() if a["doc"] == doc), None)
-    if not meta or not meta.get("pdfHashMatches") or not meta.get("pageStoreValid"):
+    if not meta or meta.get("pdfDeleted") or not meta.get("pdfHashMatches") or not meta.get("pageStoreValid"):
         raise ValueError("请先摄入并校验论文 PDF 和页级原文；知识库笔记不能代替论文原文")
     name = str(meta["pageStore"])
     if Path(name).name != name:
@@ -3836,6 +3858,9 @@ def _rag_articles() -> list[dict]:
     import re as _re
     from certalpha._paths import NOTES_DIR
     summaries = _load_rag_summaries()
+    from certalpha.literature_library import read_state, deleted_articles, pdf_removed
+    library_state = read_state(NOTES_DIR)
+    removed_docs = deleted_articles(NOTES_DIR, library_state)
     review_path = Path(NOTES_DIR) / "rag_pdfs" / "method_spec_reviews.jsonl"
     review_ledger_sha = _rag_bytes_sha256(review_path)
     try:
@@ -3854,6 +3879,8 @@ def _rag_articles() -> list[dict]:
     except OSError:
         return out
     for fn in files:
+        if fn in removed_docs:
+            continue
         if not fn.endswith(".md"):
             continue
         if not (fn.startswith("papermine_") or fn.startswith("reading_notes_")
@@ -3895,8 +3922,17 @@ def _rag_articles() -> list[dict]:
         if m7:
             pdf_name = m7.group(1).strip()
         def _field(label: str) -> str:
-            mm = _re.search(rf"\*\*{_re.escape(label)}\*\*[:：]\s*([^\n]+)", text)
+            mm = _re.search(rf"\*\*{_re.escape(label)}\*\*[:：][ \t]*([^\r\n]*)", text)
             return mm.group(1).strip() if mm else ""
+        document_role = _field("文档角色")
+        if document_role in ('ORIGINAL_LITERATURE', 'MACHINE_DRAFT'):
+            # Content hashes can contain eight digits; those are not dates.
+            date = _field('日期')[:10]
+        if not document_role and fn.startswith('reading_notes_chat'):
+            document_role = 'MACHINE_DRAFT'
+        pdf_deleted = bool(pdf_name and pdf_removed(NOTES_DIR, pdf_name, library_state))
+        if not date:
+            date = (_field("日期") or str(library_state['originals'].get(_field("PDF SHA256"), {}).get('ingested_at', '')))[:10]
         pdf_status = _field("PDF状态")
         pdf_sha = _field("PDF SHA256")
         try:
@@ -3966,6 +4002,10 @@ def _rag_articles() -> list[dict]:
         tags = [t for t in _TAGS if t in head]
         out.append({
             "doc": fn, "title": title, "kind": _rag_kind_of(fn),
+            "documentRole": document_role,
+            "reviewStatus": "PENDING" if document_role == 'MACHINE_DRAFT' else "NOT_CHECKED",
+            "relatedOriginal": _field("关联原始文献"),
+            "pdfDeleted": pdf_deleted,
             "source": src, "date": date, "authors": authors, "url": url,
             "pdf": pdf_name, "tags": tags[:6], "chars": len(text),
             "pdfStatus": pdf_status, "pdfSha256": pdf_sha,
@@ -4006,6 +4046,9 @@ def _rag_article_detail(doc: str) -> dict | None:
         with open(path, encoding="utf-8", errors="replace") as f:
             text = f.read()
     except OSError:
+        return None
+    from certalpha.literature_library import deleted_articles
+    if doc in deleted_articles(NOTES_DIR):
         return None
     summaries = _load_rag_summaries()
     s = summaries.get(doc) or {}

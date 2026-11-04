@@ -35,7 +35,7 @@ def main():
             (dest/(str(time.time_ns())+'.json')).write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
         print(json.dumps(result,ensure_ascii=False),flush=True)
         if a.once or result['status'] not in ('PARTIAL_OR_BLOCKED','BLOCKED_SERVICE_ERROR'):
-            return 2 if 'BLOCKED' in result['status'] else 0
+            return 2 if 'BLOCKED' in result['status'] or result['status']=='WAITING_EVIDENCE' else 0
         deadline=now().replace(hour=23,minute=0,second=0,microsecond=0)
         wake=time.monotonic()+min(a.retry_minutes*60,max(0,(deadline-now()).total_seconds()))
         while time.monotonic()<wake:

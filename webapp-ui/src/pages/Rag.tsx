@@ -7,6 +7,7 @@ import { api } from '../lib/api'
 import { Empty, MetricCard, Panel, PanelHead } from '../components/ui'
 import { LoadingBlock } from '../components/LoadingBlock'
 import { PaperReader } from '../components/PaperReader'
+import { DeleteLibraryButton, LibraryTrashButton } from '../components/RagLibraryActions'
 
 type KindFilter = 'all' | 'crawled' | 'deep_read' | 'kb_note'
 
@@ -86,8 +87,8 @@ export function RagPage() {
     return {
       total: all.length,
       summary: all.filter((a) => a.hasSummary).length,
-      pdf: all.filter((a) => Boolean(a.pdf)).length,
-      verifiedPdf: all.filter((a) => a.pdfHashMatches).length,
+      pdf: all.filter((a) => Boolean(a.pdf) && !a.pdfDeleted).length,
+      verifiedPdf: all.filter((a) => a.pdfHashMatches && !a.pdfDeleted).length,
       grouped: all.filter((a) => Boolean(a.group)).length,
     }
   }, [articles])
@@ -116,6 +117,7 @@ export function RagPage() {
           sub={articles === null ? (loadError ? '文章数量暂不可用' : '正在读取文章与笔记') : `共 ${articles.length} 篇 · 供因子假设生成检索线索，不直接升级证据`}
           right={
             <div className="flex flex-wrap items-center gap-2">
+              <LibraryTrashButton onChanged={load} />
               <button type="button" onClick={() => setShowSkills(true)}
                 className="inline-flex items-center gap-1.5 rounded border border-line bg-panel2 px-2.5 py-1 text-xs text-muted transition-colors hover:border-brand-dim hover:text-brand"
                 title="浏览/加载知识库技能(Hermes skills)">
@@ -212,7 +214,10 @@ export function RagPage() {
                     {a.source && <span>来源 {a.source}</span>}
                     {a.authors && <span className="max-w-64 truncate">{a.authors}</span>}
                     <span>{(a.chars / 1000).toFixed(1)}K 字</span>
-                    {a.pdf
+                    {a.documentRole === 'ORIGINAL_LITERATURE' && <span className="text-brand">原始文献 · 主张待核验</span>}
+                    {a.documentRole === 'MACHINE_DRAFT' && <span className="text-warn">机器草稿／待核验</span>}
+                    {a.pdfDeleted && <span className="text-warn">PDF 已移入回收站</span>}
+                    {a.pdf && !a.pdfDeleted
                       ? a.pdfHashMatches
                         ? <span className="inline-flex items-center gap-0.5 text-ok" title={`SHA256 ${a.pdfSha256}`}><FileText size={10} /> PDF 已校验</span>
                         : <span className="inline-flex items-center gap-0.5 text-warn"><FileText size={10} /> PDF 未核验</span>
@@ -225,7 +230,7 @@ export function RagPage() {
                         : <span className="inline-flex items-center gap-0.5 text-warn"><BookOpen size={10} /> 页级引文侧车异常</span>
                       : null}
                     {a.hasSummary
-                      ? <span className="inline-flex items-center gap-0.5 text-ok"><Sparkles size={10} /> 已摘要</span>
+                      ? <span className="inline-flex items-center gap-0.5 text-ok"><Sparkles size={10} /> AI 摘要／待核验</span>
                       : <span className="inline-flex items-center gap-0.5"><Sparkles size={10} /> 未摘要</span>}
                   </div>
                   {a.tags.length > 0 && (
@@ -239,6 +244,9 @@ export function RagPage() {
                     {a.preview || '暂无摘要预览，点击打开文档查看全文。'}
                   </p>
                 </button>
+                <DeleteLibraryButton doc={a.doc} onChanged={() => {
+                  setArticles(rows => rows?.filter(row => row.doc !== a.doc) ?? null); load()
+                }} />
                 <button type="button" onClick={() => toggleFav(a.doc)} title="收藏"
                   className={`mt-1 shrink-0 rounded p-1.5 transition-colors ${
                     favDocs.includes(a.doc) ? 'text-warn' : 'text-muted/40 hover:text-warn'}`}>
@@ -452,7 +460,7 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
   onFav: () => void; onAssign: (g: string) => void; onBack: () => void
 }) {
   const [d, setD] = useState<RagArticleDetail | null>(null)
-  const [tab, setTab] = useState<Tab>('reader')
+  const [tab, setTab] = useState<Tab>(article?.documentRole === 'MACHINE_DRAFT' ? 'source' : 'reader')
   const [pdfComparison, setPdfComparison] = useState(false)
 
   // doc 切换时的重置放在渲染期(React 官方 adjusting-state-during-render 模式), effect 只发异步请求
@@ -467,7 +475,7 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
 
   if (!d) return <div className="py-10 text-center text-sm text-muted">加载中…</div>
 
-  const pdf = article?.pdf || d.meta?.pdf || ''
+  const pdf = d.meta?.pdfDeleted ? '' : (article?.pdf || d.meta?.pdf || '')
   const url = article?.url || d.meta?.url || ''
   const group = article?.group ?? d.meta?.group ?? ''
   const pdfOk = Boolean(d.meta?.pdfHashMatches)
@@ -499,6 +507,8 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
             )}
           </div>
         </div>
+        <DeleteLibraryButton doc={doc} onChanged={onBack} />
+        {pdf && <DeleteLibraryButton doc={doc} scope="pdf" onChanged={onBack} />}
         {/* 分组归属 */}
         <label className="inline-flex items-center gap-1.5 text-[11px] text-muted">
           <FolderInput size={12} />
@@ -515,6 +525,8 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
         </button>
       </div>
 
+      {d.meta.documentRole === 'MACHINE_DRAFT' && <p className="rounded border border-line bg-panel px-3 py-2 text-sm text-warn">机器草稿／待核验。以下是 AI 生成的解读，不是论文原文，也未获得理论或实证认证。</p>}
+      {d.meta.pdfDeleted && <p className="text-sm text-warn">PDF 已移入回收站。返回文章库后可恢复；本卡片暂不参与文献检索。</p>}
       {pdf && (
         <div className={`rounded-lg border px-3 py-2 text-xs ${
           pdfOk ? 'border-ok/40 bg-ok/5 text-ok' : 'border-warn/40 bg-warn/5 text-warn'}`}>

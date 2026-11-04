@@ -37,7 +37,17 @@ export interface PrincipleExplain {
 }
 
 // ---- RAG 文章库 ----
+export interface RagDeletePlan {
+  doc: string; scope: 'article' | 'pdf'; token: string
+  files: { name: string; sha256: string | null; kind: string }[]
+  affected_docs: string[]; related_docs: string[]
+}
+export interface RagTrashItem extends RagDeletePlan { id: string; deleted_at: string; active: boolean }
 export interface RagArticle {
+  documentRole?: 'ORIGINAL_LITERATURE' | 'MACHINE_DRAFT' | ''
+  reviewStatus?: string
+  relatedOriginal?: string
+  pdfDeleted?: boolean
   doc: string
   title: string
   kind: 'crawled' | 'deep_read' | 'kb_note'
@@ -926,6 +936,12 @@ export const api = {
     post<{ ok: boolean; action: string; favorites: { strategies: string[]; runs: string[]; articles: string[] } }>(
       '/api/workspace/favorites/toggle', { kind, key }),
   // ---- RAG 文章库 ----
+  ragDeletePreview: (doc: string, scope: 'article' | 'pdf') =>
+    post<{ ok: boolean; result?: RagDeletePlan; error?: string }>('/api/workspace/rag/delete-preview', { doc, scope }),
+  ragDelete: (doc: string, scope: 'article' | 'pdf', token: string) =>
+    post<{ ok: boolean; result?: RagTrashItem; error?: string }>('/api/workspace/rag/delete', { doc, scope, token }),
+  ragTrash: () => get<{ items: RagTrashItem[] }>('/api/workspace/rag/trash'),
+  ragRestore: (id: string) => post<{ ok: boolean; error?: string }>('/api/workspace/rag/restore', { id }),
   ragArticles: () =>
     get<{ articles: RagArticle[]; crawl: RagCrawlState; groups: RagGroups }>('/api/workspace/rag/articles'),
   ragArticle: (doc: string) =>

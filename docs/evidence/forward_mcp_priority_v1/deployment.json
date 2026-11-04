@@ -1,0 +1,13 @@
+{
+  "observed_at": "2026-11-03T20:09:23.8187087+08:00",
+  "task": "CertAlpha-Factor-Forward-1530",
+  "state": "Running",
+  "enabled": true,
+  "multiple_instances": "IgnoreNew",
+  "start_boundary": "2026-11-03T15:30:00+08:00",
+  "days_of_week": 62,
+  "next_run": "2026-11-04T15:30:00.0000000+08:00",
+  "execute": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\.venv\\Scripts\\pythonw.exe",
+  "arguments": "\"D:\\Quantity Finance\\ai挖掘因子\\certalpha\\scripts\\forward_after_close.py\"",
+  "working_directory": "D:\\Quantity Finance\\ai挖掘因子\\certalpha"
+}

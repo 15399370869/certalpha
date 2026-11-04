@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import time
@@ -13,6 +14,13 @@ from certalpha.forward_daily_service import checked_active,now,session_state,exc
 from certalpha.forward_state_evidence import build_states,verified_states,select_fallback
 from certalpha.forward_state_bundle import assemble_state_bundle
 from certalpha.forward_financial_snapshots import save,sha
+
+
+def capture_recorded(campaign,day,bundle,factor_count):
+    with sqlite3.connect((Path(campaign)/'accounts.sqlite3').as_uri()+'?mode=ro',uri=True) as db:
+        row=db.execute('SELECT receipt FROM inputs WHERE day=?',(day,)).fetchone()
+        count=db.execute('SELECT COUNT(*) FROM signals WHERE day=?',(day,)).fetchone()[0]
+    return bool(row and json.loads(row[0])['bundle_sha256']==sha(bundle) and count==factor_count)
 
 
 def existing_bundle(campaign,day):
@@ -79,7 +87,8 @@ def run(a):
                 'tick','--root',str(campaign)],capture_output=True,text=True,encoding='utf-8',timeout=600,
                 creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             save(out/'capture.json',dict(returncode=execution.returncode,stdout=execution.stdout,stderr=execution.stderr))
-            result.update(published=execution.returncode==0,status='CAPTURED' if execution.returncode==0 else 'BLOCKED_CAPTURE')
+            recorded=execution.returncode==0 and capture_recorded(campaign,day,stable,contract['factor_count'])
+            result.update(published=recorded,status='CAPTURED' if recorded else 'BLOCKED_CAPTURE')
     save(out/'result.json',result)
     temp=out.parent/'latest.tmp';temp.write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8');os.replace(temp,out.parent/'latest.json')
     print(json.dumps({k:v for k,v in result.items() if k!='issues'},ensure_ascii=False))
