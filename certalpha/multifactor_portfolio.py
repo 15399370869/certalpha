@@ -40,6 +40,9 @@ class CombinationProtocol:
     condition_limit: float = 50.
     residual_ic_min: float = .005
     weighting: str = "icir"
+    orthogonalization: str = "sequential"
+    ic_covariance_shrinkage: float = .1
+    label_missing_policy: str = "fail_closed"
     max_factor_weight: float = .35
     max_factor_change: float = .20
     decay_periods: int = 10
@@ -58,8 +61,14 @@ class CombinationProtocol:
                 and 0 <= self.residual_ic_min <= 1 and 0 < self.max_factor_weight <= 1
                 and 0 < self.max_factor_change <= 1 and -1 <= self.decay_ic <= 1):
             raise CombinationError("protocol", "invalid threshold")
-        if self.weighting not in {"equal", "icir", "risk_parity"}:
+        if self.weighting not in {"equal", "icir", "risk_parity", "max_icir"}:
             raise CombinationError("protocol", "unknown weighting")
+        if self.orthogonalization not in {'none', 'sequential', 'symmetric'}:
+            raise CombinationError('protocol', 'unknown orthogonalization')
+        if self.label_missing_policy not in {'fail_closed', 'pairwise_available'}:
+            raise CombinationError('protocol', 'unknown label missing policy')
+        if not 0 <= self.ic_covariance_shrinkage <= 1:
+            raise CombinationError('protocol', 'invalid IC covariance shrinkage')
         if not all(np.isfinite(v) for v in asdict(self).values() if isinstance(v, (float, int))):
             raise CombinationError("protocol", "non-finite threshold")
 
@@ -96,6 +105,17 @@ def _daily_ic(x, y, active):
     return np.array(values)
 
 
+def _masked_daily_ic(x, y, active):
+    """NaN means unavailable outcome. Preserve days; never use validity to trade."""
+    values = np.full(len(x), np.nan)
+    for i in range(len(x)):
+        m = active[i] & np.isfinite(y[i])
+        a, b = x[i, m], y[i, m]
+        if len(a) >= 5 and np.isfinite(a).all() and np.std(a) >= 1e-12 and np.std(b) >= 1e-12:
+            values[i] = float(pd.Series(a).rank().corr(pd.Series(b).rank()))
+    return values
+
+
 def _bounded_weights(desired, cap, previous=None, change=1.):
     n = len(desired)
     lo = np.zeros(n) if previous is None else np.maximum(0, previous - change)
@@ -114,7 +134,7 @@ def _bounded_weights(desired, cap, previous=None, change=1.):
 
 def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFrame,
                          active: pd.DataFrame, *, start, protocol: CombinationProtocol,
-                         directions: Mapping[str, int]):
+                         directions: Mapping[str, int], label_available_at=None):
     """Refit from matured labels only. Input order is the frozen economic priority.
 
     Sequential orthogonalization preserves named-factor ordering. Coefficients
@@ -135,6 +155,11 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
     if not active.isin([True, False, 0, 1]).all().all() or (active.sum(axis=1) < 5).any():
         raise CombinationError("universe", "invalid or insufficient PIT universe")
     active = active.astype(bool)
+    arrivals = None
+    if label_available_at is not None:
+        if not label_available_at.index.equals(dates) or not label_available_at.columns.equals(codes):
+            raise CombinationError('labels', 'arrival receipt axes mismatch')
+        arrivals = label_available_at.apply(lambda col: pd.to_datetime(col, utc=True, errors='raise'))
     # Strict axes and required factor values: never shrink the universe to hide gaps.
     z = []
     for name, frame in factors.items():
@@ -144,7 +169,16 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
     Y, M = labels.to_numpy(float), active.to_numpy(bool)
     if len(dates) <= p.horizon:
         raise CombinationError("labels", "no mature labels")
-    require_frame(labels.iloc[:-p.horizon], dates[:-p.horizon], codes, "labels", M[:-p.horizon])
+    if arrivals is None and p.label_missing_policy == 'fail_closed':
+        require_frame(labels.iloc[:-p.horizon], dates[:-p.horizon], codes, "labels", M[:-p.horizon])
+    evaluate_ic = _daily_ic if p.label_missing_policy == 'fail_closed' else _masked_daily_ic
+    def arrived_positions(positions, asof):
+        if arrivals is None:
+            return positions
+        cutoff = pd.Timestamp(asof)
+        cutoff = cutoff.tz_localize('UTC') if cutoff.tzinfo is None else cutoff.tz_convert('UTC')
+        arrived = arrivals.iloc[positions].le(cutoff).to_numpy()
+        return positions[np.all(arrived | ~M[positions], axis=1)]
     start = pd.Timestamp(start)
     if start not in dates:
         raise CombinationError("protocol", "start must be a session in frozen calendar")
@@ -156,15 +190,30 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
     for t in range(first, len(dates), p.rebalance_days):
         stop = t - p.horizon - p.embargo + 1
         begin = max(0, stop-p.lookback)
-        train, mask = X[begin:stop], M[begin:stop]
+        positions = np.arange(begin, stop)
+        positions = arrived_positions(positions, dates[t])
+        if len(positions) < p.min_train:
+            raise CombinationError('labels', 'insufficient fully arrived training sessions', date=str(dates[t]))
+        train, mask = X[positions], M[positions]
+        basis = np.eye(len(names))
+        original_condition = float(np.linalg.cond(train[mask]))
+        if p.orthogonalization == 'symmetric':
+            if not np.isfinite(original_condition) or original_condition > p.condition_limit:
+                raise CombinationError('orthogonalization', 'ill-conditioned symmetric input', condition=original_condition)
+            gram = train[mask].T @ train[mask] / mask.sum()
+            eigenvalues, vectors = np.linalg.eigh(gram)
+            if eigenvalues.min() <= 1e-12:
+                raise CombinationError('orthogonalization', 'singular symmetric input')
+            basis = (vectors * (1/np.sqrt(eigenvalues))) @ vectors.T
+        transformed = train @ basis
         kept, residuals, transformations, events, ic_list = [], [], [], [], []
         for j, name in enumerate(names):
             original = train[:, :, j]
             # Mean absolute DAILY cross-sectional rank correlation (not IC-series correlation).
             correlations = [float(np.mean([abs(np.corrcoef(original[k, mask[k]], train[k, mask[k], old])[0, 1])
                                           for k in range(len(train))])) for old in kept]
-            residual, transform = original.copy(), np.eye(len(names))[j].copy()
-            for r, v in zip(residuals, transformations):
+            residual, transform = transformed[:, :, j].copy(), basis[:, j].copy()
+            for r, v in zip(residuals if p.orthogonalization == 'sequential' else [], transformations):
                 beta = float(np.sum(residual[mask]*r[mask]) / np.sum(r[mask]**2))
                 residual -= beta*r
                 transform -= beta*v
@@ -176,11 +225,17 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
             transform /= sd
             remaining = [float(np.mean([abs(np.corrcoef(residual[k, mask[k]], r[k, mask[k]])[0,1])
                                          for k in range(len(train))])) for r in residuals]
-            if max(remaining, default=0.) > p.correlation_limit:
+            if p.orthogonalization != 'none' and max(remaining, default=0.) > p.correlation_limit:
                 events.append({"factor":name,"decision":"removed","reason":"residual_daily_correlation",
                                "max_residual_correlation":max(remaining)})
                 continue
-            ic = _daily_ic(residual, Y[begin:stop], mask)
+            ic = evaluate_ic(residual, Y[positions], mask)
+            if p.label_missing_policy == 'pairwise_available':
+                ic = ic[np.isfinite(ic)]
+                if len(ic) < p.min_train:
+                    events.append({'factor': name, 'decision': 'disabled', 'reason': 'insufficient_observed_label_days',
+                                   'observed_days': len(ic)})
+                    continue
             decayed = len(ic) >= p.decay_periods and bool(np.all(ic[-p.decay_periods:] < p.decay_ic))
             if float(ic.mean()) < p.residual_ic_min or decayed:
                 events.append({"factor": name, "decision": "disabled", "reason": "decay_rule" if decayed else "residual_ic_insufficient", "residual_ic": float(ic.mean())})
@@ -202,7 +257,7 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
             desired = np.maximum(means/stds, 0)
         elif p.weighting == "risk_parity":
             # Factor signal-payoff proxies, not IC volatility and not stock returns.
-            payoffs = np.column_stack([np.array([np.mean(r[k, mask[k]]*Y[begin+k, mask[k]]) for k in range(len(mask))]) for r in residuals])
+            payoffs = np.column_stack([np.array([np.mean(r[k, mask[k]]*Y[positions[k], mask[k]]) for k in range(len(mask))]) for r in residuals])
             cov = np.atleast_2d(np.cov(payoffs, rowvar=False))
             cov = .9*cov + .1*np.diag(np.diag(cov))
             scale = float(np.trace(cov))
@@ -226,6 +281,24 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
         if previous is not None and any(previous[j] > p.max_factor_change+1e-8 for j in set(range(len(names)))-set(kept)):
             raise CombinationError("factor_weights", "disable rule conflicts with frozen weight-change cap")
         weights = _bounded_weights(desired/desired.sum(), p.max_factor_weight, prior, p.max_factor_change)
+        ic_covariance_condition = None
+        if p.weighting == 'max_icir':
+            covariance = np.atleast_2d(np.cov(ics, rowvar=False))
+            shrink = p.ic_covariance_shrinkage
+            covariance = (1-shrink)*covariance + shrink*np.diag(np.diag(covariance))
+            ic_covariance_condition = float(np.linalg.cond(covariance))
+            if not np.isfinite(ic_covariance_condition) or ic_covariance_condition > p.condition_limit or np.linalg.eigvalsh(covariance).min() <= 1e-12:
+                raise CombinationError('factor_weights', 'ill-conditioned IC covariance', condition=ic_covariance_condition)
+            lower = np.zeros(len(kept)) if prior is None else np.maximum(0, prior-p.max_factor_change)
+            upper = np.full(len(kept), p.max_factor_weight) if prior is None else np.minimum(p.max_factor_weight, prior+p.max_factor_change)
+            def negative_icir(w):
+                return -float(means @ w / np.sqrt(w @ covariance @ w))
+            fit = minimize(negative_icir, weights, method='SLSQP', bounds=list(zip(lower, upper)),
+                           constraints=[{'type': 'eq', 'fun': lambda w: w.sum()-1}], options={'ftol': 1e-12, 'maxiter': 1000})
+            if (not fit.success or np.shape(fit.x) != weights.shape or not np.isfinite(fit.x).all()
+                    or abs(fit.x.sum()-1) > 1e-7 or np.any(fit.x < lower-1e-7) or np.any(fit.x > upper+1e-7)):
+                raise CombinationError('factor_weights', 'constrained max ICIR solver failed', solver=str(fit.message))
+            weights = fit.x
         risk_contributions=None
         if p.weighting == "risk_parity":
             lower=np.zeros(len(kept)) if prior is None else np.maximum(0,prior-p.max_factor_change)
@@ -246,14 +319,22 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
         scores.loc[dates[t:end]] = np.where(M[t:end], signal, np.nan)
         eval_end=min(end,len(dates)-p.horizon)
         component_oos={}
-        if eval_end>t:
+        eval_positions = arrived_positions(np.arange(t, max(t, eval_end)), dates[-1])
+        if len(eval_positions):
             for j,transform in zip(kept,transformations):
-                component_oos[names[j]]=float(_daily_ic(X[t:eval_end]@transform,Y[t:eval_end],M[t:eval_end]).mean())
-        audits.append({"date": str(dates[t].date()), "train_start": str(dates[begin].date()),
-                       "train_end": str(dates[stop-1].date()), "latest_label_date": str(dates[stop-1+p.horizon].date()),
+                observed = evaluate_ic(X[eval_positions]@transform,Y[eval_positions],M[eval_positions])
+                finite = observed[np.isfinite(observed)]
+                if len(finite):component_oos[names[j]]=float(finite.mean())
+        audits.append({"date": str(dates[t].date()), "train_start": str(dates[positions[0]].date()),
+                       "train_end": str(dates[positions[-1]].date()), "latest_label_date": str(dates[positions[-1]+p.horizon].date()),
+                       "training_sessions": [str(dates[k]) for k in positions],
+                       "label_availability_basis": 'actual_receipts' if arrivals is not None else 'development_horizon_assumption',
+                       "receipt_cutoff_policy": 'explicit index timestamp; naive session dates conservatively interpreted as UTC midnight',
+                       "input_condition_number": original_condition if np.isfinite(original_condition) else None,
+                       "ic_covariance_condition": ic_covariance_condition,
                        "factor_weights": dict(zip(names, full.tolist())), "factor_weight_change_l1": None if previous is None else float(abs(full-previous).sum()),
                        "condition_number": condition, "events": events, "transform": np.array(transformations).tolist(),
-                       "weight_basis":"orthogonal_components_in_frozen_factor_priority",
+                       "weight_basis":p.orthogonalization + "_components_in_frozen_factor_priority",
                        "risk_contribution_fractions":risk_contributions,
                        "effective_original_loadings":dict(zip(names,(np.array(transformations).T@weights).tolist())),
                        "subsequent_block_rank_ic":component_oos,
@@ -262,14 +343,25 @@ def combine_walk_forward(factors: Mapping[str, pd.DataFrame], labels: pd.DataFra
     mature_end = len(dates)-p.horizon
     if mature_end <= first:
         raise CombinationError("evaluation", "no matured evaluation labels")
-    ic = _daily_ic(scores.iloc[:mature_end-first].to_numpy(), Y[first:mature_end], M[first:mature_end])
+    evaluated = arrived_positions(np.arange(first, mature_end), dates[-1])
+    if not len(evaluated):
+        raise CombinationError('evaluation', 'no arrived evaluation labels')
+    all_ic = evaluate_ic(scores.loc[dates[evaluated]].to_numpy(), Y[evaluated], M[evaluated])
+    known = np.isfinite(all_ic)
+    evaluated, ic = evaluated[known], all_ic[known]
+    if not len(ic):raise CombinationError('evaluation','no evaluable observed label days')
     windows = []
     for block in np.array_split(np.arange(len(ic)), min(4, len(ic))):
-        windows.append({"start": str(dates[first+block[0]].date()), "end": str(dates[first+block[-1]].date()), "n": len(block), "rank_ic": float(ic[block].mean())})
+        windows.append({"start": str(dates[evaluated[block[0]]].date()), "end": str(dates[evaluated[block[-1]]].date()), "n": len(block), "rank_ic": float(ic[block].mean())})
     report = {"protocol_hash": content_hash(asdict(p)), "protocol": asdict(p), "refits": audits,
               "evaluation": {"rank_ic": float(ic.mean()), "icir": float(ic.mean()/ic.std(ddof=1)) if len(ic)>1 and ic.std(ddof=1)>1e-10 else None,
                              "days": len(ic), "immature_tail_days": p.horizon, "windows": windows},
               "certified": False, "scope_type": "development_walk_forward", "pool_warning": "less_than_five" if p.min_factors < 5 else None}
+    if arrivals is not None:
+        from .full_pipeline_lookahead import _frame_hash
+        report['label_arrival_sha256'] = _frame_hash(arrivals)
+        report['evaluation']['excluded_pending_sessions'] = mature_end-first-len(evaluated)
+        report['evaluation']['availability_asof'] = str(dates[-1])
     return scores, report
 
 

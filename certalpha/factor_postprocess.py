@@ -12,6 +12,11 @@ from .full_pipeline_lookahead import _compare_value, _frame_hash, select_probe_d
 
 
 def postprocess_factor(factor, panel, cfg):
+    if getattr(cfg, 'preprocessing', None) is not None:
+        from .preprocessing import apply_preprocessing
+        if cfg.winsorize or cfg.neutralize_amount:
+            raise ValueError('explicit preprocessing conflicts with legacy switches')
+        return apply_preprocessing(factor, panel, cfg.preprocessing)
     from .neutralize import winsorize, build_size_proxy, cross_sectional_neutralize
 
     stages = {"raw_factor": factor.copy(deep=True)}
@@ -40,7 +45,7 @@ def replay_postprocessed_factor(factor_fn, panel, cfg, probe_dates=None):
     All common-prefix rows, NaN patterns, axes and ranks are compared.
     """
     report = {"schema": "certalpha-final-factor-prefix-v2", "verdict": "not_evaluated",
-              "scope": "expression + configured winsorization + amount neutralization + ranks",
+              "scope": "expression + configured preprocessing + ranks (explicit input panel only)",
               "source_vintages_verified": False, "model_training_verified": False,
               "future_perturbation": "finite future inputs multiplied by seeded random factors in [0.3, 1.7]",
               "points": [], "errors": [], "input_sha256": _frame_hash(panel)}
@@ -75,11 +80,27 @@ def replay_postprocessed_factor(factor_fn, panel, cfg, probe_dates=None):
             if date < panel.index[-1]:
                 perturbed = panel.copy(deep=True)
                 tail = perturbed.index > date
-                values = perturbed.loc[tail].to_numpy(dtype=float, copy=True)
                 rng = np.random.default_rng(int(cfg.seed) + 1009 * (probe_number + 1))
-                factors = rng.uniform(.3, 1.7, size=values.shape)
-                values = np.where(np.isfinite(values), values * factors, values)
-                perturbed.loc[tail, :] = values
+                # Numeric measures and categorical/PIT states both participate.
+                # Never cast industry labels or listing dates to floating point.
+                state_fields = {'universe_member', 'is_listed', 'is_delisted', 'is_st', 'is_suspended', 'has_market_row'}
+                numeric = [col for col, dtype in perturbed.dtypes.items()
+                           if pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype)
+                           and (col[0] if isinstance(col, tuple) else col) not in state_fields]
+                numeric_set = set(numeric)
+                integer = [col for col in numeric if pd.api.types.is_integer_dtype(perturbed[col].dtype)]
+                numeric = [col for col in numeric if col not in set(integer)]
+                other = [col for col in perturbed.columns if col not in numeric_set]
+                arr = perturbed.loc[tail, numeric].to_numpy(dtype=float, copy=True)
+                perturbed.loc[tail, numeric] = np.where(np.isfinite(arr), arr*rng.uniform(.3, 1.7, arr.shape), arr)
+                for col in integer:
+                    dtype = perturbed[col].dtype
+                    bounds = np.iinfo(getattr(dtype, 'numpy_dtype', dtype))
+                    values = perturbed.loc[tail, col].to_numpy(dtype=float, na_value=np.nan)
+                    changed = np.clip(np.rint(values*rng.uniform(.3, 1.7, len(values))),
+                                      bounds.min, np.nextafter(float(bounds.max), -np.inf))
+                    perturbed.loc[tail, col] = pd.array(changed, dtype=dtype)
+                perturbed.loc[tail, other] = perturbed.loc[tail, other].iloc[::-1].to_numpy()
                 _, changed, _ = postprocess_factor(
                     factor_fn(perturbed.copy(deep=True)), perturbed, cfg)
                 perturb_comparisons = {
