@@ -18,18 +18,28 @@ import scipy
 
 from .backtest_data_guard import BacktestDataGapError, require_complete_backtest_inputs
 from .evaluation_protocol import content_hash
+from .garch import ccc_garch_covariance
 from .multifactor_portfolio import (CombinationError, CombinationProtocol, PortfolioConstraints,
                                    combine_walk_forward, optimize_portfolio, require_frame)
 
 
 class RiskAllocator:
     """Use only risk observations at/before the supplied decision date."""
-    def __init__(self, returns, benchmark, industries, styles, constraints, *, lookback=120, min_history=60, alpha_scale=.001):
+    def __init__(self, returns, benchmark, industries, styles, constraints, *,
+                 lookback=120, min_history=60, alpha_scale=.001, covariance_method="sample"):
         self.returns, self.benchmark = returns, benchmark
         self.industries, self.styles, self.constraints = industries, styles, constraints
         self.lookback, self.min_history, self.alpha_scale = lookback, min_history, alpha_scale
+        if covariance_method not in ("sample", "ccc_garch"):
+            raise CombinationError("risk_model", "unknown covariance method", method=covariance_method)
+        self.covariance_method = covariance_method
         constraints.validate()
         dates, codes = returns.index, returns.columns
+        if covariance_method == "ccc_garch" and (
+            not isinstance(dates, pd.DatetimeIndex) or dates.hasnans or dates.has_duplicates
+            or not dates.is_monotonic_increasing or codes.has_duplicates
+        ):
+            raise CombinationError("risk_model", "invalid CCC-GARCH date/security axes")
         if not np.isfinite(alpha_scale) or alpha_scale <= 0 or min_history < 3 or lookback < min_history:
             raise CombinationError("risk_model", "invalid risk window/alpha scale")
         require_frame(benchmark, dates, codes, "benchmark")
@@ -52,7 +62,15 @@ class RiskAllocator:
         if len(sample)<self.min_history:
             raise CombinationError("risk_model", "insufficient historical returns", date=str(date))
         require_frame(sample, sample.index, sample.columns, "risk_returns")
-        cov = sample.cov().to_numpy()*self.constraints.annualization
+        if self.covariance_method == "ccc_garch":
+            try:
+                cov = ccc_garch_covariance(sample)
+            except ValueError as exc:
+                raise CombinationError("risk_model", str(exc), date=str(date),
+                                       method=self.covariance_method) from exc
+        else:
+            cov = sample.cov().to_numpy()
+        cov = cov*self.constraints.annualization
         s = self.constraints.covariance_shrinkage
         cov = (1-s)*cov+s*np.diag(np.diag(cov))
         industry = self.industries.loc[date]
@@ -72,6 +90,7 @@ class RiskAllocator:
         old = np.array([previous.get(code,0.) for code in codes])
         w, audit = optimize_portfolio(a,b,old,cov,ind,sty,constraints=self.constraints,initial=initial,eligible=mask)
         audit.update(risk_asof=str(pd.Timestamp(date).date()), alpha_scale=self.alpha_scale,
+                     covariance_method=self.covariance_method,
                      alpha_units='annualized score proxy; not a calibrated expected-return forecast',
                      risk_history_sessions=min(self.lookback,self.returns.index.get_loc(date)))
         return dict(zip(codes, w.tolist())),audit
@@ -103,6 +122,7 @@ class RiskAllocator:
             rows.append({'date':d,'cash_weight':float(day['cash_row']['end_cents']/equity),'tracking_error':te,
                          'industry_active':industry.tolist(),'style_active':style.tolist(),'breaches':breaches})
         return {'days':rows,'breach_days':sum(bool(row['breaches']) for row in rows),
+                'covariance_method':self.covariance_method,
                 'policy':'actual exposure breaches veto research readiness; no automatic constraint relaxation'}
 
 

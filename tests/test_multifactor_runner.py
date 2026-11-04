@@ -59,12 +59,21 @@ def bundle(tmp_path,monkeypatch):
     return manifest,m
 
 
-def test_full_pipeline_registers_consumes_budget_and_reconciles_fills(bundle):
+@pytest.mark.parametrize('covariance_method', [None, 'ccc_garch'])
+def test_full_pipeline_registers_consumes_budget_and_reconciles_fills(bundle, covariance_method):
     manifest,m=bundle; out=manifest.parent/'run'
+    if covariance_method is not None:
+        m['risk']['covariance_method'] = covariance_method
+        manifest.write_text(json.dumps(m), encoding='utf8')
     result=run_manifest(manifest,out)
     assert result['status']=='COMPUTED' and result['certified'] is False
     assert result['execution']['portfolio']['actual_fill_count']>0
     assert len(result['monitor']['days'])==39
+    expected_method = covariance_method or 'sample'
+    assert result['monitor']['covariance_method'] == expected_method
+    decisions = result['execution']['allocation']['decisions']
+    assert decisions and all(row['diagnostics']['covariance_method'] == expected_method
+                             for row in decisions)
     assert (out/'trial.json').exists() and (out/'registration.json').exists()
     with pytest.raises(FileExistsError):run_manifest(manifest,out)
     events=dual_track._load_events(manifest.parent/'hyp.jsonl')
