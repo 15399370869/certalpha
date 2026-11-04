@@ -266,7 +266,11 @@ export function ForwardAccountOverview() {
       </div>
       {snapshot.status === 'data_blocked' && <p role="status" className="text-sm text-warn">
         {snapshot.attempt?.day} 的数据尚未通过准入。表中指标截至各账户最近一次结算。
-        {snapshot.attempt?.reason && <span className="block break-all text-xs">{snapshot.attempt.reason}</span>}
+        {snapshot.attempt?.reason && <span className="block text-xs">
+          {snapshot.attempt.reason === 'MISSING_OR_CONFLICTING_HISTORY_ADJUSTMENT_SETTLEMENT_EVIDENCE'
+            ? '历史行情、复权或结算证据存在缺口或冲突。'
+            : <>原因代码 <span className="break-all font-mono">{snapshot.attempt.reason}</span></>}
+        </span>}
       </p>}
       <Scope scope={scope} />
       {a && b && <Compare accounts={[a, b]} />}
