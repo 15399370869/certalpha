@@ -5,6 +5,17 @@
   "preregistered_strategy_alignment": "v2 预注册策略集合 = A/B/C/D 四臂；pilot run 的探索臂 E(DSL-GP) 不在预注册集合内，不计入任何预注册比较，禁止表述为『协议内五策略』；正式 campaign 由 campaign_v2_gate 钉死 strategies=A,B,C,D 且 neg_control=label_shuffle+input_shuffle，任何偏离 fail-closed（审计2026-10-11 第2轮 §1 对齐项）。",
   "runs": [
     {
+      "run_id": "factor_quality_development_20261104_v1_v3",
+      "kind": "exploratory_preprocessing_and_combination",
+      "status": "exploratory_partial — 16 个预处理统计与前缀检查完成；原组合因未定义标签拒绝；原账本因停牌日 ST 状态检查拒绝；第三轮会话中断，未取得完整配对账本或正式 Delta U",
+      "head": "52714cf666e33fdea0ab3647385a4d97b9fed8c8",
+      "protocol_sha": {"file": "factor_quality_evidence_20261104.zip/inputs_v2/masked_manifest.json", "note": "逐轮 registration.json 含不可覆盖的协议指纹"},
+      "input_sha": {"file": "factor_quality_evidence_20261104.zip/inputs_v2/source_receipt.json", "note": "记录本地 CSMAR 和前次结算包哈希；非独立数据"},
+      "output_sha": {"sha256": "77346f32c57ca09398fa35c83458b40be48dc085d0fa00309051545e8b4d74a0", "bytes": 14243297},
+      "archive_path": "https://github.com/15399370869/certalpha/releases/download/private-backup-20261103-clean/factor_quality_evidence_20261104.zip",
+      "valid_until": null
+    },
+    {
       "run_id": "pilot_mine_f4_s42_44_20261011",
       "kind": "exploratory_comparative_run",
       "status": "exploratory_mine_only — v1 mine 层 3种子×单折×预算120/策略 (五策略含探索性 E); 非 v2 预注册 campaign (16种子×4折×480×A-D×32负对照从未运行, 协议 status=draft_not_runnable); 不得表述为『正式』『全预算』『有效性』结论",
