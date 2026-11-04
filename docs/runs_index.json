@@ -5,6 +5,17 @@
   "preregistered_strategy_alignment": "v2 预注册策略集合 = A/B/C/D 四臂；pilot run 的探索臂 E(DSL-GP) 不在预注册集合内，不计入任何预注册比较，禁止表述为『协议内五策略』；正式 campaign 由 campaign_v2_gate 钉死 strategies=A,B,C,D 且 neg_control=label_shuffle+input_shuffle，任何偏离 fail-closed（审计2026-10-11 第2轮 §1 对齐项）。",
   "runs": [
     {
+      "run_id": "factor_quality_development_20261104_v4",
+      "kind": "exploratory_preprocessing_and_two_stress_ledgers",
+      "status": "exploratory_ledgers_complete_confirmation_blocked — 21 项已登记；16 个单因子配置各两档共 32 份完整配对账本；5 个组合按冻结门槛拒绝；确认草案未冻结，正式 Delta U 为空",
+      "head": "c55d1c2 (本轮账本冻结执行代码；后续未知状态防护单独提交)",
+      "protocol_sha": {"value": "d2169533f3179b1b9036297cb726e887809c189149b4455054a29c1066621cfc", "file": "run_v4/registration.json"},
+      "input_sha": {"file": "run_v4/registration.json", "note": "与第三轮相同输入字节；CSMAR 开发历史，非独立留出"},
+      "output_sha": {"comparison_sha256": "ace67f612bc4e3c52e0236340e3cf0c6fdd98549d14537ede0da6825b6546e2e", "confirmation_preflight_sha256": "32d7f24869966436f0af6e2f2619ad971f5f6765204ac180a4098167c9170f7a", "private_archive_sha256": "a2bcd87a7cb869f92636ede4296f53d42fec144ae4633a384e9e2be67546afbf", "private_archive_bytes": 48250436},
+      "archive_path": "local-only: factor_quality_evidence_20261104_v4_replay.zip; result summary in docs/factor_quality_pipeline_v1_v4_results.md",
+      "valid_until": null
+    },
+    {
       "run_id": "factor_quality_development_20261104_v1_v3",
       "kind": "exploratory_preprocessing_and_combination",
       "status": "exploratory_partial — 16 个预处理统计与前缀检查完成；原组合因未定义标签拒绝；原账本因停牌日 ST 状态检查拒绝；第三轮会话中断，未取得完整配对账本或正式 Delta U",

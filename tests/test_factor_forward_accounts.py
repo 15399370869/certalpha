@@ -184,6 +184,10 @@ def test_source_identified_suspension_in_liquidity_history_keeps_missing_values(
     with pytest.raises(PortfolioExecutionError,match='预热历史'):
         run_portfolio_execution(scores.tail(2),main,corporate_actions=[],history_panel=history,
             protocol_ref='portfolio_execution@6.0.0',top_n=2)
+    history.loc[day,('is_suspended',code)]=pd.NA
+    with pytest.raises(PortfolioExecutionError,match='预热历史'):
+        run_portfolio_execution(scores.tail(2),main,corporate_actions=[],history_panel=history,
+            protocol_ref='portfolio_execution@6.0.0',top_n=2)
 
 
 def test_explicit_today_start_keeps_real_registration_time(campaign,tmp_path,monkeypatch):

@@ -435,9 +435,9 @@ def run_portfolio_execution(
                     pre_listing[code] = pre_listing.index < known_listing.min()
             allowed_missing = pre_listing
             if {'is_suspended','has_market_row','is_listed'} <= _fields(history_panel):
-                suspended = _field(history_panel.tail(20),'is_suspended').eq(True)
-                no_market = _field(history_panel.tail(20),'has_market_row').eq(False)
-                listed = _field(history_panel.tail(20),'is_listed').eq(True)
+                suspended = _field(history_panel.tail(20),'is_suspended').eq(True).fillna(False)
+                no_market = _field(history_panel.tail(20),'has_market_row').eq(False).fillna(False)
+                listed = _field(history_panel.tail(20),'is_listed').eq(True).fillna(False)
                 if not (suspended.columns.equals(codes) and no_market.columns.equals(codes)
                         and listed.columns.equals(codes)):
                     raise PortfolioExecutionError('流动性预热历史交易状态证券轴不一致')
