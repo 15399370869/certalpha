@@ -12,7 +12,7 @@
       "protocol_sha": {"value": "d2169533f3179b1b9036297cb726e887809c189149b4455054a29c1066621cfc", "file": "run_v4/registration.json"},
       "input_sha": {"file": "run_v4/registration.json", "note": "与第三轮相同输入字节；CSMAR 开发历史，非独立留出"},
       "output_sha": {"comparison_sha256": "ace67f612bc4e3c52e0236340e3cf0c6fdd98549d14537ede0da6825b6546e2e", "confirmation_preflight_sha256": "32d7f24869966436f0af6e2f2619ad971f5f6765204ac180a4098167c9170f7a", "private_archive_sha256": "a2bcd87a7cb869f92636ede4296f53d42fec144ae4633a384e9e2be67546afbf", "private_archive_bytes": 48250436},
-      "archive_path": "local-only: factor_quality_evidence_20261104_v4_replay.zip; result summary in docs/factor_quality_pipeline_v1_v4_results.md",
+      "archive_path": "https://github.com/15399370869/certalpha/releases/download/private-backup-20261103-clean/factor_quality_evidence_20261104_v4_replay.zip",
       "valid_until": null
     },
     {
