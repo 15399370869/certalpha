@@ -289,6 +289,7 @@ def run_portfolio_execution(
     tax_account_id: str | None = None,
     target_allocator=None,
     allocation_identity: Mapping[str, Any] | None = None,
+    allow_cash_allocation: bool = False,
     history_panel: pd.DataFrame | None = None,
     trading_design: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -311,6 +312,10 @@ def run_portfolio_execution(
         raise PortfolioExecutionError("优化器与冻结的配置/输入身份必须同时提供")
     if target_allocator is not None and not callable(target_allocator):
         raise PortfolioExecutionError("target_allocator 必须可调用")
+    if type(allow_cash_allocation) is not bool or (allow_cash_allocation and target_allocator is None):
+        raise PortfolioExecutionError("现金配权需要显式优化器")
+    if allow_cash_allocation:
+        allocation_identity = {**allocation_identity, "cash_allowed": True}
     from .tax_cash_receipts import tax_debit_actions
     tax_actions = tax_debit_actions(tax_debit_rows, account_id=tax_account_id) if tax_debit_rows is not None else {}
     shared = execution_campaign_identity(
@@ -703,7 +708,7 @@ def run_portfolio_execution(
                 # Validate before capacity or ledger calculations. No Top-N re-ranking.
                 from .execution_core import build_targets
                 targets = build_targets(signal_rows, policy, target_weights=optimized_weights)
-                if abs(sum(r.weight for r in targets)-1) > 1e-7:
+                if not allow_cash_allocation and abs(sum(r.weight for r in targets)-1) > 1e-7:
                     raise PortfolioExecutionError("优化组合须全额配置，目标权重之和不为1")
                 allocation_audits.append({"date": str(t.date()), "weights": dict(optimized_weights),
                                           "diagnostics": allocation_audit})
@@ -723,7 +728,7 @@ def run_portfolio_execution(
                 decision_prices=({code: bar.close_c for code, bar in bars_t.items()} if strict or stress is not None else None),
                 noncash_equity_cents=noncash,
                 order_size_rules=sizing,
-                force_rebalance=bool((strict or stress is not None) and i in signal_set),
+                force_rebalance=bool((strict or stress is not None or allow_cash_allocation) and i in signal_set),
                 extra_slippage_ticks=stress['extra_ticks'] if stress is not None else 0,
                 participation_volume=({code: opening[e, code]["auction_volume_shares"] for code in needed}
                     if strict else {code: int(adv20_shares.at[t, code] * (stress['capacity_fraction'] if stress is not None else 1))
