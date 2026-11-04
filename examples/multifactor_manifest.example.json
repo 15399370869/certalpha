@@ -54,6 +54,6 @@
     "covariance_shrinkage": 0.1,
     "annualization": 252
   },
-  "risk": {"lookback": 120, "min_history": 60, "alpha_scale": 0.001},
+  "risk": {"lookback": 120, "min_history": 60, "alpha_scale": 0.001, "covariance_method": "ccc_garch"},
   "execution": {"capital_cny": 10000000, "participation_rate": 0.05}
 }
