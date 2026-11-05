@@ -37,6 +37,10 @@ def status(active_path):
         if receipt.exists():
             record = json.loads(receipt.read_text('utf-8'))
             sources.append({'样本类型': label, '已获取': record.get('captured', 0), '应获取': record.get('requested', 0)})
+    primary = campaign / 'primary_gap_sources' / day
+    if primary.exists():
+        captured_jobs = {p.parent.parent.name for p in primary.glob('*/attempt_*/success.json')}
+        sources.append({'样本类型': '补充数据查询（本日累计）', '已获取': len(captured_jobs), '应获取': None})
     if logs:
         dated_log = logs[-1] / 'dated.log'
         if dated_log.exists() and not (campaign / 'dated_sources' / day / 'latest.json').exists():
