@@ -28,3 +28,28 @@ def test_no_settlement_does_not_report_zero_or_positive_return(tmp_path):
     with sqlite3.connect(tmp_path / 'accounts.sqlite3') as db:
         db.execute('CREATE TABLE settlements(day TEXT,account TEXT,body TEXT)')
     assert performances(tmp_path).empty
+
+
+def test_website_launch_uses_daily_retry_and_suppresses_duplicate_start(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from scripts.simulation_dashboard import forward
+    folder = tmp_path / 'after_close_service'
+    folder.mkdir()
+    monkeypatch.setattr(forward, 'status', lambda path: {
+        'running': False, 'session_state': 'READY', 'campaign': str(tmp_path)})
+    @contextmanager
+    def lock(path):
+        yield True
+    monkeypatch.setattr(forward, 'exclusive', lock)
+    commands = []
+    class Process:
+        pid = 123
+    def launch(command, **kwargs):
+        commands.append(command)
+        return Process()
+    monkeypatch.setattr(forward.subprocess, 'Popen', launch)
+    assert forward.start(tmp_path, tmp_path / 'active.json') == 'STARTED'
+    assert '--once' not in commands[0]
+    assert commands[0][-2:] == ['--retry-minutes', '1']
+    assert forward.start(tmp_path, tmp_path / 'active.json') == 'ALREADY_STARTING'
+    assert len(commands) == 1

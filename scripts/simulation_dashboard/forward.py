@@ -73,7 +73,7 @@ def start(root, active_path):
         log_path = folder / ('website_' + tag + '.log')
         with log_path.open('x', encoding='utf-8') as stream:
             process = subprocess.Popen([sys.executable, '-u', str(Path(root) / 'scripts/forward_after_close.py'),
-                '--active', str(active_path), '--once'], cwd=root, stdout=stream, stderr=subprocess.STDOUT,
+                '--active', str(active_path), '--retry-minutes', '1'], cwd=root, stdout=stream, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
                 env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
         marker.write_text(json.dumps({'at': stamp.isoformat(), 'pid': process.pid, 'log': str(log_path)}), encoding='utf-8')
