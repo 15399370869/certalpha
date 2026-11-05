@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from data import load_account, load_orders, load_snapshot, read_json, snapshot_token
 from management import change_accounts, dataset_key, holding_percentages, removed_accounts
+from forward_ui import daily_forward
 
 st.set_page_config(page_title="模拟交易与历史回放 · CertAlpha", layout="wide", initial_sidebar_state="collapsed")
 CATALOG = ROOT / "certalpha_runs/simulation_dashboard/catalog.json"
@@ -82,6 +83,8 @@ def download(frame, name, label):
         exported["instrument"] = "'" + exported["instrument"].astype(str).str.removeprefix("'")
     st.download_button(label, exported.to_csv(index=False).encode("utf-8-sig"), file_name=name, mime="text/csv")
 
+
+daily_forward(ROOT)
 
 try:
     catalog = read_json(CATALOG)["datasets"]
