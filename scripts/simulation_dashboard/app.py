@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from data import load_account, load_orders, load_snapshot, read_json, snapshot_token
 from management import change_accounts, dataset_key, holding_percentages, removed_accounts
 from forward_ui import daily_forward
+from disclosures_ui import decision_reports
 
 st.set_page_config(page_title="模拟交易与历史回放 · CertAlpha", layout="wide", initial_sidebar_state="collapsed")
 CATALOG = ROOT / "certalpha_runs/simulation_dashboard/catalog.json"
@@ -84,7 +85,9 @@ def download(frame, name, label):
     st.download_button(label, exported.to_csv(index=False).encode("utf-8-sig"), file_name=name, mime="text/csv")
 
 
-daily_forward(ROOT)
+decision_reports(ROOT)
+with st.expander('前向账户与长期表现（查看已有账本）'):
+    daily_forward(ROOT, allow_collection=False)
 
 try:
     catalog = read_json(CATALOG)["datasets"]

@@ -4,7 +4,7 @@ from forward import account_curve, performances, start, status
 
 
 @st.fragment(run_every='15s')
-def daily_forward(root):
+def daily_forward(root, allow_collection=True):
     st.header('今日全市场前向')
     active = root / 'certalpha_runs/factor_forward_accounts_20261103_v1/active.json'
     try:
@@ -31,7 +31,7 @@ def daily_forward(root):
             st.warning('未完成原因：' + latest['reason'])
     else:
         st.info('今日尚未完成。当前交易日门禁：' + snapshot['session_state'])
-    if st.button('获取今日全市场样本并执行前向', disabled=snapshot['running'] or snapshot['session_state'] != 'READY'):
+    if allow_collection and st.button('获取今日全市场样本并执行前向', disabled=snapshot['running'] or snapshot['session_state'] != 'READY'):
         st.info('执行请求：' + start(root, active))
         st.rerun()
     if snapshot['progress']:
