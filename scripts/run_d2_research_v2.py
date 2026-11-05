@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
 import numpy as np
 from certalpha import d2_research_v2 as d2
+from certalpha import d2_factor_roster
 from scripts.run_d2_factor_learning import load_pack
 from certalpha.public_factor_catalog import file_sha,json_sha
 
@@ -30,7 +31,7 @@ def cache_key(pack,ids,p,day,previous,code):
     return h.hexdigest()
 
 
-def run(inputs,out,protocol,cache=None):
+def run(inputs,out,protocol,cache=None,roster_path=None,data_gate_path=None):
     inputs=Path(inputs); out=Path(out); p=read(protocol); d2.validate_protocol(p)
     manifest,npz=load_pack(inputs)
     plan=read(inputs/'00_input_plan.json')
@@ -38,6 +39,19 @@ def run(inputs,out,protocol,cache=None):
         raise ValueError('input package is not authorized development evidence')
     pack={k:npz[k].copy() for k in npz.files}; npz.close()
     ids=manifest['feature_contract']['feature_ids']; d2.validate_pack(pack,ids,p)
+    roster_binding=None
+    if roster_path is not None:
+        if data_gate_path is None: raise ValueError('factor roster requires stock data validation gate')
+        gate=read(data_gate_path)
+        d2_factor_roster.require_data_gate(gate,file_sha(inputs/'manifest.json'),manifest['panel_sha256'])
+        roster=read(roster_path)
+        selected=d2_factor_roster.validate(roster,ids,file_sha(inputs/'manifest.json'))
+        columns=[ids.index(name) for name in selected]
+        pack['x']=pack['x'][:,:,columns]
+        ids=selected
+        roster_binding=dict(sha256=file_sha(roster_path),version=roster['version'],
+                            data_gate_sha256=file_sha(data_gate_path))
+        d2.validate_pack(pack,ids,p)
     # Same per-universe rank target as the existing learner; no future statistics.
     pack['y']=d2.base.rank_panel(np.where(pack['eligible'],pack['y'],np.nan))
     for j in range(len(ids)):
@@ -53,6 +67,7 @@ def run(inputs,out,protocol,cache=None):
         transform='eligible per-day per-factor rank*2-1; train-only scaling for predictive models',
         return_definition='t+1 open to t+2 open; idealized TopK; cash reserve follows factor budget',
         source_feature_contract_sha256=manifest['feature_contract_sha256'])
+    if roster_binding is not None: scope['factor_roster']=roster_binding
     registered=dict(schema=d2.SCHEMA,created_at=datetime.now(timezone.utc).isoformat(),scope=scope,
         protocol=p,decision_days=[str(pack['dates'][k]) for k in decisions],
         maximum_fits=len(decisions)*p['max_fits_per_decision'],independent_evaluation=False,
@@ -126,9 +141,10 @@ def main():
     ap.add_argument('--inputs',type=Path,required=True); ap.add_argument('--out',type=Path,required=True)
     ap.add_argument('--protocol',type=Path,default=ROOT/'profiles/pku_certalpha/d2_research_v2.json')
     ap.add_argument('--cache',type=Path); ap.add_argument('--publish-overview',action='store_true')
+    ap.add_argument('--factor-roster',type=Path); ap.add_argument('--data-gate',type=Path)
     a=ap.parse_args()
     try:
-        report=run(a.inputs,a.out,a.protocol,a.cache)
+        report=run(a.inputs,a.out,a.protocol,a.cache,a.factor_roster,a.data_gate)
     except Exception as exc:
         import uuid
         log=a.out.parent/(a.out.name+'_errors')/(uuid.uuid4().hex+'.json')
