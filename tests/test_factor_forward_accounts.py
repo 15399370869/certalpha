@@ -167,6 +167,29 @@ def test_pre_listing_history_missing_is_allowed_but_mature_stock_gap_is_not():
             protocol_ref='portfolio_execution@6.0.0',top_n=2)
 
 
+def test_source_identified_suspension_in_liquidity_history_keeps_missing_values():
+    from certalpha.portfolio_execution import run_portfolio_execution, PortfolioExecutionError
+
+    scores,panel=_panel(n_days=32)
+    code='000012'; day=panel.index[-5]
+    for field in ['close','adjustment_factor','volume','amount']:
+        panel.loc[day,(field,code)]=float('nan')
+    panel.loc[day,('is_suspended',code)]=True
+    panel.loc[day,('has_market_row',code)]=False
+    main=panel.tail(2).copy();history=panel.iloc[:-2].copy()
+    result=run_portfolio_execution(scores.tail(2),main,corporate_actions=[],history_panel=history,
+        protocol_ref='portfolio_execution@6.0.0',top_n=2)
+    assert result['status']=='COMPUTED'
+    history.loc[day,('is_suspended',code)]=False
+    with pytest.raises(PortfolioExecutionError,match='预热历史'):
+        run_portfolio_execution(scores.tail(2),main,corporate_actions=[],history_panel=history,
+            protocol_ref='portfolio_execution@6.0.0',top_n=2)
+    history.loc[day,('is_suspended',code)]=pd.NA
+    with pytest.raises(PortfolioExecutionError,match='预热历史'):
+        run_portfolio_execution(scores.tail(2),main,corporate_actions=[],history_panel=history,
+            protocol_ref='portfolio_execution@6.0.0',top_n=2)
+
+
 def test_explicit_today_start_keeps_real_registration_time(campaign,tmp_path,monkeypatch):
     at(monkeypatch,'2022-01-03')
     c=f.register(tmp_path/'today_account',tmp_path/'manifest.json',tmp_path/'calendar.json',

@@ -852,6 +852,7 @@ class OrchestratorConfig:
     evaluation_protocol_hash: str = ""
     evaluation_binding_hash: str = ""
     prescreen_selection_hash: str = ""  # explicit development-only threshold policy
+    preprocessing: dict | None = None  # explicit development-only transform contract
 
 
 # R3: 研究协议 profile —— 严格确认 vs 历史复现。
@@ -925,6 +926,12 @@ def protocol_hash(cfg: "OrchestratorConfig", label=None) -> str:
     可交易开关/标签/种子的探索不应混用同一 DSR 横截面或同一封存。
     不含运行时状态(n_trials_shared/workdir)。
     """
+    if getattr(cfg, 'preprocessing', None) is not None:
+        from dataclasses import replace
+        from .preprocessing import PreprocessingConfig
+        from .evaluation_protocol import content_hash
+        return content_hash({'base': protocol_hash(replace(cfg, preprocessing=None), label),
+                             'preprocessing': PreprocessingConfig(**cfg.preprocessing).snapshot()})[:16]
     # 注册协议是新运行的权威语义指纹。保留下面的旧算法仅用于尚未迁移的
     # 历史复现入口，避免把旧台账静默平移到新口径。
     if getattr(cfg, "evaluation_protocol_hash", ""):
@@ -1005,6 +1012,13 @@ class Orchestrator:
         from ._paths import CACHE_DIR as _CACHE
 
         self.cfg = cfg or OrchestratorConfig()
+        if self.cfg.preprocessing is not None:
+            from .preprocessing import PreprocessingConfig
+            PreprocessingConfig(**self.cfg.preprocessing).validate()
+            if (self.cfg.evaluation_protocol_ref or self.cfg.holdout_start
+                    or self.cfg.require_full_pipeline_lookahead or self.cfg.winsorize
+                    or self.cfg.neutralize_amount):
+                raise ValueError('development preprocessing cannot override a registered/frozen confirmation or legacy switches')
         self.workdir = Path(self.cfg.workdir)
         self.workdir.mkdir(parents=True, exist_ok=True)
         self.ledger = self.workdir / "ledger.jsonl"
@@ -1244,7 +1258,7 @@ class Orchestrator:
             return record
         # Audit and consume the SAME postprocessed result. Do not audit the raw
         # expression and then silently apply unaudited transforms downstream.
-        if self.cfg.winsorize or self.cfg.neutralize_amount:
+        if self.cfg.winsorize or self.cfg.neutralize_amount or self.cfg.preprocessing is not None:
             from .factor_postprocess import replay_postprocessed_factor
             def _rebuild_factor(explicit_panel):
                 return compile_expression(spec, explicit_panel)(explicit_panel)
@@ -1469,6 +1483,15 @@ class Orchestrator:
             return record
         trk.advance(FactorState.SCREENED,
                     f"rankic={pr.mean_rankic} icir={pr.icir}")
+        if self.cfg.preprocessing is not None:
+            # A newly selected development transform has no frozen confirmation
+            # contract. Never promote it through the legacy certificate path.
+            spec.verdict = 'needs_revision'
+            record.update(status='development_screened', verdict='needs_revision',
+                          formal_acceptance=False, reject_reason='new_preprocessing_requires_separate_confirmation',
+                          state=trk.current.value, state_history=trk.history_payload())
+            self._append(record)
+            return record
 
         # R1: frozen_shortlist 冻结 + campaign seal 写入/校验。
         # 移到预筛通过后: 候选集=预筛通过候选(ast_hash), 在预筛前冻结会得空集。

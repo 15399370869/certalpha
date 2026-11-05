@@ -30,7 +30,12 @@ def inspect_execution_panel(panel):
     for name in STATUS_FIELDS[1:]:
         frame=panel[name]
         if not frame.columns.equals(codes):raise ValueError('status code axes mismatch')
-        add('unknown_'+name,eligible & ~(frame.isin([True,False,0,1]) & frame.notna()))
+        required = eligible
+        if name == 'is_st':
+            # ST only changes an order's price-limit regime. A known suspended
+            # security cannot be ordered, so do not invent its missing ST value.
+            required = eligible & panel['is_suspended'].eq(False)
+        add('unknown_'+name,required & ~(frame.isin([True,False,0,1]) & frame.notna()))
     add('contradictory_listing',eligible & panel['is_listed'].eq(True) & panel['is_delisted'].eq(True))
     active=eligible & panel['is_listed'].eq(True) & panel['is_delisted'].eq(False) & panel['is_suspended'].eq(False)
     checked=[];numeric={}

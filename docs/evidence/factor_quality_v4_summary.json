@@ -1,0 +1,305 @@
+{
+  "schema": "certalpha.factor-quality-v4-public-summary/v1",
+  "scope": "previously_viewed_development_only",
+  "registration_sha256": "d2169533f3179b1b9036297cb726e887809c189149b4455054a29c1066621cfc",
+  "comparison_sha256": "ace67f612bc4e3c52e0236340e3cf0c6fdd98549d14537ede0da6825b6546e2e",
+  "confirmation_preflight_sha256": "32d7f24869966436f0af6e2f2619ad971f5f6765204ac180a4098167c9170f7a",
+  "formal_delta_u": null,
+  "execution_window": "2022-08-08/2023-08-31",
+  "n_sessions": 260,
+  "n_registered_cases": 21,
+  "n_executable_cases": 16,
+  "n_rejected_combination_cases": 5,
+  "n_complete_paired_journals": 32,
+  "strict_confirmation": "BLOCKED_NO_FROZEN_CONTRACT_OR_INDEPENDENT_HOLDOUT",
+  "rows": [
+    {
+      "case": "baseline_reversal_5__raw",
+      "stress": "primary",
+      "net_return": -0.26804286,
+      "turnover": 65.6647679,
+      "delta_u_vs_quality_comparator": 0.0,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "0eab26ee351f326011184b29f2a8647d03332ccaa758a0c55ffd096400caf7c5"
+    },
+    {
+      "case": "baseline_reversal_5__raw",
+      "stress": "secondary",
+      "net_return": -0.291601,
+      "turnover": 64.2698125,
+      "delta_u_vs_quality_comparator": 0.0,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "8d40f3c38230303ddac3be500454744ae18483c3172a696f3296b52667bf1de1"
+    },
+    {
+      "case": "baseline_reversal_5__amount_proxy",
+      "stress": "primary",
+      "net_return": -0.27935494000000005,
+      "turnover": 66.0956275,
+      "delta_u_vs_quality_comparator": -0.011312080000000058,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "115b254b13bff35c6c68a9f14bfb473db8cc557be954706d19758c8a678ac890"
+    },
+    {
+      "case": "baseline_reversal_5__amount_proxy",
+      "stress": "secondary",
+      "net_return": -0.30269486,
+      "turnover": 64.8659165,
+      "delta_u_vs_quality_comparator": -0.011093860000000011,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "e35226545fc8cf02b072640282831717206d54cc1c553f0f64e70d429b63a6ff"
+    },
+    {
+      "case": "baseline_reversal_5__industry",
+      "stress": "primary",
+      "net_return": -0.25452964,
+      "turnover": 64.8550112,
+      "delta_u_vs_quality_comparator": 0.013513219999999992,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "89e89381001cde17f1136ab62b9fbd66e04f4cf7fda50b703e61c751e7eedd71"
+    },
+    {
+      "case": "baseline_reversal_5__industry",
+      "stress": "secondary",
+      "net_return": -0.28082222,
+      "turnover": 63.7738746,
+      "delta_u_vs_quality_comparator": 0.010778779999999988,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "ca894376dc73867fbbb712baab7a86960e2c50056358633ee5323feb5a7b3d63"
+    },
+    {
+      "case": "baseline_reversal_5__industry_size",
+      "stress": "primary",
+      "net_return": -0.24672669000000003,
+      "turnover": 66.1642382,
+      "delta_u_vs_quality_comparator": 0.021316169999999968,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "3907c58da23afd8ceb84c64faa5a39a23d3fd7f5128a9d1716cb49b6937536f5"
+    },
+    {
+      "case": "baseline_reversal_5__industry_size",
+      "stress": "secondary",
+      "net_return": -0.27354753,
+      "turnover": 64.7741378,
+      "delta_u_vs_quality_comparator": 0.018053470000000016,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "ed1ed64ebb572cf4d7a08fd3ec920f4dbc3746799effee0f711d979cbc40fb73"
+    },
+    {
+      "case": "reversal_20__raw",
+      "stress": "primary",
+      "net_return": -0.04040144999999995,
+      "turnover": 44.93725,
+      "delta_u_vs_quality_comparator": 0.22764141000000004,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "5585a03f808dd7b7dd7f09f5caee433a1d9ef326f6d17586abcfbac4ca7ce213"
+    },
+    {
+      "case": "reversal_20__raw",
+      "stress": "secondary",
+      "net_return": -0.05854358999999998,
+      "turnover": 44.524234,
+      "delta_u_vs_quality_comparator": 0.23305741000000002,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "3728f1cb02e07d6b8e3d389e6f83ef457cd2bcfcbe763de2d446545a33c19b6f"
+    },
+    {
+      "case": "reversal_20__amount_proxy",
+      "stress": "primary",
+      "net_return": -0.013132669999999957,
+      "turnover": 44.095479,
+      "delta_u_vs_quality_comparator": 0.25491019000000004,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "0737dba78f84581380f880d827b99e276d3c16d9bae2cb25d00953829ec4178f"
+    },
+    {
+      "case": "reversal_20__amount_proxy",
+      "stress": "secondary",
+      "net_return": -0.03653437999999998,
+      "turnover": 43.559791,
+      "delta_u_vs_quality_comparator": 0.25506662,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "642463952037bae9db28d69010eb0c1f1d0b7ae8952f1d77b3fbba488a16e73c"
+    },
+    {
+      "case": "reversal_20__industry",
+      "stress": "primary",
+      "net_return": -0.14544798999999997,
+      "turnover": 39.4919403,
+      "delta_u_vs_quality_comparator": 0.12259487000000002,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "7adb6c4eec1e6fd6929ffb0f599acb95295189da2a458b2ff470871d5cfbe9b8"
+    },
+    {
+      "case": "reversal_20__industry",
+      "stress": "secondary",
+      "net_return": -0.15866146000000003,
+      "turnover": 39.1141375,
+      "delta_u_vs_quality_comparator": 0.13293953999999997,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "e7691055fb28c436c4d03ce869b6153485057880cdc7b1b1d494b6cf0d4d7eaf"
+    },
+    {
+      "case": "reversal_20__industry_size",
+      "stress": "primary",
+      "net_return": -0.13221642,
+      "turnover": 39.7850536,
+      "delta_u_vs_quality_comparator": 0.13582644,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "127165aa400233d0eaa7dfef5852fa2db675b4e43cf8602abd9e47b8cbda06bb"
+    },
+    {
+      "case": "reversal_20__industry_size",
+      "stress": "secondary",
+      "net_return": -0.14652759000000004,
+      "turnover": 39.4800176,
+      "delta_u_vs_quality_comparator": 0.14507340999999996,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "794c9f8ed6aa4dd91c27b24b9e2a88f8b90afda4c1e86af5cede909a80066903"
+    },
+    {
+      "case": "low_volatility_20__raw",
+      "stress": "primary",
+      "net_return": 0.06375675000000003,
+      "turnover": 25.334948,
+      "delta_u_vs_quality_comparator": 0.33179961,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "2daf23a4ca763432d9440d9f21b15deb2c44aed789ecc527385fa1ed27e7fb49"
+    },
+    {
+      "case": "low_volatility_20__raw",
+      "stress": "secondary",
+      "net_return": 0.03202217000000007,
+      "turnover": 24.9264874,
+      "delta_u_vs_quality_comparator": 0.32362317000000007,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "d23d835d7dd334b1898655f18bacd42f74aeb0c128260313cab13b9f55f831b9"
+    },
+    {
+      "case": "low_volatility_20__amount_proxy",
+      "stress": "primary",
+      "net_return": -0.012507889999999966,
+      "turnover": 23.1823078,
+      "delta_u_vs_quality_comparator": 0.25553497000000003,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "b8f65893e161151d065e799e55d855b9de68f7f91f2f98f1b7de44f50834a96d"
+    },
+    {
+      "case": "low_volatility_20__amount_proxy",
+      "stress": "secondary",
+      "net_return": -0.03642075,
+      "turnover": 22.6947668,
+      "delta_u_vs_quality_comparator": 0.25518025,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "b5a39957d3863b75c49b42bb20c8e31937b23e2da664c1ef772b8bee212cc18e"
+    },
+    {
+      "case": "low_volatility_20__industry",
+      "stress": "primary",
+      "net_return": -0.0037174300000000216,
+      "turnover": 28.5894625,
+      "delta_u_vs_quality_comparator": 0.26432543,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "acd528c926aa2404e3e97758f9920d966b881c51ced9e72c77bba7250760a30f"
+    },
+    {
+      "case": "low_volatility_20__industry",
+      "stress": "secondary",
+      "net_return": -0.027960800000000008,
+      "turnover": 28.2271944,
+      "delta_u_vs_quality_comparator": 0.2636402,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "32441041cb1cab8bcb450c045730f6ae9dbccfd612e450230660cdfe88d42e0f"
+    },
+    {
+      "case": "low_volatility_20__industry_size",
+      "stress": "primary",
+      "net_return": 0.009563049999999906,
+      "turnover": 28.0429799,
+      "delta_u_vs_quality_comparator": 0.2776059099999999,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "98b5b25fc605b97df8b911ec44402ddf93022d293b32f081b9ca89d166832852"
+    },
+    {
+      "case": "low_volatility_20__industry_size",
+      "stress": "secondary",
+      "net_return": -0.014483460000000004,
+      "turnover": 27.6772492,
+      "delta_u_vs_quality_comparator": 0.27711754,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "e1f73bed050ac75eb33b9f28ca50f38b3b64ae00aae613e4a60507167b5c1ded"
+    },
+    {
+      "case": "low_volatility_60__raw",
+      "stress": "primary",
+      "net_return": 0.13695806,
+      "turnover": 9.469322,
+      "delta_u_vs_quality_comparator": 0.40500092,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "b19347a6fa54c7f3b2c0140a145a6cbf9e9e04ebe9a06c5fd60ce72d317a5a2e"
+    },
+    {
+      "case": "low_volatility_60__raw",
+      "stress": "secondary",
+      "net_return": 0.12314683000000004,
+      "turnover": 9.425005,
+      "delta_u_vs_quality_comparator": 0.41474783000000004,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "e8f1ce4f5cd750799597cf5a00559752cbfa73db09165524cb3c3c3e4d60ff6e"
+    },
+    {
+      "case": "low_volatility_60__amount_proxy",
+      "stress": "primary",
+      "net_return": 0.048354100000000066,
+      "turnover": 10.416966,
+      "delta_u_vs_quality_comparator": 0.31639696000000006,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "a01f95a376fdc07f72e80fcd3417ecf9dd2b5d6dcc1dc22da1ef5b51ebe7626d"
+    },
+    {
+      "case": "low_volatility_60__amount_proxy",
+      "stress": "secondary",
+      "net_return": 0.03615645000000001,
+      "turnover": 10.378799,
+      "delta_u_vs_quality_comparator": 0.32775745,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "7498927761c3534120058298576d0b1fd9de18c66de18daea53d98b5a40fbc74"
+    },
+    {
+      "case": "low_volatility_60__industry",
+      "stress": "primary",
+      "net_return": 0.05944927999999994,
+      "turnover": 15.3253025,
+      "delta_u_vs_quality_comparator": 0.32749213999999993,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "f022b51c32530c4fba0850de1ef0923579f3f08bdefa5670a32d9c8636559bc5"
+    },
+    {
+      "case": "low_volatility_60__industry",
+      "stress": "secondary",
+      "net_return": 0.04221238999999999,
+      "turnover": 15.2253339,
+      "delta_u_vs_quality_comparator": 0.33381339,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "df99d59f13a4e5e1a5a54d16b6004d22339a06b1f963485c90b9a3c17050743b"
+    },
+    {
+      "case": "low_volatility_60__industry_size",
+      "stress": "primary",
+      "net_return": 0.04412228000000007,
+      "turnover": 14.4359609,
+      "delta_u_vs_quality_comparator": 0.31216514000000006,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "2440268029c31a43f9a676dc2549ab22acca21690bbc8dcdf0d81b624b12afb4"
+    },
+    {
+      "case": "low_volatility_60__industry_size",
+      "stress": "secondary",
+      "net_return": 0.030775439999999987,
+      "turnover": 14.3576393,
+      "delta_u_vs_quality_comparator": 0.32237644,
+      "cost_source": "simulated_fill_ledger",
+      "journal_sha256": "d4b987a22c0e98eda7b338bcc1536cf90eefb402b33fc4955a480b64a888cd69"
+    }
+  ]
+}
