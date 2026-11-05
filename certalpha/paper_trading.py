@@ -63,14 +63,17 @@ class PaperTrading:
         kelly = None
         if sizing == 'kelly':
             supplied = config.get('kelly') or {}
-            if not isinstance(supplied, dict) or set(supplied) - {'fraction', 'lookback', 'min_samples', 'max_exposure', 'max_weight', 'hmm_enabled', 'hmm_lookback', 'hmm_min_samples'}:
+            if not isinstance(supplied, dict) or set(supplied) - {'fraction', 'lookback', 'min_samples', 'max_exposure', 'max_weight', 'hmm_enabled', 'hmm_lookback', 'hmm_min_samples', 'hmm_method'}:
                 raise ValueError('未知凯利参数')
             hmm_enabled = supplied.get('hmm_enabled', False)
             hmm_lookback = supplied.get('hmm_lookback', 60)
             hmm_min_samples = supplied.get('hmm_min_samples', 30)
+            hmm_method = supplied.get('hmm_method', 'exact')
             if (type(hmm_enabled) is not bool or type(hmm_lookback) is not int
                     or type(hmm_min_samples) is not int
-                    or not 20 <= hmm_min_samples <= hmm_lookback <= 252):
+                    or not 20 <= hmm_min_samples <= hmm_lookback <= 252
+                    or hmm_method not in ('exact', 'pf')
+                    or (hmm_method == 'pf' and not hmm_enabled)):
                 raise ValueError('HMM 参数非法')
             kelly_config = KellyConfig(fraction=supplied.get('fraction', .1),
                 lookback=supplied.get('lookback', 10), min_samples=supplied.get('min_samples', 10),
@@ -81,6 +84,11 @@ class PaperTrading:
                      'min_samples': kelly_config.min_samples, 'max_exposure': kelly_config.max_exposure,
                      'max_weight': kelly_config.max_weight, 'hmm_enabled': hmm_enabled,
                      'hmm_lookback': hmm_lookback, 'hmm_min_samples': hmm_min_samples}
+            if hmm_method == 'pf':
+                from dataclasses import asdict
+                from .regime_particle_filter import PFConfig
+                kelly['hmm_method'] = 'pf'
+                kelly['hmm_pf'] = asdict(PFConfig())
         if config.get('rights_events'):
             from .rights_settlement import RightsSettlement
             RightsSettlement(config['rights_events'], str(panel.index[0].date()))
@@ -208,7 +216,8 @@ class PaperTrading:
                         active_signal = signal_day >= pd.Timestamp(c['anchor'])
                         if k['hmm_enabled'] and active_signal:
                             regime = filtered_trend_probability(prior_returns, asof=signal_day,
-                                lookback=k['hmm_lookback'], min_samples=k['hmm_min_samples'])
+                                lookback=k['hmm_lookback'], min_samples=k['hmm_min_samples'],
+                                method=k.get('hmm_method', 'exact'))
                             trend = regime['probability']
                         timing = allocate_timing(prior_returns.to_frame('strategy'), asof=signal_day,
                                                  config=cfg, trend_probability=trend,

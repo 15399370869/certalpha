@@ -4,9 +4,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from scipy.special import logsumexp
+from dataclasses import asdict
+
+from .regime_particle_filter import PFConfig, filter_regimes
 
 
-def filtered_trend_probability(returns: pd.Series, *, asof, lookback=60, min_samples=30):
+def filtered_trend_probability(returns: pd.Series, *, asof, lookback=60, min_samples=30,
+                               method='exact'):
     """Fit on observed returns and return the filtered high-mean state probability.
 
     The date index is the return availability date. The last observation must
@@ -15,7 +19,8 @@ def filtered_trend_probability(returns: pd.Series, *, asof, lookback=60, min_sam
     if (not isinstance(returns, pd.Series) or not isinstance(returns.index, pd.DatetimeIndex)
             or returns.index.hasnans or returns.index.has_duplicates
             or not returns.index.is_monotonic_increasing or type(lookback) is not int
-            or type(min_samples) is not int or not 20 <= min_samples <= lookback):
+            or type(min_samples) is not int or not 20 <= min_samples <= lookback
+            or method not in ('exact', 'pf')):
         raise ValueError('invalid HMM history or window')
     history = returns.loc[returns.index <= pd.Timestamp(asof)].tail(lookback)
     x = history.to_numpy(dtype=float)
@@ -57,8 +62,20 @@ def filtered_trend_probability(returns: pd.Series, *, asof, lookback=60, min_sam
             break
         last_likelihood = likelihood
     trend = int(np.argmax(means))
-    filtered = np.exp(alpha[-1] - logsumexp(alpha[-1]))
-    return {'status': 'COMPUTED', 'probability': float(filtered[trend]),
+    pf = None
+    if method == 'pf':
+        config = PFConfig()
+        pf = filter_regimes(x[:, None], means[:, None], variances[:, None],
+                            transition, initial, config=config)
+        filtered = np.asarray(pf['probabilities'][-1])
+    else:
+        filtered = np.exp(alpha[-1] - logsumexp(alpha[-1]))
+    result = {'status': 'COMPUTED', 'probability': float(filtered[trend]),
             'sample_count': len(x), 'sample_end': history.index[-1].isoformat(),
             'state_means': means.tolist(), 'state_variances': variances.tolist(),
             'transition': transition.tolist(), 'iterations': _ + 1}
+    if pf is not None:
+        result['method'] = 'pf'
+        result['pf'] = {'config': asdict(config), 'min_ess': pf['min_ess'],
+                        'resamples': pf['resamples']}
+    return result
