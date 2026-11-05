@@ -193,6 +193,8 @@ def binding(snapshot, source_sha):
                   rebalance_days=design['rebalance_days'])
     if config['top_n'] is None:
         raise ValueError('组合优化器因子不能隐式变为单因子 Top-K 策略')
+    if 'selection' in design and config['top_n'] != design['selection']['top_n']:
+        raise ValueError('原执行持股数量与交易设计不一致')
     if meta.get('rebalance_days', design['rebalance_days']) != design['rebalance_days']:
         raise ValueError('原执行再平衡周期与交易设计不一致')
     label = (snapshot.get('evaluation_protocol') or {}).get('protocol', {}).get('label', {})

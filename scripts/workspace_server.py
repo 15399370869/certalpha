@@ -675,6 +675,7 @@ class ResearchRunner:
                "--family", rec["factor"]["family"] or "price_volume",
                "--hypothesis", rec["factor"]["hypothesis"],
                "--mechanism", rec["factor"]["mechanism"],
+               "--factor-params-json", json.dumps(rec['factor'].get('params') or {}, ensure_ascii=False),
                "--workdir", str(run_dir)]
             cmd += ["--paper-context-json", json.dumps({
                 k: factor.get(k) for k in ("paper_sources", "paper_id", "paper_data_required",
@@ -765,6 +766,8 @@ class ResearchRunner:
                 "expression": spec.expression, "family": str(spec.params.get("family", "")),
                 "hypothesis": spec.hypothesis, "mechanism": str(spec.params.get("mechanism", "")),
                 "economic_rationale": spec.economic_rationale,
+                "params": spec.params,
+                "direction": spec.params.get('direction'),
                 "kb_docs": list(spec.source.kb_docs),
                 "principle": principle, "explain": explain,
                 "model": f"{getattr(agent, 'last_provider', '?')}/{getattr(agent, 'last_model', '?')}",

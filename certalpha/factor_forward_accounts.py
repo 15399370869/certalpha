@@ -83,7 +83,8 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
         first_signal_date=first, sessions=sessions, calendar_sha256=sha(calendar_path),
         source_manifest_sha256=sha(manifest_path), factor_count=len(features),
         factors=[dict(id=f['feature_id'], expression=f['expression'],
-                      kind='public' if f.get('library') else 'mined', direction=1) for f in features],
+                      kind='public' if f.get('library') else 'mined', direction=f.get('direction', 1),
+                      **({'trading_design': f['trading_design']} if 'trading_design' in f else {})) for f in features],
         direction_rule='literal frozen expression, higher score bought; never flip after observing outcomes',
         universe_rule='daily current SH/SZ A-share exchange lists, excluding delisting; retained holdings never deleted',
         initial_roster_is_not_permanent=True, warmup_sessions=270,
@@ -95,6 +96,8 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
         live_trading_authorized=False, future_profitability_established=False,
         simulation_scope='daily-bar simulated fills under frozen costs, not real brokerage or auction fills')
     contract['sha256'] = content_hash(contract)
+    for factor in contract['factors']:
+        factor_execution(contract, factor)
     root.mkdir(parents=True, exist_ok=False)
     (root/'contract.json').write_text(dumps(contract), encoding='utf-8')
     (root/'source_factor_manifest.json').write_bytes(Path(manifest_path).read_bytes())
@@ -196,6 +199,20 @@ def validate_bundle(bundle_path, contract):
     return panel, actions, receipt
 
 
+def factor_execution(contract, factor):
+    execution = dict(contract['execution'])
+    if 'trading_design' in factor:
+        from .trading_design import validate_design
+        design = validate_design(factor['trading_design'])
+        execution['rebalance_days'] = design['rebalance_days']
+        if 'selection' in design:
+            execution['top_n'] = design['selection']['top_n']
+        execution['trading_design'] = design
+    if type(factor['direction']) is not int or factor['direction'] not in (-1, 1):
+        raise ValueError('invalid frozen factor direction')
+    return execution
+
+
 def compute_signals(panel, factors, top_n):
     fields = {k:panel[k].astype(float) for k in ['open','high','low','close','volume','amount']}
     fields['vwap'] = fields['amount']/fields['volume'].replace(0,np.nan)*panel['adjustment_factor'].astype(float)
@@ -206,6 +223,7 @@ def compute_signals(panel, factors, top_n):
     output = {}
     for f in factors:
         try:
+            required = factor_execution({'execution': {'top_n': top_n}}, f)['top_n']
             if f['kind']=='public':
                 values = evaluator.evaluate(f['expression'])
             else:
@@ -216,8 +234,8 @@ def compute_signals(panel, factors, top_n):
                     expression=f['expression']),panel)(panel)
             row = values.iloc[-1].reindex(eligible.index).where(eligible).replace([np.inf,-np.inf],np.nan).dropna()
             signal = {str(k):float(v)*f['direction'] for k,v in row.items()}
-            output[f['id']] = dict(status='SIGNAL_SEALED' if len(signal)>=top_n else 'INSUFFICIENT_SIGNALS',
-                                   scores=signal if len(signal)>=top_n else {}, valid_stocks=len(signal))
+            output[f['id']] = dict(status='SIGNAL_SEALED' if len(signal)>=required else 'INSUFFICIENT_SIGNALS',
+                                   scores=signal if len(signal)>=required else {}, valid_stocks=len(signal))
         except Exception as exc:
             output[f['id']] = dict(status='FACTOR_ERROR', scores={}, error=type(exc).__name__+': '+str(exc))
     return output
@@ -310,7 +328,7 @@ def settle(root):
                 for code,value in s['scores'].items():scores.at[pd.Timestamp(s['day']),code]=value
             try:
                 result=run_portfolio_execution(scores,main,corporate_actions=actions,history_panel=history,
-                    protocol_ref=c['protocol_ref'],protocol_registry_path=str(Path(root)/'registry.json'),**c['execution'])
+                    protocol_ref=c['protocol_ref'],protocol_registry_path=str(Path(root)/'registry.json'),**factor_execution(c, f))
                 journal=result['trade_journal']
                 old=db.execute('SELECT body FROM settlements WHERE account=? ORDER BY day DESC LIMIT 1',(ident,)).fetchone()
                 previous_hash=None

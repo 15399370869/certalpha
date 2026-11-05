@@ -692,6 +692,7 @@ def main():
     ap.add_argument("--family", default="price_volume")
     ap.add_argument("--hypothesis", default="")
     ap.add_argument("--mechanism", default="")
+    ap.add_argument("--factor-params-json", default="{}")
     ap.add_argument("--workdir", required=True)
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--data-source", default="static",
@@ -801,13 +802,21 @@ def main():
     # 从表达式提取主窗口字面量作为参数族扰动对象(修复: 此前硬编码 window=21
     # 与表达式实际窗口不符, 导致 build_param_family_returns 无法 AST 绑定 → PBO 恒空)
     win = _dominant_window(args.expression) or 21
+    factor_params = json.loads(args.factor_params_json)
+    if not isinstance(factor_params, dict):
+        raise ValueError('factor params must be an object')
+    if 'trading_design' in factor_params:
+        from certalpha.trading_design import validate_design
+        strategy = validate_design(factor_params['trading_design'])
+        if strategy['label_horizon_days'] != _label_horizon:
+            raise ValueError('Strategy label horizon differs from registered evaluation protocol')
     spec = FactorSpec(
         factor_id=args.factor_id, hypothesis=args.hypothesis or args.name,
         economic_rationale=(args.hypothesis or args.name)
         + (f" ｜ 经济机制: {args.mechanism}" if args.mechanism else ""),
         expression=args.expression,
         params={"window": win, "family": args.family,
-                "mechanism": args.mechanism, "source": "workspace_offline"},
+                "mechanism": args.mechanism, "source": "workspace_offline", **factor_params},
         operator_whitelist=["rank", "delay", "ts_mean", "ts_std", "ts_delta",
                             "corr", "slp", "abs", "ts_sum", "ts_max", "ts_min",
                             "ts_quantile", "ts_count", "ema", "sign", "ts_rank",
@@ -1146,7 +1155,8 @@ def main():
             from certalpha.portfolio_execution import safe_portfolio_execution
             _scores = _probe * (-1 if spec.params.get("direction") == -1 else 1)
             result["portfolio_execution"] = safe_portfolio_execution(
-                _scores, panel, corporate_actions=getattr(locals().get("bundle"), "corporate_actions", None))
+                _scores, panel, corporate_actions=getattr(locals().get("bundle"), "corporate_actions", None),
+                trading_design=spec.params.get('trading_design'))
             require_execution_evidence(result["portfolio_execution"])
             # 只有编译、数据可用性、前视检查全部通过后，才形成真实评价试验。
             # 工程错误/静态失败不会进入 DSR 分母或智能搜索训练样本。

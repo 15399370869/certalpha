@@ -56,7 +56,11 @@ class AcceptedFactorLibrary:
                  protocol_binding: Mapping[str, Any], raw_output: pd.DataFrame,
                  data_version: str, code_version: str,
                  source_candidate_id: str | None = None,
-                 acceptance_evidence: Mapping[str, Any] | None = None) -> dict[str, Any]:
+                 acceptance_evidence: Mapping[str, Any] | None = None,
+                 trading_design: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        if trading_design is not None:
+            from .trading_design import validate_design
+            trading_design = validate_design(trading_design)
         if not _ID.fullmatch(factor_id):
             raise ValueError("invalid factor_id")
         if direction not in (-1, 1):
@@ -86,6 +90,7 @@ class AcceptedFactorLibrary:
                 "factor_id": factor_id, "expression": expression,
                 "direction": direction, "protocol_binding_hash": protocol_binding["binding_hash"],
                 "data_version": data_version, "code_version": code_version,
+                "trading_design": trading_design,
             }
             existing_core = {k: existing.get(k) for k in proposed_core}
             if existing_core == proposed_core:
@@ -108,6 +113,7 @@ class AcceptedFactorLibrary:
             "factor_id": factor_id,
             "source_candidate_id": source_candidate_id,
             "expression": expression,
+            "trading_design": trading_design,
             "direction": direction,
             "protocol_ref": protocol_binding["protocol_ref"],
             "protocol_binding_hash": protocol_binding["binding_hash"],

@@ -182,7 +182,14 @@ def explain_principles(spec, client) -> dict:
                 f"[因子]\n假设: {spec.hypothesis}\n经济逻辑: {spec.economic_rationale}\n"
                 f"表达式: {spec.expression}\n机制: {spec.params.get('mechanism', '')}\n"
                 f"请输出 JSON。"))
-            d = _extract_json(raw)
+            try:
+                d = _extract_json(raw)
+            except ValueError:
+                if getattr(client, 'task', None):
+                    client.stage = 'principles_json_repair'
+                raw = client.chat('你是JSON语法校正器。只输出包含math、econ、finance的合法JSON对象。'
+                    '保持原有含义，公式改成中文文字说明，避免使用任何反斜杠。', raw)
+                d = _extract_json(raw)
             if all(d.get(k) for k in ("math", "econ", "finance")):
                 return {"math": str(d["math"])[:400], "econ": str(d["econ"])[:400],
                         "finance": str(d["finance"])[:400], "source": "llm"}

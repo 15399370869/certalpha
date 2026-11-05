@@ -128,6 +128,7 @@ cols[1].metric("独立因子账户", f"{len(metrics):,} 个", help=f'每账户�
 cols[2].metric("模拟成交", f'{int(metrics["fills"].sum()):,} 笔')
 cols[3].metric("已观察成交日", "1 日")
 st.caption(f'每账户初始 {execution["capital_cny"]/10000:,.0f} 万元 · 持股 {execution["top_n"]} 只 · 每 {execution["rebalance_days"]} 个交易日调仓 · 参与率 {execution["participation_rate"]:.0%}')
+st.caption('以上为当前已有因子的现行回放规则。新挖掘因子须保存独立选股与调仓策略，后续执行读取因子自身策略。')
 
 overview, detail, ledger, evidence = st.tabs(["收益与账户", "单因子详情", "订单与成交", "输入与证据"])
 

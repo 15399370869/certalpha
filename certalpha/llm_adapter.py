@@ -799,6 +799,9 @@ class HypothesisAgent:
         if getattr(self, '_require_trading_design', False) or 'trading_design' in params:
             from .trading_design import validate_design, identity
             design = validate_design(params.get('trading_design'))
+            if getattr(self, '_require_trading_strategy', False):
+                if design['schema'] != 'trading-design/v2' or type(params.get('direction')) is not int or params['direction'] not in (-1, 1):
+                    raise ValueError('New factor requires v2 selection strategy and explicit direction')
             expected_ref = str(getattr(self, 'cost_assumption_ref', 'registered_execution_costs; unverified_until_ledger'))
             if design['cost_assumption_ref'] != expected_ref: raise ValueError('Generated cost assumption differs from task constraint')
             params.update(identity(str(d.get('expression','')), design))
@@ -862,6 +865,7 @@ class HypothesisAgent:
         """生成候选。data_source/target_family 决定字段清单与目标族强约束
         (用户贴文方案 P0-4/P0-8, 2026-10-06)。"""
         self._require_trading_design = True
+        self._require_trading_strategy = True
         self._prompt_ds = data_source or "static"
         self._prompt_family = target_family or None
         ctx = self.build_context(rejection_log_rows, query=query,
@@ -872,8 +876,19 @@ class HypothesisAgent:
         if getattr(self.client, 'task', None):
             self.client.stage = 'hypothesis_generation'
         raw = self.client.chat(self._prompt(), ctx)
-        d = _extract_json(raw)
-        spec = self._spec_from_dict(d, seq, today)
+        for repair in range(3):
+            try:
+                d = _extract_json(raw)
+                spec = self._spec_from_dict(d, seq, today)
+                break
+            except (ValueError, TypeError, KeyError) as exc:
+                if repair == 2:
+                    raise
+                if getattr(self.client, 'task', None):
+                    self.client.stage = 'hypothesis_schema_repair'
+                raw = self.client.chat(self._prompt(), ctx + '\n合同校验失败：' + str(exc)
+                    + '\n请修正完整JSON。direction必须位于params.direction，不能放入trading_design。'
+                    + '\n上次输出：\n' + raw)
 
         # P-Live+ 原理闸门: 经济金融/数学原理不合格 → 回喂 issues 修订(最多2轮);
         # 仍不合格 → 抛错(上层记 propose_fail, 诚实计入试验数)。
