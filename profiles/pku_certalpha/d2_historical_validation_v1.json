@@ -1,0 +1,19 @@
+{
+  "schema": "d2-factor-indicator-protocol/v1",
+  "scope": "EXPOSED_HISTORICAL_WALK_FORWARD",
+  "evaluation_start": "2024-01-02",
+  "evaluation_end": "2025-12-31",
+  "horizon": 5,
+  "minimum_ic_stocks": 20,
+  "minimum_ic_days": 20,
+  "top_k": 20,
+  "cost_bps": 20.0,
+  "direction": "FROZEN_POSITIVE",
+  "universe": "original 240-name D2 roster; no survivor replacement",
+  "membership": "source daily market type and positive adjusted close; absent quotes remain unavailable",
+  "execution": "signal after close; idealized t+1 open to t+2 open; two-way traded notional costs",
+  "labels": "five-session adjusted close return; require every intervening session observed",
+  "update_policy": "descriptive metrics only; no outcome-driven factor entry, weight fitting or certificate",
+  "historical_publication_authenticated": false,
+  "production_use_allowed": false
+}
