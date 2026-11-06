@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from certalpha.d2_csmar_contract import training_fields
 from certalpha.d2_research_ledger import replay
+from certalpha.d2_otc_evidence import daily_evidence
 from certalpha.public_factor_catalog import file_sha
 
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
@@ -36,9 +37,24 @@ def run(a):
     tradable=np.isfinite(op)&(op>0)&np.isfinite(vol)&(vol>0)&~suspended.to_numpy()&~delisted.to_numpy()&~locked
     x=pack['x'][mask];x=np.where(pack['eligible'][mask,:,None],x,np.nan)
     w=np.array([report['frozen_d2']['weights'].get(k,0) for k in names]);scores=x[:,:,w>0]@w[w>0]
-    result=replay(dates.strftime('%Y-%m-%d').tolist(),stocks,scores,op,cl,tradable,suspended.to_numpy(),delisted.to_numpy())
+    otc=[];otc_scope=None
+    if a.otc_capture:
+        capture=read(a.otc_capture/'manifest.json')
+        if file_sha(a.otc_capture/'response.json')!=capture['response_sha256']:raise ValueError('OTC source hash changed')
+        otc_days=[d for d in dates.strftime('%Y-%m-%d') if d>=capture['requested_start']]
+        otc=daily_evidence(otc_days,read(a.otc_capture/'response.json'),capture)
+        otc_scope=dict(observed_days=sum(r['evidence_state']=='OBSERVED_MARKET_PRICE' for r in otc),
+            unknown_days=sum(r['evidence_state']=='UNKNOWN' for r in otc),total_days=len(otc),
+            source_response_sha256=capture['response_sha256'],source_page=capture['source_page'],
+            quality='LIMITED_OTC_DAILY_LAST_TRADE; NOT_MAINBOARD_EQUIVALENT',
+            valuation_mapping='UNVERIFIED; observed price does not resolve adjusted-unit NAV',execution_evidence=False)
+    result=replay(dates.strftime('%Y-%m-%d').tolist(),stocks,scores,op,cl,tradable,suspended.to_numpy(),delisted.to_numpy(),otc_evidence=otc)
     a.out.mkdir(parents=True,exist_ok=False)
     for key in ('days','fills','positions','blocked'):pd.DataFrame(result[key]).to_csv(a.out/(key+'.csv'),index=False,encoding='utf-8-sig')
+    if a.otc_capture:
+        pd.DataFrame(otc).to_csv(a.out/'otc_price_evidence.csv',index=False,encoding='utf-8-sig')
+        write(a.out/'otc_source_manifest.json',capture)
+        write(a.out/'otc_source_response.json',read(a.otc_capture/'response.json'))
     gap=pd.read_csv(a.package/'frozen_d2_return_gaps.csv',dtype={'stock':str})
     audit=[]
     full_dates=pack['dates'].tolist()
@@ -65,19 +81,20 @@ def run(a):
     if a.all_factors:
         for j,name in enumerate(names):
             if not report['factors'][j]['active']:continue
-            summary=replay(dates.strftime('%Y-%m-%d').tolist(),stocks,x[:,:,j],op,cl,tradable,suspended.to_numpy(),delisted.to_numpy(),detail=False)['summary']
+            summary=replay(dates.strftime('%Y-%m-%d').tolist(),stocks,x[:,:,j],op,cl,tradable,suspended.to_numpy(),delisted.to_numpy(),detail=False,otc_evidence=otc)['summary']
             summaries.append(dict(factor_id=name,**{k:v for k,v in summary.items() if k!='unresolved_valuations'}))
             if j%50==0:print('ledger',j,'/',len(names),flush=True)
     pd.DataFrame(summaries).to_csv(a.out/'factor_ledger_metrics.csv',index=False,encoding='utf-8-sig')
     evidence=dict(schema='d2-research-ledger/v1',scope=dict(start=a.start,end=a.end,stocks=stocks,cost_bps=20,
         top_k=20,capital=1000000,units='fractional CSMAR adjusted-price units, not exchange shares',
-        policy='prior-close NAV targets; next-open sells then cash-limited buys; daily signals replace targets; confirmed suspension carries holding mark; one-price bars blocked; no delist settlement fabricated',
+        policy='prior-close NAV targets; next-open sells then cash-limited buys; daily signals replace targets; confirmed suspension carries accounting mark only; one-price bars blocked; unknown equity blocks new sizing; OTC positive-trade bars are limited-quality observed price evidence, never carried into no-trade days or treated as fills; no delist settlement fabricated',
         limitations='no lot rounding, market-impact or participation cap; research account only'),
-        summary=result['summary'],explained_original_gaps=sum(r['explained'] for r in audit),original_gaps=len(audit),
+        summary=result['summary'],otc_price_evidence=otc_scope,explained_original_gaps=sum(r['explained'] for r in audit),original_gaps=len(audit),
         factor_accounts=len(summaries),factor_accounts_complete=sum(r['status']=='COMPLETED_RESEARCH_LEDGER' for r in summaries),
         source_files_sha256={str(p.relative_to(a.root)):file_sha(p) for p in source_files},
         input_report_sha256=file_sha(a.package/'report.json'),code_sha256=file_sha(__file__),
         ledger_code_sha256=file_sha(Path(__file__).resolve().parents[1]/'certalpha/d2_research_ledger.py'),
+        otc_evidence_code_sha256=file_sha(Path(__file__).resolve().parents[1]/'certalpha/d2_otc_evidence.py'),
         artifacts={p.name:file_sha(p) for p in a.out.iterdir() if p.is_file()},production_use_allowed=False)
     write(a.out/'report.json',evidence)
     print(json.dumps(dict(status=result['summary']['status'],unresolved_stocks=sorted({r['stock'] for r in result['summary']['unresolved_valuations']}),
@@ -86,4 +103,5 @@ def run(a):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--package',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True);p.add_argument('--start',default='2024-01-02');p.add_argument('--end',default='2025-12-31');p.add_argument('--all-factors',action='store_true')
+    p.add_argument('--otc-capture',type=Path)
     run(p.parse_args())
