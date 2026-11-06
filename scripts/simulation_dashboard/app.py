@@ -14,7 +14,6 @@ from data import load_account, load_orders, load_snapshot, read_json, snapshot_t
 from management import change_accounts, dataset_key, holding_percentages, removed_accounts
 from forward_ui import daily_forward
 from disclosures_ui import decision_reports
-from replay_ui import nov5_replay
 
 st.set_page_config(page_title="模拟交易与历史回放 · CertAlpha", layout="wide", initial_sidebar_state="collapsed")
 CATALOG = ROOT / "certalpha_runs/simulation_dashboard/catalog.json"
@@ -87,13 +86,14 @@ def download(frame, name, label):
 
 
 decision_reports(ROOT)
-nov5_replay(ROOT)
 with st.expander('前向账户与长期表现（查看已有账本）'):
     daily_forward(ROOT, allow_collection=False)
 
 try:
     catalog = read_json(CATALOG)["datasets"]
-    entry = st.selectbox("回放记录", catalog, format_func=lambda value:value["label"], key="dataset")
+    entry = st.selectbox("回放记录", catalog,
+                         format_func=lambda value: "全市场回放 · 连续收益" if value['id'] == 'full-market-20261103' else value['label'],
+                         key="dataset")
     token = snapshot_token(entry)
     with st.spinner("正在核对回放记录…"):
         data = snapshot(entry, token)
@@ -122,6 +122,7 @@ with st.expander(f'管理模拟交易因子 · 已删除 {len(removed)} 个'):
             change_accounts(management_path, entry, restored, available=all_ids, restore=True)
             st.rerun()
 metrics = metrics[~metrics['account'].isin(removed)].copy()
+data['prior_metrics'] = data['prior_metrics'][~data['prior_metrics']['account'].isin(removed)].copy()
 if not all_orders.empty:
     all_orders = all_orders[~all_orders['account'].isin(removed)].copy()
 if metrics.empty:
@@ -129,12 +130,14 @@ if metrics.empty:
     st.stop()
 execution = data["execution"]
 st.title("账户概览")
-st.html(f'<div class="snapshot-note"><span class="snapshot-state">历史模拟回放</span><span>{html.escape(data["signal_day"])} 收盘信号 → {html.escape(data["execution_day"])} 开盘模拟成交</span></div>')
+st.html(f'<div class="snapshot-note"><span class="snapshot-state">历史模拟回放</span><span>{html.escape(data["signal_day"])} 收盘信号 → {html.escape(data["execution_day"])} 模拟成交 → {html.escape(data["overview_day"])} 收盘估值</span></div>')
 cols = st.columns(4)
 cols[0].metric("纳入股票", f'{data["stock_count"]:,} 只', help=f'当日沪深名单 {data["market_count"]:,} 只；按此回放实际通过校验的范围展示。')
 cols[1].metric("独立因子账户", f"{len(metrics):,} 个", help=f'每账户独立投入 {execution["capital_cny"]/10000:,.0f} 万元。')
-cols[2].metric("模拟成交", f'{int(metrics["fills"].sum()):,} 笔')
-cols[3].metric("已观察成交日", "1 日")
+cols[2].metric("已验收模拟成交", f'{int(metrics["fills"].sum()):,} 笔')
+cols[3].metric("已观察估值日", f'{len(data["equity_history"])} 日')
+if data['overview_day'] != data['execution_day']:
+    st.caption(f'账户净收益、权益与分布截至 {data["overview_day"]}；订单和成交仍是 {data["execution_day"]} 的已验收模拟记录。正式前向账本单独展示。')
 st.caption(f'每账户初始 {execution["capital_cny"]/10000:,.0f} 万元 · 持股 {execution["top_n"]} 只 · 每 {execution["rebalance_days"]} 个交易日调仓 · 参与率 {execution["participation_rate"]:.0%}')
 st.caption('以上为当前已有因子的现行回放规则。新挖掘因子须保存独立选股与调仓策略，后续执行读取因子自身策略。')
 
@@ -152,7 +155,7 @@ with overview:
         fig.update_layout(barmode="stack", bargap=.12)
         fig.update_xaxes(title="净收益（%）", ticksuffix="%")
         fig.update_yaxes(title="账户数", dtick=20)
-        chart(fig, "return_distribution", "全部因子账户的单日净收益分布，横轴为百分比，纵轴为账户数。")
+        chart(fig, "return_distribution", "全部因子账户截至最新估值日的累计净收益分布，横轴为百分比，纵轴为账户数。")
     with right:
         st.subheader("订单执行情况")
         st.caption(f'共 {len(all_orders):,} 笔订单 · 部分成交与挂单均保留')
@@ -167,6 +170,18 @@ with overview:
         fig.update_xaxes(title="订单数", range=[0,max(counts["count"])*1.25])
         fig.update_yaxes(autorange="reversed")
         chart(fig, "order_status_chart", "全部订单的完成、部分成交和挂单情况，含实际数量。")
+    st.divider()
+    st.subheader("账户累计收益走势")
+    active_ids = set(metrics['account'])
+    days = [data['signal_day'], *data['equity_history']]
+    medians = [0.0] + [pd.Series([equity[account] / execution['capital_cny'] - 1
+                                   for account in active_ids]).median() * 100
+                       for equity in data['equity_history'].values()]
+    trend = go.Figure(go.Scatter(x=days, y=medians, mode="lines+markers",
+                                 line=dict(color=ACCENT, width=2), marker=dict(size=7),
+                                 hovertemplate="%{x}<br>账户累计净收益中位数 %{y:.2f}%<extra></extra>"))
+    trend.update_yaxes(title="累计净收益中位数（%）", ticksuffix="%")
+    chart(trend, "cumulative_account_returns", "当前保留因子账户从初始资金起的逐日累计净收益中位数。")
     st.divider()
     st.subheader("查找因子账户")
     filters = st.columns([1.1,1.1,2.2])
@@ -204,22 +219,28 @@ with detail:
     row = metrics.set_index("account").loc[chosen]
     stats = st.columns(4)
     stats[0].metric("收盘权益", f'{row["equity_cny"]/10000:,.2f} 万元')
-    stats[1].metric("单日净收益", percent(row["net_return"]))
+    stats[1].metric("累计净收益", percent(row["net_return"]))
     stats[2].metric("实际成交", f'{int(row["fills"])} 笔')
     stats[3].metric("交易成本", f'{row["transaction_cost_cny"]:,.2f} 元')
     a,b = st.columns([1.3,1],gap="large")
     with a:
         st.subheader("账户权益")
         daily=journal["daily"]
-        figure=go.Figure(go.Scatter(x=[journal["initial_date"]]+[r["date"] for r in daily],
-            y=[journal["initial_cash_cents"]/1000000]+[r["equity_cents"]/1000000 for r in daily],
+        dates=[journal["initial_date"]]+[r["date"] for r in daily]
+        values=[journal["initial_cash_cents"]/1000000]+[r["equity_cents"]/1000000 for r in daily]
+        for day, equities in data['equity_history'].items():
+            if day > data['execution_day']:
+                dates.append(day)
+                values.append(equities[chosen]/10000)
+        figure=go.Figure(go.Scatter(x=dates,
+            y=values,
             mode="lines+markers", line=dict(color=ACCENT,width=2), marker=dict(size=7),
             hovertemplate="%{x}<br>账户权益 %{y:,.2f} 万元<extra></extra>"))
         figure.update_yaxes(title="账户权益（万元）")
         chart(figure,"account_equity","选中因子的初始资金与已观察收盘权益，金额单位为万元。")
-        st.caption("当前仅有初始资金和 1 个收盘估值点，后续交易日可继续补入账本。")
+        st.caption(f'历史回放权益截至 {data["overview_day"]}；正式前向账本另行显示。')
     with b:
-        st.subheader("持仓市值前十")
+        st.subheader(f'持仓市值前十（{data["execution_day"]}）')
         positions=pd.DataFrame(journal["positions"])
         latest=positions[positions["date"].eq(data["execution_day"])].copy() if not positions.empty else positions
         if latest.empty:
