@@ -6,6 +6,9 @@ from .d2_research_v2 import SCHEMA,code_binding
 
 
 def overview(root):
+    from .d2_indicator_web import overview as indicators
+    current=indicators(root)
+    if current is not None:return current
     root=Path(root).resolve(); base=(root/'certalpha_runs').resolve()
     pointer=base/'d2_research_v2/latest.json'
     if not pointer.exists(): return None

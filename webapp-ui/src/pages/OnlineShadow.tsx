@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { D2NumericalLearning, type NumericalLearning } from './D2NumericalLearning'
+import { D2IndicatorLearning, isIndicator, type IndicatorLearning } from './D2IndicatorLearning'
 
 type Health = {counts:Record<string,number>;forward_predictions:number;historical_catchup_predictions:number;latest_signal_day:string|null;integrity:{status:string}}
 type Model = {id:string;kind:string;created_at:string;training_rows:number;training_cutoff:string|null;code_matches:boolean}
@@ -21,10 +22,10 @@ const statusName:Record<string,string>={INTERRUPTED:'服务中断，结果待核
 export function OnlineShadowPage(){
  const [accounts,setAccounts]=useState<Account[]>([]),[id,setId]=useState(''),[detail,setDetail]=useState<Detail|null>(null)
  const [learning,setLearning]=useState<Learning|null>(null)
- const [numerical,setNumerical]=useState<NumericalLearning|null>(null)
+ const [numerical,setNumerical]=useState<NumericalLearning|IndicatorLearning|null>(null)
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false)
  const load=useCallback(async()=>{
-  const data=await request<{accounts:Account[];factor_learning:Learning|null;numerical_learning:NumericalLearning|null}>();setAccounts(data.accounts);setLearning(data.factor_learning);setNumerical(data.numerical_learning||null)
+  const data=await request<{accounts:Account[];factor_learning:Learning|null;numerical_learning:NumericalLearning|IndicatorLearning|null}>();setAccounts(data.accounts);setLearning(data.factor_learning);setNumerical(data.numerical_learning||null)
   setId(previous=>previous||data.accounts[0]?.id||'')
  },[])
  useEffect(()=>{void load().catch(e=>setError(String(e))).finally(()=>setLoading(false))},[load])
@@ -44,7 +45,7 @@ export function OnlineShadowPage(){
  const account=accounts.find(a=>a.id===id),latest=detail?.predictions[0]
  return <div className="mx-auto max-w-6xl space-y-6">
   <header><h1 className="text-xl font-semibold">D2 影子模型</h1><p className="mt-2 max-w-3xl text-sm text-muted">查看冻结模型的每日预测、候选学习进度和运行记录。影子预测尚未进入组合订单，模型效果须通过独立评价。</p></header>
-  <D2NumericalLearning data={numerical}/>
+  {isIndicator(numerical)?<D2IndicatorLearning data={numerical}/>:<D2NumericalLearning data={numerical}/>}
   {learning&&<section className="space-y-3 rounded-xl border border-line p-4"><h2 className="font-semibold">多因子深度学习与策略学习 · 开发实验</h2>{learning.error?<p role="alert" className="text-bad">结果绑定核验失败：{learning.error}</p>:<>
    <p className="text-sm text-muted">{learning.public_features} 个公开特征 + {learning.mined_features} 个挖掘公式。2 个训练种子 × 3 个随机股票池 × 3 个时间折；失败任务 {learning.failed_jobs}。各方法全部展示，不自动替换在线观察模型。</p>
    <p className="text-sm text-warn">历史开发区诊断，不是独立样本外结果。下表 Sharpe 使用理想化成交与固定成本，尚未由成交账本验证；随机股票池也不等于未知市场。</p>
