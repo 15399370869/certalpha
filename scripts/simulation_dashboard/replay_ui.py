@@ -35,4 +35,14 @@ def nov5_replay(project):
                      hide_index=True, width='stretch', column_config={
                          '11月5日收益（%）':st.column_config.NumberColumn(format='%.2f%%'),
                          '两日累计收益（%）':st.column_config.NumberColumn(format='%.2f%%')})
+        account = st.selectbox('查看因子累计收益', frame['因子账户'].tolist(), key='nov5_replay_account')
+        selected = frame.loc[frame['因子账户'].eq(account)].iloc[0]
+        initial = 10_000_000
+        curve = pd.DataFrame({'累计净收益（%）': [
+            0.0,
+            (selected['11月4日净权益（元）'] / initial - 1) * 100,
+            (selected['11月5日净权益（元）'] / initial - 1) * 100,
+        ]}, index=pd.to_datetime(['2026-11-03', '2026-11-04', '2026-11-05']))
+        st.line_chart(curve)
+        st.caption('11月3日为初始本金与信号日，收益从11月4日首次模拟成交结算起累计；11月5日接续同一账户的持仓和现金。')
         st.caption('本次为五交易日调仓周期内的持仓估值，11月5日没有新调仓；已计入当天符合条件的现金分红。')
