@@ -13,6 +13,7 @@ def decision_reports(project):
     today = datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat()
     st.header('新增决策公告')
     st.caption('监控财报、并购重组、增减持、分红、退市与风险提示。按公告编号去重，保存首次发现时间及原文。')
+    st.caption('定时查询：交易日 15:40 及次日 08:40（北京时间）。早间补查前一日及当日公告，均只执行一次。')
     latest = root / 'latest.json'
     report = json.loads(latest.read_text('utf-8')) if latest.exists() else None
     records = read_records(root)

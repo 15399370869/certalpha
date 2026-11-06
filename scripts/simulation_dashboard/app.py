@@ -14,6 +14,7 @@ from data import load_account, load_orders, load_snapshot, read_json, snapshot_t
 from management import change_accounts, dataset_key, holding_percentages, removed_accounts
 from forward_ui import daily_forward
 from disclosures_ui import decision_reports
+from replay_ui import nov5_replay
 
 st.set_page_config(page_title="模拟交易与历史回放 · CertAlpha", layout="wide", initial_sidebar_state="collapsed")
 CATALOG = ROOT / "certalpha_runs/simulation_dashboard/catalog.json"
@@ -86,6 +87,7 @@ def download(frame, name, label):
 
 
 decision_reports(ROOT)
+nov5_replay(ROOT)
 with st.expander('前向账户与长期表现（查看已有账本）'):
     daily_forward(ROOT, allow_collection=False)
 

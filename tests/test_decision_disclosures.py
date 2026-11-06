@@ -75,3 +75,17 @@ def test_seven_types_and_non_a_shares_filter(tmp_path):
 def test_document_links_cannot_redirect_to_other_hosts():
     with pytest.raises(ValueError):
         original_url('https://example.com/fake.pdf')
+
+
+def test_two_checkpoints_cover_overnight_and_friday_next_morning():
+    from datetime import datetime
+    from scripts.decision_reports_daily import scheduled_days
+    sessions = ['2026-11-05', '2026-11-06', '2026-11-09']
+    def days(stamp):
+        return scheduled_days(datetime.fromisoformat(stamp), sessions)
+    assert days('2026-11-05T15:40:00+08:00') == ['2026-11-05']
+    assert days('2026-11-06T08:40:00+08:00') == ['2026-11-05', '2026-11-06']
+    assert days('2026-11-07T08:40:00+08:00') == ['2026-11-06', '2026-11-07']
+    assert days('2026-11-07T15:40:00+08:00') == []
+    assert days('2026-11-08T08:40:00+08:00') == []
+    assert days('2026-11-09T15:40:00+08:00') == ['2026-11-09']
