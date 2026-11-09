@@ -47,12 +47,20 @@ def status(active_path):
             counts = re.findall(r'dated captures (\d+) / (\d+)', dated_log.read_text('utf-8', errors='replace'))
             if counts:
                 sources.append({'样本类型': '逐股带日期行情（进行中）', '已获取': int(counts[-1][0]), '应获取': int(counts[-1][1])})
+    ledger = ledger_status(campaign)
+    actual_first_signal = None
+    if ledger['signals']:
+        with closing(sqlite3.connect((campaign/'accounts.sqlite3').resolve().as_uri()+'?mode=ro',uri=True)) as db:
+            actual_first_signal = db.execute('SELECT MIN(day) FROM signals').fetchone()[0]
     return {'day': day, 'session_state': session_state(contract, now()), 'running': running,
             'next_session': next((d for d in contract['sessions'] if d > day), None),
-            'ledger': ledger_status(campaign), 'latest': latest, 'progress': progress, 'sources': sources,
+            'ledger': ledger, 'latest': latest, 'progress': progress, 'sources': sources,
             'campaign': str(campaign), 'contract_sha256': contract['sha256'],
             'history_window': contract['warmup_sessions'], 'history_policy': contract.get('history_policy',{}),
             'first_signal_date': contract['first_signal_date'],
+            'original_planned_first_signal_date': active.get('original_planned_first_signal_date',contract['first_signal_date']),
+            'unsealed_planned_signal_dates': active.get('unsealed_planned_signal_dates',[]),
+            'actual_first_signal_date': actual_first_signal,
             'first_execution_date': next((d for d in contract['sessions'] if d>contract['first_signal_date']),None)}
 
 

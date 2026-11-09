@@ -18,13 +18,16 @@ def daily_forward(root, allow_collection=True):
     policy=snapshot.get('history_policy',{})
     if policy:
         st.caption(f"历史窗口 {snapshot['history_window']} 个交易日 · 超出窗口的数据保留缺失 · 历史回测暂不补填 · 已跳过 {len(policy.get('skipped_factors',[]))} 个窗口不足的因子")
+    st.caption(f"原计划首个信号日 {snapshot['original_planned_first_signal_date']} · 当前版本可封存日 {snapshot['first_signal_date']} · 实际首个信号日 {snapshot['actual_first_signal_date'] or '尚未产生'}")
+    if snapshot.get('unsealed_planned_signal_dates'):
+        st.warning('原计划信号未封存日期：'+'、'.join(snapshot['unsealed_planned_signal_dates']))
     cols = st.columns(4)
     cols[0].metric('冻结因子账户', ledger['accounts'])
     cols[1].metric('已准入输入日', ledger['inputs'])
     cols[2].metric('已保存信号', ledger['signals'])
     cols[3].metric('账户结算记录', ledger['settlements'])
     if ledger['signals'] == 0:
-        st.warning('尚无此前已封存信号。今日数据通过准入后会保存首批信号，最早于 '
+        st.warning('尚无此前已封存信号。本版本从 '+snapshot['first_signal_date']+' 开始接受当日信号，通过准入后最早于 '
                    + (snapshot.get('first_execution_date') or snapshot['next_session'] or '下一已核实交易日') + ' 模拟成交并开始累计收益。')
     if snapshot['running']:
         st.info('今日程序正在运行。采集、校验与结算进度将自动刷新。')

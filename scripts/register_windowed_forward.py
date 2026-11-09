@@ -58,6 +58,9 @@ def main():
     backup=a.active.parent/('active_before_window_'+stamp+'.json')
     shutil.copyfile(a.active,backup)
     updated={**active,'campaign':a.campaign,'runtime':a.runtime,'contract_sha256':new['sha256'],
+        'original_planned_first_signal_date':active.get('original_planned_first_signal_date',contract['first_signal_date']),
+        'unsealed_planned_signal_dates':sorted(set(active.get('unsealed_planned_signal_dates',[])+
+            ([contract['first_signal_date']] if before['signals']==0 and contract['first_signal_date']<a.first_signal else []))),
         'first_signal_date':a.first_signal,'first_possible_execution_date':next(d for d in new['sessions'] if d>a.first_signal),
         'superseded_campaigns':sorted(set(active.get('superseded_campaigns',[])+[old.name])),
         'history_window_sessions':a.window,'historical_backtest_fill':False,
