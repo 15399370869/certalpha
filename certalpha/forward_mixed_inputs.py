@@ -8,6 +8,7 @@ import pandas as pd
 from .forward_financial_snapshots import sha,save
 from .forward_mcp_priority import read,verified_receipt,merge_bars,action_observation
 from .forward_market_inputs import records,dividend,assemble
+from .forward_csmar_history import load_history, missing_reference_dates
 
 
 def number(value):
@@ -131,7 +132,10 @@ def build(campaign,csmar_dir,day,out):
     dictionary=dictionary_binding(Path(__file__).resolve().parents[1]/'data/shufe_raw/_dicts/CD_Dividend.txt')
     cs_sources[dictionary['path']]=dictionary['sha256']
     # Bind immutable copies, never mutable latest.json convenience pointers.
-    bindings={**cs_sources}
+    history_bars, history_sources = load_history(csmar_dir, codes, start, day)
+    bindings={**cs_sources, **history_sources}
+    history_code = Path(__file__).with_name('forward_csmar_history.py').resolve()
+    bindings[str(history_code)] = sha(history_code)
     for label,path in [('roster',roster_path),('recent',recent_path),('required',required_path)]:
         pinned=out/(label+'_source.json');pinned.write_bytes(path.read_bytes());bindings[str(pinned)]=sha(pinned)
     canonical=out/'canonical';canonical.mkdir();selected={};jobs={};audit=[];all_conflicts=[]
@@ -167,13 +171,15 @@ def build(campaign,csmar_dir,day,out):
             if len({r['date'] for r in complement})!=len(complement):raise ValueError('duplicate primary code/date')
         for row in preferred:
             if (row.get('volume') or 0)>0 and (row.get('amount') or 0)>0:row['tradestatus']='1'
+        complement.extend(history_bars.get(code, []))
         combined,fills,conflicts=merge_bars(preferred,complement,code);all_conflicts+=conflicts
         for row in combined:
             if row.get('tradestatus') is None and (row.get('volume') or 0)>0 and (row.get('amount') or 0)>0:
                 row['tradestatus']='1';row['field_sources']['tradestatus']='derived:positive dated trades'
         # References after the CSMAR anchor are a separate required field. MCP
         # OHLCV never silently stands in for a supplier ex-right reference.
-        if not prior:need(code,'bars','Missing dated preclose / historical states / remaining raw dates')
+        missing_references = missing_reference_dates(combined, dates, stock['listed_date'])
+        if missing_references:need(code,'bars','Missing dated preclose / historical states / remaining raw dates: '+','.join(missing_references))
         missing_old=set(initial_missing.get(code,[]))-{r['date'] for r in combined}
         if missing_old:need(code,'bars','Missing observed historical dates: '+','.join(sorted(missing_old)))
         action_folder=required['selected'].get('actions/'+code);events=[];action_complete=False

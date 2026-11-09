@@ -23,7 +23,7 @@ def version(campaign,day):
             r=read(path);payload[name]={k:sha(Path(v)/'success.json') for k,v in r.get('selected',{}).items()}
     payload['primary']={str(k):sha(p) for k,(p,_) in primary_index(campaign,day).items()}
     repo=Path(__file__).resolve().parents[1]
-    payload['code']={n:sha(repo/'certalpha'/n) for n in ('forward_mixed_inputs.py','forward_mcp_priority.py','forward_market_inputs.py')}
+    payload['code']={n:sha(repo/'certalpha'/n) for n in ('forward_mixed_inputs.py','forward_mcp_priority.py','forward_market_inputs.py','forward_csmar_history.py')}
     payload['roster']=sha(campaign/'daily_sources'/day/'current_roster.json')
     payload['csmar']={str(p):sha(p) for table in ('CD_Dividend','TRD_Dalyr') for p in (repo/'data_csmar'/table).glob('*.parquet')
                       if table=='CD_Dividend' or p.name[:4] in (str(int(day[:4])-1),day[:4])}
