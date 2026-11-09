@@ -1,0 +1,82 @@
+"""Register a new prospective window version with a fresh immutable runtime."""
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from certalpha.forward_daily_service import checked_active, ledger_status, now
+from certalpha.prospective_history_window import select_factors
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--active',type=Path,required=True)
+    p.add_argument('--campaign',required=True)
+    p.add_argument('--runtime',required=True)
+    p.add_argument('--evidence',type=Path,required=True)
+    p.add_argument('--first-signal',required=True)
+    p.add_argument('--window',type=int,default=90)
+    a=p.parse_args()
+    active,runtime,old,contract=checked_active(a.active)
+    if a.first_signal<=now().date().isoformat():
+        raise ValueError('new version must start in a future session')
+    if any(Path(x).name!=x for x in (a.campaign,a.runtime)):
+        raise ValueError('campaign/runtime must be local directory names')
+    campaign=a.active.parent/a.campaign;new_runtime=a.active.parent/a.runtime
+    if campaign.exists() or new_runtime.exists() or a.evidence.exists():
+        raise FileExistsError('new version paths must be unused')
+    source=json.loads((old/'source_factor_manifest.json').read_text(encoding='utf8'))
+    selected=select_factors(source,a.window)
+    a.evidence.mkdir(parents=True)
+    manifest=a.evidence/'factor_manifest.json';calendar=a.evidence/'calendar.json'
+    manifest.write_text(json.dumps(selected,ensure_ascii=False,indent=2),encoding='utf8')
+    calendar.write_text(json.dumps({'sessions':contract['sessions']}),encoding='utf8')
+    before=ledger_status(old)
+    subprocess.run([sys.executable,str(ROOT/'scripts/freeze_factor_forward_runtime.py'),'--out',str(new_runtime)],check=True)
+    code='import sys,json;sys.path.insert(0,sys.argv[1]);from certalpha.factor_forward_accounts import register,verified;c=register(sys.argv[2],sys.argv[3],sys.argv[4],top_n=int(sys.argv[5]),capital_cny=int(sys.argv[6]),first_signal_date=sys.argv[7],history_window_sessions=int(sys.argv[8]),statistical_family_size=int(sys.argv[9]));assert verified(sys.argv[2])==c;print(json.dumps(c))'
+    result=subprocess.run([sys.executable,'-c',code,str(new_runtime),str(campaign),str(manifest),str(calendar),
+                           str(contract['execution']['top_n']),str(contract['execution']['capital_cny']),a.first_signal,
+                           str(a.window),str(contract['statistical_family_size'])],check=True,capture_output=True,text=True,encoding='utf8')
+    new=json.loads(result.stdout)
+    if new['execution']!=contract['execution']:raise ValueError('execution policy unexpectedly changed')
+    # Calendars are static session metadata, separate from historical price fills.
+    calendar_sources=[]
+    for year in sorted({int(a.first_signal[:4])-1,int(a.first_signal[:4])}):
+        for candidate in reversed(sorted((old/'market_sources').glob('*/attempt_*/calendar_'+str(year)+'.json'))):
+            body=json.loads(candidate.read_text(encoding='utf8'))
+            if body.get('error_code')!='0' or not body.get('rows'):continue
+            target=campaign/'market_sources'/'calendar_seed'/'attempt_registration'/candidate.name
+            target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(candidate,target)
+            calendar_sources.append(dict(source=str(candidate),copy=str(target)))
+            break
+    stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    backup=a.active.parent/('active_before_window_'+stamp+'.json')
+    shutil.copyfile(a.active,backup)
+    updated={**active,'campaign':a.campaign,'runtime':a.runtime,'contract_sha256':new['sha256'],
+        'first_signal_date':a.first_signal,'first_possible_execution_date':next(d for d in new['sessions'] if d>a.first_signal),
+        'superseded_campaigns':sorted(set(active.get('superseded_campaigns',[])+[old.name])),
+        'history_window_sessions':a.window,'historical_backtest_fill':False,
+        'schedule':'Weekdays 15:45 Asia/Shanghai; bounded same-day gap retries until 23:00',
+        'scheduled_task':'CertAlpha-Forward-Recovery-1545','daily_entry':'scripts/forward_recovery_daily.py',
+        'effective_at_utc':new['registered_at_utc'],'recovery_basis':'User-authorized 90-session prospective window; long/unknown windows skipped before registration'}
+    temporary=a.active.with_name('active_window.tmp');temporary.write_text(json.dumps(updated,ensure_ascii=False,indent=2),encoding='utf8');temporary.replace(a.active)
+    _,_,actual,checked=checked_active(a.active)
+    assert actual==campaign.resolve() and checked['sha256']==new['sha256']
+    after=ledger_status(old)
+    if before!=after:raise ValueError('old ledger changed during registration')
+    receipt=dict(campaign=str(campaign),runtime=str(new_runtime),first_signal_date=a.first_signal,
+        first_possible_execution_date=updated['first_possible_execution_date'],warmup_sessions=new['warmup_sessions'],
+        eligible_factors=new['factor_count'],skipped_factors=selected['history_window_selection']['skipped'],
+        statistical_family_size=new['statistical_family_size'],active_backup=str(backup),old_ledger_unchanged=True,
+        registered_at_utc=new['registered_at_utc'],calendar_sources=calendar_sources,
+        ledger=ledger_status(campaign),contract_sha256=new['sha256'])
+    (a.evidence/'registration_receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')
+    print(json.dumps(receipt,ensure_ascii=True))
+
+
+if __name__=='__main__':main()

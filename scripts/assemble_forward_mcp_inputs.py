@@ -9,12 +9,12 @@ from certalpha.forward_mcp_daily import version
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--active',type=Path,required=True);a=p.parse_args()
-    _,_,campaign,_=checked_active(a.active);day=now().date().isoformat()
+    _,_,campaign,contract=checked_active(a.active);day=now().date().isoformat()
     with exclusive(campaign/'mcp_assembly.lock') as acquired:
         if not acquired:print('ANOTHER_MCP_ASSEMBLY_RUNNING');return 2
         out=campaign/'mcp_assembled'/day/('attempt_'+str(time.time_ns()))
         before=version(campaign,day)
-        result=build(campaign,ROOT/'data_csmar',day,out)
+        result=build(campaign,ROOT/'data_csmar',day,out,warmup=contract['warmup_sessions'])
         temp=out.parent/'latest.tmp';temp.write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8');os.replace(temp,out.parent/'latest.json')
         if version(campaign,day)==before:
             marker=out.parent/'blocked_version.json'

@@ -15,6 +15,9 @@ def daily_forward(root, allow_collection=True):
     latest = snapshot['latest']
     ledger = snapshot['ledger']
     st.caption(f"数据日 {snapshot['day']} · 15 秒刷新 · 使用冻结前向账户，收盘信号用于下一交易日模拟成交")
+    policy=snapshot.get('history_policy',{})
+    if policy:
+        st.caption(f"历史窗口 {snapshot['history_window']} 个交易日 · 超出窗口的数据保留缺失 · 历史回测暂不补填 · 已跳过 {len(policy.get('skipped_factors',[]))} 个窗口不足的因子")
     cols = st.columns(4)
     cols[0].metric('冻结因子账户', ledger['accounts'])
     cols[1].metric('已准入输入日', ledger['inputs'])
@@ -22,7 +25,7 @@ def daily_forward(root, allow_collection=True):
     cols[3].metric('账户结算记录', ledger['settlements'])
     if ledger['signals'] == 0:
         st.warning('尚无此前已封存信号。今日数据通过准入后会保存首批信号，最早于 '
-                   + (snapshot['next_session'] or '下一已核实交易日') + ' 模拟成交并开始累计收益。')
+                   + (snapshot.get('first_execution_date') or snapshot['next_session'] or '下一已核实交易日') + ' 模拟成交并开始累计收益。')
     if snapshot['running']:
         st.info('今日程序正在运行。采集、校验与结算进度将自动刷新。')
     elif latest and latest['day'] == snapshot['day']:

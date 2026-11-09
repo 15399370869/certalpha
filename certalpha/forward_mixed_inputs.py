@@ -45,15 +45,15 @@ def primary_index(campaign,day,quarantined=None):
     return result
 
 
-def calendar(campaign,day):
+def calendar(campaign,day,*,warmup=270):
     found={}
     for path in sorted((campaign/'market_sources'/day).glob('attempt_*/calendar_*.json')):
         try:
             r=records(path)
             if r:found[path.name]=(path,r)
         except (ValueError,KeyError):continue
-    dates=sorted({r['calendar_date'] for _,rows in found.values() for r in rows if r['is_trading_day']=='1' and r['calendar_date']<=day})[-270:]
-    if len(dates)!=270 or dates[-1]!=day:raise ValueError('270-session calendar missing')
+    dates=sorted({r['calendar_date'] for _,rows in found.values() for r in rows if r['is_trading_day']=='1' and r['calendar_date']<=day})[-warmup:]
+    if len(dates)!=warmup or dates[-1]!=day:raise ValueError(f'{warmup}-session calendar missing')
     return dates,found
 
 
@@ -113,14 +113,14 @@ def settle_action(event, primary_rows, csmar_rows, mcp_source):
     return (candidates[0] if candidates else None),[]
 
 
-def build(campaign,csmar_dir,day,out):
+def build(campaign,csmar_dir,day,out,*,warmup=270):
     campaign=Path(campaign).resolve();out=Path(out).resolve();out.mkdir(parents=True,exist_ok=False)
     roster_path=campaign/'daily_sources'/day/'current_roster.json';roster=read(roster_path)['roster'];codes={r['code'] for r in roster}
     recent_path=campaign/'dated_sources'/day/'latest.json';recent=read(recent_path)
     required_path=campaign/'mcp_required'/day/'latest.json';required=read(required_path)
     if recent['day']!=day or required['day']!=day or any(r['roster_sha256']!=sha(roster_path) for r in (recent,required)):
         raise ValueError('mixed source scope mismatch')
-    quarantined=[];primary=primary_index(campaign,day,quarantined);dates,calendars=calendar(campaign,day);start=dates[0]
+    quarantined=[];primary=primary_index(campaign,day,quarantined);dates,calendars=calendar(campaign,day,warmup=warmup);start=dates[0]
     save(out/'quarantined_primary_sources.json',quarantined)
     old_admission=read(campaign/'state_admissions'/day/'latest.json')
     old_readiness=read(old_admission['fallback_readiness'])
@@ -247,7 +247,7 @@ def build(campaign,csmar_dir,day,out):
         complement_jobs=len(jobs),conflicts=len(all_conflicts),gap_plan=str(out/'gap_plan.json'),stocks=str(out/'stocks.json'),
         mcp_source_priority=True,bundle=None)
     if len(selected)==len(roster) and not all_conflicts:
-        assembled=assemble(out/'canonical_report.json',roster_path,csmar_dir,out/'assembled')
+        assembled=assemble(out/'canonical_report.json',roster_path,csmar_dir,out/'assembled',warmup=warmup)
         result.update(status=assembled['status'],bundle=assembled.get('bundle'),admission=str(out/'assembled/admission.json'))
     save(out/'result.json',result)
     return result

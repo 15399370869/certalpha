@@ -57,7 +57,8 @@ def connection(root):
     return db
 
 
-def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_000, first_signal_date=None):
+def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_000, first_signal_date=None,
+             derive_warmup=False, history_window_sessions=None, statistical_family_size=None):
     root = Path(root)
     m = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     features = m['features']
@@ -95,6 +96,25 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
         label_horizon=5, statistical_family_size=len(features), formal_delta_u=None,
         live_trading_authorized=False, future_profitability_established=False,
         simulation_scope='daily-bar simulated fills under frozen costs, not real brokerage or auction fills')
+    if derive_warmup or history_window_sessions is not None:
+        from .d2_input_assembly import history_requirement
+        formula_sessions = history_requirement(m, buffer_sessions=0, strict=True)['formula_sessions']
+        required = max(formula_sessions, 21)
+        if history_window_sessions is not None:
+            if (type(history_window_sessions) is not int or history_window_sessions < required):
+                raise ValueError('history window is below formula/execution requirements')
+            contract['warmup_sessions'] = history_window_sessions
+            contract['history_policy'] = dict(max_sessions=history_window_sessions,
+                older_history='leave_missing', historical_backtest_fill=False,
+                insufficient_factor_window='skip_before_registration',
+                skipped_factors=m.get('history_window_selection',{}).get('skipped',[]))
+        else:
+            contract['warmup_sessions'] = required
+        contract['warmup_basis'] = dict(formula_sessions=formula_sessions, execution_sessions=21)
+    if statistical_family_size is not None:
+        if type(statistical_family_size) is not int or statistical_family_size < len(features):
+            raise ValueError('statistical family cannot be smaller than retained factors')
+        contract['statistical_family_size'] = statistical_family_size
     contract['sha256'] = content_hash(contract)
     for factor in contract['factors']:
         factor_execution(contract, factor)

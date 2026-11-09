@@ -11,16 +11,19 @@ from certalpha import d2_factor_learning as learn
 FIELDS = ('open', 'high', 'low', 'close', 'volume', 'amount')
 
 
-def history_requirement(manifest, buffer_sessions=20):
+def history_requirement(manifest, buffer_sessions=20, *, strict=False):
     """Conservative nested lookback, including shift + rolling combinations."""
     shifts={'Ref','delay','ts_delta'}
     rolling={'Mean','Std','Sum','Max','Min','Quantile','Rank','Corr','IdxMax','IdxMin','Slope','Rsquare','Resi',
              'ts_mean','ts_std','ts_sum','ts_max','ts_min','ts_rank','corr','covariance','ts_argmax','ts_argmin'}
+    pointwise={'Abs','Log','Greater','Less','rank','abs','sign','clip'}
     def depth(node):
         children=[depth(c) for c in ast.iter_child_nodes(node)]
         base=max(children,default=1)
         if isinstance(node,ast.Call) and isinstance(node.func,ast.Name):
             name=node.func.id
+            if strict and name not in shifts | rolling | pointwise:
+                raise ValueError('history requirement is undefined for '+name)
             if name in shifts|rolling:
                 position=2 if name in {'Corr','corr','covariance'} else 1
                 if len(node.args)<=position or not isinstance(node.args[position],ast.Constant):raise ValueError('nonconstant lookback')

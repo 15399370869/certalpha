@@ -50,7 +50,10 @@ def status(active_path):
     return {'day': day, 'session_state': session_state(contract, now()), 'running': running,
             'next_session': next((d for d in contract['sessions'] if d > day), None),
             'ledger': ledger_status(campaign), 'latest': latest, 'progress': progress, 'sources': sources,
-            'campaign': str(campaign), 'contract_sha256': contract['sha256']}
+            'campaign': str(campaign), 'contract_sha256': contract['sha256'],
+            'history_window': contract['warmup_sessions'], 'history_policy': contract.get('history_policy',{}),
+            'first_signal_date': contract['first_signal_date'],
+            'first_execution_date': next((d for d in contract['sessions'] if d>contract['first_signal_date']),None)}
 
 
 def start(root, active_path):

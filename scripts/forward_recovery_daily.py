@@ -23,7 +23,7 @@ def main():
                           'reason': 'register a new prospective version; never backdate or silently skip'}), flush=True)
         return 2
     command = [sys.executable, '-u', str(ROOT / 'scripts/forward_after_close.py'), '--active', str(active),
-               '--once', '--market-budget-seconds', '1200', '--financial-budget-seconds', '600']
+               '--market-budget-seconds', '1200', '--financial-budget-seconds', '600']
     return subprocess.run(command, cwd=ROOT).returncode
 
 

@@ -60,7 +60,7 @@ def run(a):
         if not candidate:
             from certalpha.forward_fallback_readiness import inspect_inputs
             try:
-                inspect_inputs(states,ROOT/'data_csmar',campaign,out/'fallback_readiness')
+                inspect_inputs(states,ROOT/'data_csmar',campaign,out/'fallback_readiness',warmup=contract['warmup_sessions'])
                 result['fallback_readiness']=str(out/'fallback_readiness/summary.json')
             except Exception as exc:
                 result['fallback_readiness_error']=type(exc).__name__+': '+str(exc)

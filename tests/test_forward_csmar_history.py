@@ -1,5 +1,7 @@
 import pandas as pd
 import pytest
+import json
+import hashlib
 
 from certalpha.forward_csmar_history import load_history, missing_reference_dates
 from certalpha.forward_mcp_priority import merge_bars
@@ -31,4 +33,26 @@ def test_duplicate_csmar_versions_require_reconciliation(tmp_path):
     for name in ['2026_p000.parquet','2026_p001.parquet']:
         pd.DataFrame([row]).to_parquet(folder/name,index=False)
     with pytest.raises(ValueError,match='duplicate CSMAR'):
+        load_history(tmp_path,{'000001'},'2026-11-05','2026-11-09')
+
+
+def test_registered_halt_uses_hashed_observation_and_rejects_changed_bytes(tmp_path):
+    source=tmp_path/'source';source.mkdir()
+    raw={'error_code':'0','endpoint':'query_history_k_data_plus',
+         'parameters':{'code':'sz.000001','start_date':'2026-11-05','end_date':'2026-11-09','adjustflag':'3','frequency':'d'},
+         'fields':['date','code','open','high','low','close','preclose','volume','amount','tradestatus','isST'],
+         'rows':[['2026-11-06','sz.000001','10','10','10','10','10','','','0','0']]}
+    path=source/'data.json';path.write_text(json.dumps(raw))
+    digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+    (source/'success.json').write_text(json.dumps({'day':'2026-11-09','job':{'kind':'bars','code':'000001','start':'2026-11-05'},'files':{'data.json':digest(path)}}))
+    package=tmp_path/'observations.json';package.write_text(json.dumps({'observations':[{'code':'000001','date':'2026-11-06','source':str(path)}]}))
+    (tmp_path/'forward_history_supplements.json').write_text(json.dumps({'schema':'observed-halt-history-registry/v1','packages':[{'path':str(package),'sha256':digest(package)}]}))
+    rows,sources=load_history(tmp_path,{'000001'},'2026-11-05','2026-11-09')
+    assert rows['000001'][0]['tradestatus']=='0'
+    assert rows['000001'][0]['close']==10
+    assert rows['000001'][0]['volume']==rows['000001'][0]['amount']==0
+    assert rows['000001'][0]['normalization_evidence']['derived_zero_fields']==['volume','amount']
+    assert str(path) in sources
+    path.write_text('{}')
+    with pytest.raises(ValueError,match='source bytes changed'):
         load_history(tmp_path,{'000001'},'2026-11-05','2026-11-09')
