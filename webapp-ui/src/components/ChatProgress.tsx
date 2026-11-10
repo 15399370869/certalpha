@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ChatProgressRecord } from '../lib/api'
+import { StrategyEvidence } from './StrategyScope'
 
 const actions: Record<string, string> = {
   search_papers: '检索论文', random_paper: '寻找相关论文', fetch_url: '读取网页',
@@ -37,6 +38,7 @@ export function ChatProgress({ record }: { record: ChatProgressRecord }) {
   const sources = [...events].reverse().find(e => e.type === 'sources')
   const documents = sources?.type === 'sources' ? [...new Set(sources.items.map(s => s.rag_doc).filter(Boolean))] : []
   return <section className="pl-7 text-sm text-muted" aria-label="本轮处理过程">
+    {events.filter(e => e.type === 'strategy_observation').map((e, i) => e.type === 'strategy_observation' && <StrategyEvidence key={i} result={e.result} />)}
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
       className="inline-flex min-h-9 flex-wrap items-center gap-2 rounded py-1 pr-2 text-left hover:text-ink">
       <span>{phase} · 用时 {secondsDuration(record.elapsed_ms + (running ? extra : 0))}</span>

@@ -37,6 +37,8 @@ def record_progress(sess, ev):
         item = {"type": kind, "ts": ev.get("ts", ""), "items": [
             {k: src[k] for k in ("n", "title", "url", "rag_doc", "pdf_verified", "evidence_level") if k in src}
             for src in ev.get("items", [])]}
+    elif kind == 'strategy_observation':
+        item = {'type':kind, 'ts':ev.get('ts',''), 'result':copy.deepcopy(ev['result'])}
     else:
         # Do not persist free-form model reply/thoughts as process summaries.
         return
