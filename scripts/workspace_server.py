@@ -2296,6 +2296,14 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "CSRF: 拒绝跨域请求"}, 403)
             return
         path = self.path.split("?")[0]
+        if path in ('/api/workspace/universe-import/preview', '/api/workspace/universe-import/save'):
+            from certalpha.universe_import import api_request
+            try:
+                self._json(api_request(path.rsplit('/', 1)[-1], self._body(), WORKDIR,
+                                       settings=_llm_snapshot()))
+            except Exception as exc:
+                self._json({'error': str(exc)}, 400)
+            return
         if re.fullmatch(r'/api/workspace/online-shadow/[a-z0-9_-]{1,64}/advance', path):
             from certalpha.online_shadow_web import enqueue
             try:
@@ -2984,6 +2992,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "unknown endpoint"}, 404)
 
     def _api_get(self, path: str, qs: str):
+        if path in ('/api/workspace/universe-import/catalog', '/api/workspace/universe-import/list'):
+            from urllib.parse import parse_qs
+            from certalpha.universe_import import api_request
+            try:
+                self._json(api_request(path.rsplit('/', 1)[-1],
+                                      {'query': parse_qs(qs).get('q', [''])[0]}, WORKDIR))
+            except Exception as exc:
+                self._json({'error': str(exc)}, 400)
+            return
         forward_match = re.fullmatch(r'/api/workspace/runs/([A-Za-z0-9_-]{1,120})/forward-validation(?:/(hfv_[a-f0-9]{24}))?', path)
         if forward_match:
             from certalpha.history_forward_validation import Store, precheck

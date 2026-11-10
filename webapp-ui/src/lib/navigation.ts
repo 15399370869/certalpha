@@ -1,4 +1,4 @@
-export const PAGES = ['home', 'chat', 'lab', 'runs', 'history', 'rag', 'task', 'evidence', 'paper', 'shadow'] as const
+export const PAGES = ['home', 'chat', 'lab', 'runs', 'history', 'rag', 'task', 'evidence', 'paper', 'shadow', 'universe'] as const
 export type PageId = typeof PAGES[number]
 export type WorkspaceRoute = { page: PageId; runId: string | null }
 

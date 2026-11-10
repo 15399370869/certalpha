@@ -12,10 +12,12 @@ import { TaskDetailPage } from './pages/TaskDetail'
 import { WorkspaceProvider, useWorkspace } from './state'
 import { PaperTradingPage } from './pages/PaperTrading'
 import { OnlineShadowPage } from './pages/OnlineShadow'
+import { UniverseImportPage } from './pages/UniverseImport'
 
 function Body() {
   const { page, taskRunId } = useWorkspace()
   switch (page) {
+    case 'universe': return <UniverseImportPage />
     case 'shadow': return <OnlineShadowPage />
     case 'paper': return <PaperTradingPage />
     case 'home': return <HomePage />

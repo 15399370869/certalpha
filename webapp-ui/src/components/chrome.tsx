@@ -13,6 +13,7 @@ const NAV: { id: PageId; label: string; icon: typeof ListChecks }[] = [
   { id: 'lab', label: '因子实验室', icon: FlaskConical },
   { id: 'runs', label: '回测进程', icon: Play },
   { id: 'paper', label: '模拟交易', icon: ListChecks },
+  { id: 'universe', label: '股票池导入', icon: ListChecks },
   { id: 'shadow', label: 'D2 影子模型', icon: ScanSearch },
   { id: 'history', label: '历史结果', icon: History },
   { id: 'rag', label: 'RAG 文章库', icon: BookOpen },

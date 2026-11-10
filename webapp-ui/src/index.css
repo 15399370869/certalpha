@@ -508,3 +508,18 @@ input,textarea { caret-color:var(--color-brand); }
   .chat-welcome { padding-inline:16px; }
 }
 @media (prefers-reduced-motion:reduce) { .loading-lines span { animation:none; } }
+
+@media (max-width:767px) {
+  .workspace-shell:has(#universe-import-page) { min-width:0; }
+  .workspace-shell:has(#universe-import-page) .workspace-sidebar { width:56px; }
+  .workspace-shell:has(#universe-import-page) .workspace-sidebar > div:first-child { padding:12px; }
+  .workspace-shell:has(#universe-import-page) .workspace-sidebar > div:first-child > div:last-child,
+  .workspace-shell:has(#universe-import-page) .workspace-sidebar nav button span,
+  .workspace-shell:has(#universe-import-page) .sidebar-note,
+  .workspace-shell:has(#universe-import-page) .workspace-status,
+  .workspace-shell:has(#universe-import-page) .workspace-topbar > div:first-child span:last-child { display:none; }
+  .workspace-shell:has(#universe-import-page) .workspace-sidebar nav { padding-inline:4px; }
+  .workspace-shell:has(#universe-import-page) .workspace-sidebar nav button { justify-content:center; padding-inline:0; }
+  .workspace-shell:has(#universe-import-page) .workspace-main { padding:16px; scrollbar-gutter:auto; }
+  .workspace-shell:has(#universe-import-page) .workspace-topbar { padding-inline:12px; }
+}
