@@ -1,0 +1,11 @@
+{
+  "checked_at_utc": "2026-11-10T13:05:28.1501697Z",
+  "initial_deployment_index_sha256": "fa66277585df78cb6046bc57232946eb33eb2af053bdac4f1b2873c1d67e5cab",
+  "current_index_sha256": "1983196b95c35c798478537ba4f39eadf525bb3f7e9eed2122adfee569f301e0",
+  "current_index_last_write_utc": "2026-11-10T13:02:07.9225435Z",
+  "current_entry": "assets/index-Ds8nksNz.js",
+  "current_chat_page": "assets/ChatPage-DCy_h7Ds.js",
+  "source_hash_mismatches": 0,
+  "browser_verification": "PASS: new chat, strategy scope enabled, independent analysis date visible",
+  "note": "A later frontend build changed the entry after deployment. It was preserved and checked in the browser; original deployment receipt is retained unchanged."
+}
