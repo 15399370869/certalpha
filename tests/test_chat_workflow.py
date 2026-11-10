@@ -240,8 +240,8 @@ def test_manager_full_model_plan_approve_implement_commit(tmp_path, monkeypatch)
     replies = [{'action': 'propose_plan', 'plan': plan()},
                plan()['steps'][0]['command'], {'action': 'finish_implementation'}]
     client = Mock(current_model='test-model')
-    client.chat.side_effect = lambda *args: json.dumps(replies.pop(0), ensure_ascii=False)
-    monkeypatch.setattr(ws, 'task_client', lambda *args: client)
+    client.chat.side_effect = lambda *args, **kwargs: json.dumps(replies.pop(0), ensure_ascii=False)
+    monkeypatch.setattr(ws, 'task_client', lambda *args, **kwargs: client)
     manager = ws.ChatManager()
     sess = manager._session('e2e')
     sess['messages'].append({'role': 'user', 'text': '生成策略，请先探索与计划'})

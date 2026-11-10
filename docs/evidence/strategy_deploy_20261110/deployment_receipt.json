@@ -1,0 +1,69 @@
+{
+  "before_pid": 79640,
+  "at_utc": "2026-11-10T12:56:20.808779+00:00",
+  "status": "DEPLOYED",
+  "files": [
+    {
+      "path": "certalpha/chat_progress.py",
+      "before_sha256": "3e7d672570be4095753ff412ed7ba8178fd4b46eccd05cb6916339b4d5f01a55",
+      "after_sha256": "035acc23683f84f253fe33a3fcc29d5023b0f700e4e0bbb5aebf1b54078628e3"
+    },
+    {
+      "path": "certalpha/research_chat.py",
+      "before_sha256": "90fd7749cb6faa9f3391eddb562462f60142275d7a390e7139a5de278359cfbc",
+      "after_sha256": "a537c2381c714932aa11e9ff42630a2829b6fd5afb13779755fcc9167e89ff92"
+    },
+    {
+      "path": "certalpha/strategy_agent.py",
+      "before_sha256": null,
+      "after_sha256": "31668914baf465049cb90d495a5b4dce03b21fa51aac3870c4dce7ec3e71d529"
+    },
+    {
+      "path": "scripts/prepare_strategy_market.py",
+      "before_sha256": null,
+      "after_sha256": "935aa237b7f97c53ea47bfbe8a5d1b542a5c99208c626c21ee1963f76dcf9b6c"
+    },
+    {
+      "path": "scripts/workspace_server.py",
+      "before_sha256": "3756e9f247a4ae38088782038b78bdf3e25b63c5fc0ea4dead31f8e41c422e96",
+      "after_sha256": "4a5280ead7887118ec8786b4ad284dcacef497acf49d722ed3b4a197f2a2481f"
+    },
+    {
+      "path": "webapp-ui/src/components/ChatProgress.tsx",
+      "before_sha256": "870b277ceb40b7ab6b4a92f65cab361bcceef34bfe76348cfc81d7f107ea76c9",
+      "after_sha256": "19894a3a57ae031065265912752b0e8eccf816dcc4b28b85bfb444722f6d838d"
+    },
+    {
+      "path": "webapp-ui/src/components/StrategyScope.tsx",
+      "before_sha256": null,
+      "after_sha256": "6ad12b5fb1c2c43751fb4a41bdbe2d9858072f3c041924990913fe899f4bd54d"
+    },
+    {
+      "path": "webapp-ui/src/lib/api.ts",
+      "before_sha256": "5da32902fccb735e03be424202c164f3bbf69bda685beaa52502c900eb921e8a",
+      "after_sha256": "a1e4202fdbaebb5a0c52819a6296f7f51b159b9655a57ca78115cd60978f42a7"
+    },
+    {
+      "path": "webapp-ui/src/lib/strategyTask.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "0fa605a62a65ac84d3c283948875c7c102f55bec8715dd1ba81fd2371455d4d6"
+    },
+    {
+      "path": "webapp-ui/src/lib/strategyTask.ts",
+      "before_sha256": null,
+      "after_sha256": "7f79fc419d6fbf47f2b6039cd5c0737d8503cfa81e7da12113f7992875339016"
+    },
+    {
+      "path": "webapp-ui/src/pages/ChatPage.tsx",
+      "before_sha256": "11908b3bd6b9f741c7499bbced7da78c1e42a02e039b665730e9c9f1f1481872",
+      "after_sha256": "ff306d86f3d2d66978fa2f159a4c3095a827370f7f15616ee9403ccf1fb97f97"
+    }
+  ],
+  "after_health": {
+    "service": "certalpha-workspace",
+    "pid": 80532,
+    "project_id": "46854759d0fef468bf233e7ae82a019760a394f60299be285084a2203acafd43",
+    "busy": false
+  },
+  "index_sha256": "fa66277585df78cb6046bc57232946eb33eb2af053bdac4f1b2873c1d67e5cab"
+}
