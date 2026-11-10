@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Download, FileUp, Search } from 'lucide-react'
+import { DataFieldImport } from '../components/DataFieldImport'
 
 type Security = { canonical: string; code: string; name: string; exchange: string; asof: string; match?: string }
 type Catalog = { sha256: string; count: number; asof: string; boundary: string }
@@ -29,6 +30,17 @@ function download(value: unknown, filename: string, plain = false) {
 }
 
 export function UniverseImportPage() {
+  const [mode, setMode] = useState('stocks')
+  return <div id="universe-import-page" className="mx-auto max-w-6xl space-y-5">
+    <nav aria-label="导入类型" className="flex flex-wrap gap-2 border-b border-line pb-3">
+      {[['stocks', '股票池清单'], ['fields', '数据字段映射']].map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} className={control + (mode === value ? ' border-brand text-brand' : '')} onClick={() => setMode(value)}>{label}</button>)}
+    </nav>
+    <div hidden={mode !== 'stocks'}><StockListImportPage /></div>
+    <div hidden={mode !== 'fields'}><DataFieldImport /></div>
+  </div>
+}
+
+function StockListImportPage() {
   const [catalog, setCatalog] = useState<Catalog | null>(null), [catalogLoaded, setCatalogLoaded] = useState(false)
   const [text, setText] = useState(''), [query, setQuery] = useState(''), [suggestions, setSuggestions] = useState<Security[]>([])
   const [active, setActive] = useState(-1), [composing, setComposing] = useState(false)
@@ -88,7 +100,7 @@ export function UniverseImportPage() {
     } catch (e) { setError(String(e)) } finally { setBusy(false) }
   }
   const selected = Object.values(choices).filter(Boolean).length
-  return <div id="universe-import-page" className="mx-auto max-w-6xl space-y-6">
+  return <div className="mx-auto max-w-6xl space-y-6">
     <header><h1 className="text-xl font-semibold text-ink">股票池导入</h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">从清单或截图整理研究对象，核对证券身份后保存版本。支持 CSV、XLSX、文本和图片，每次最多 2000 行、2 MiB。</p>
     </header>
