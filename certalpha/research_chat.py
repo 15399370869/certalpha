@@ -32,6 +32,7 @@ from urllib import request as _urlreq
 
 from .hermes_bridge import HermesBridge
 from .llm_adapter import _extract_json
+from .chat_reply import FORMAT_ERROR, looks_like_protocol, recover_reply
 
 MAX_TURNS = 8                 # 一次用户输入内最多工具往返
 PAPER_MAX_TURNS = 24          # 论文分页工作流；另保留一次禁止工具的收尾调用
@@ -42,7 +43,8 @@ FETCH_CHARS = 14000           # 回喂给模型的单页正文上限
 PDF_TEXT_REPLY_CHARS = 24000  # 原论文抽取文本回喂上限（完整文本仍写入 RAG）
 ARXIV_COOLDOWN_SECONDS = 300  # 遇到 429 后不在同一限流窗口重复撞 arXiv
 _PAPER_INTENT_RE = re.compile(
-    r"(?:论文|文献|精读|原文|paper|literature|article|经济假设|因子假设)", re.I)
+    r"(?:论文|文献|精读|原文|paper|literature|article|经济假设|因子(?:研究)?假设)", re.I)
+_HYPOTHESIS_REQUEST_RE = re.compile(r"(?:提出|构造|生成|改写).{0,40}(?:因子(?:研究)?假设|经济假设)")
 
 
 _USER_FACTOR_NAME_RE = re.compile(
@@ -1508,6 +1510,10 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
                                 结论/可挖掘因子方向/引用来源)
 - {"action":"reply","text":"给用户的话"}                    结束本轮, 回复用户
 
+reply 是最终回答，不得仅回复“我先检索/接下来分析”就结束。需要工具时输出工具动作。
+JSON 的 text 字符串必须正确转义：换行编码为 \\n，LaTeX 反斜杠必须双写；
+不要把整个 JSON 对象再嵌入 text。正文使用 Markdown，公式用 $...$ 或 $$...$$。
+
 纪律: citations 只允许引用本轮工具结果中出现过的来源编号/URL, 禁止编造;
 正文只基于已抓取文本; 精读概要的"可挖掘因子方向"须说明经济机制与数学形式。
 凡用户要求论文/文献/精读/经济假设/因子假设，最终 reply 和 save_digest 前至少要有一篇
@@ -1752,6 +1758,13 @@ class ChatSession:
         except WorkflowError as exc:
             self._emit({'type': 'tool', 'action': act, 'ok': False,
                         'dur_ms': 0, 'preview': str(exc)})
+            if (getattr(self, '_turn_hypothesis_requested', False)
+                    and not getattr(self, '_turn_workflow_repaired', False)):
+                self._turn_workflow_repaired = True
+                return ('[工作流已阻止，未执行任何该操作] ' + str(exc) +
+                        '。用户要求提出假设和验证方法，不要求执行验证。请停止申请执行工具，'
+                        '直接 reply 给出假设、反证条件、所需数据与验证设计及 contract。'
+                        '尚未运行的核验明确标为待核验草稿；不得声称已通过检查。')
             return '__REPLY__[工作流已阻止] ' + str(exc)
 
     def _dispatch_once(self, cmd: dict) -> str:
@@ -1776,6 +1789,12 @@ class ChatSession:
             if act == "search_papers":
                 out = self.tools.search_papers(
                     str(cmd.get("query", "")), int(cmd.get("max", 5)))
+                if getattr(self, '_turn_hypothesis_requested', False) and self.tools.sources:
+                    out += ('\n[下一步] 用户需要一个假设，不是更多检索列表。'
+                            '从上述结果选择一篇直接相关论文，下一步调用 download_paper_pdf，'
+                            'source 使用结果中的论文 URL 或编号；之后读取相关原文并提出假设。'
+                            '只有本次结果均不相关时才改用更精确的检索词。'
+                            '不得把“准备检索”或“准备下载”作为最终回答。')
             elif act == "download_paper_pdf":
                 out = self.tools.download_paper_pdf(cmd.get("source", ""))
                 self._turn_pdf_requirement_satisfied = (
@@ -1891,25 +1910,43 @@ class ChatSession:
                     required_fields=cmd.get('observable_fields')), ensure_ascii=False)
             elif act == "reply":
                 text = str(cmd.get("text", ""))
+                nested = recover_reply(text)
+                if nested is not None:
+                    # A nested contract cannot acquire authority by being displayed.
+                    return '[回复格式错误] text 中不能再嵌套动作对象，请输出一个 reply 及其正文。'
+                if looks_like_protocol(text) and re.search(r'"action"\s*:', text):
+                    return '__REPLY__' + FORMAT_ERROR
                 if self._turn_requires_pdf and not self._turn_pdf_requirement_satisfied:
                     self._turn_pdf_gate_rejections += 1
                     if self._turn_pdf_gate_rejections <= 1:
                         return (
                             "[论文原文门禁] 当前没有一篇同时满足“PDF 已本地落盘、"
-                            "SHA256 已记录、正文已成功抽取”的论文。请先 search_papers，"
-                            "再调用 download_paper_pdf；未完成前不能输出论文级结论。")
+                            "SHA256 已记录、正文已成功抽取”的论文。"
+                            "已有相关检索结果时不要继续搜索；立即调用 download_paper_pdf，"
+                            "source 传入拟引用论文的 URL 或编号；没有相关结果才 search_papers。"
+                            "未完成前不能输出论文级结论。")
                     return "__REPLY__" + (
                         "本轮未形成论文级结论：原论文 PDF 尚未成功下载、校验并完成正文抽取。"
                         "系统已阻止用摘要替代原文。请检查网络或更换可下载的论文来源后重试。")
                 contract = cmd.get("contract")
+                if getattr(self, '_turn_hypothesis_requested', False) and (not isinstance(contract, dict) or not contract):
+                    if not self._turn_hypothesis_repaired:
+                        self._turn_hypothesis_repaired = True
+                        return ('[回答未完成·仅补全一次] 用户要求可证伪的因子研究假设、所需数据与验证方法。'
+                                '不能只回复检索计划；请基于已取得材料给出七节正文及 contract，'
+                                '明确反证条件、所需字段、时点约束和样本外验证；无证据则说明缺口。')
+                    return '__REPLY__本轮尚未形成完整的因子研究假设、所需数据与验证方法。已停止继续检索；未将进度说明作为研究结论。'
                 from .formula_validation import validate_formula, reply_expressions
                 formulas = reply_expressions(text)
                 if isinstance(contract, dict) and contract.get('expression'):
                     formulas.insert(0, str(contract['expression']))
+                checked_expression = ''
                 try:
                     for expr in dict.fromkeys(formulas):
+                        checked_expression = expr
                         validate_formula(expr)
                     if isinstance(contract, dict) and contract.get('expression'):
+                        checked_expression = str(contract['expression'])
                         if 'observable_fields' not in contract:
                             raise ValueError('合同缺 observable_fields；先列出实现经济假设所需的公式输入字段')
                         validate_formula(str(contract['expression']),
@@ -1919,6 +1956,9 @@ class ChatSession:
                     if not getattr(self, '_turn_formula_repaired', False):
                         self._turn_formula_repaired = True
                         return ('[公式前置校验失败·仅修正一次] ' + str(exc) +
+                            '\n失败的表达式：' + json.dumps(checked_expression, ensure_ascii=False) +
+                            '\ncontract.expression 必须是单个可执行 DSL 表达式，不含赋值、LaTeX、'
+                            '代码围栏或说明文字。正文中的可执行候选须同步修正。'
                             '。重新核对可观测变量、公式和正文的一致性；不得调用挖掘或导出工具。'
                             '不能修正则 reply 如实说明阻断原因，不提供占位公式。')
                     return '__REPLY__本轮候选公式未通过校验，未交付可执行因子或生成策略。原因：' + str(exc)
@@ -2054,7 +2094,11 @@ class ChatSession:
                   '尚未核实什么；无法支持的假设/因子标为待检验草稿，不得编造原文或结果。'
                   '下载不等于精读；证据不齐时只报告进度和缺口。')
         try:
-            cmd = _extract_json(self.client.chat(CHAT_SYSTEM, prompt))
+            raw = self.client.chat(CHAT_SYSTEM, prompt)
+            try:
+                cmd = _extract_json(raw)
+            except ValueError:
+                cmd = recover_reply(raw)
             if not isinstance(cmd, dict) or cmd.get('action') != 'reply':
                 raise ValueError('收尾仍请求工具')
             result = self._exec_once(cmd)
@@ -2074,6 +2118,9 @@ class ChatSession:
         self._turn_approved_name = _user_approved_factor_name(user_text)
         self._turn_confirm_authorized = _user_approved_confirmation(user_text)
         self._turn_terminal_reply = ""
+        self._turn_hypothesis_requested = bool(_HYPOTHESIS_REQUEST_RE.search(user_text))
+        self._turn_hypothesis_repaired = False
+        self._turn_workflow_repaired = False
         self._turn_tool_cache = {}
         self._turn_repeat_streak = 0
         from .chat_research_state import is_followup, source_context, restore_sources
@@ -2105,6 +2152,12 @@ class ChatSession:
                 '[本轮为前文追问] 延续历史中的论文、经济假设与候选，禁止重新搜索或随机换论文。'
                 '已有原文从会话来源账本读取；旧回答不等于证据。只要求表达式时不要先索要名称。'
                 '缺少具体字段就报告缺口，不得用价格占位式替换原经济机制。'})
+        if self._turn_hypothesis_requested:
+            convo.append({'role': 'system', 'content':
+                '[本轮交付] 用户需要一个可证伪假设、所需数据和验证方法。'
+                '完成必要的原文阅读后交付七节研究草稿及 contract。'
+                '验证方法是设计说明，不等于批准执行；不要为回答问题调用挖掘、导出、'
+                '保存、金融NLI等需要计划批准的动作，未运行的验证标为待核验。'})
         if self.tools.paper_context_required:
             from .nature_skills import reading_guidance
             try:
@@ -2134,10 +2187,21 @@ class ChatSession:
                 if not isinstance(cmd, dict):
                     raise ValueError('工具命令必须是JSON对象')
             except ValueError:
+                recovered = recover_reply(raw)
+                if recovered is not None:
+                    # Recovery is reply-only and still uses all normal gates.
+                    out = self._exec_once(recovered)
+                    if out.startswith('__REPLY__'):
+                        reply_text = out[len('__REPLY__'):]
+                        self._emit({'type': 'reply', 'text': reply_text})
+                        break
+                    convo.append({'role': 'assistant', 'content': raw})
+                    convo.append({'role': 'user', 'content': out})
+                    continue
                 # 协议自愈(2026-09-10 部署审计): 模型偶尔在动作轮吐出畸形 JSON
                 # (如 "max":5" 多一个引号)。此前直接把原始 JSON 当"人话"回给用户 ——
                 # 评委端表现为 agent 突然说机器话。先纠偏重试一次, 仍失败才回退。
-                if not json_retried and raw.strip().startswith("{"):
+                if not json_retried and looks_like_protocol(raw):
                     json_retried = True
                     convo.append({"role": "assistant", "content": raw})
                     convo.append({"role": "user", "content":
@@ -2145,6 +2209,10 @@ class ChatSession:
                         " JSON 动作对象(注意引号配对), 或改用 {\"action\":\"reply\",\"text\":...} "
                         "用人话汇报。"})
                     continue
+                if looks_like_protocol(raw):
+                    reply_text = FORMAT_ERROR
+                    self._emit({'type': 'reply', 'text': reply_text})
+                    break
                 if self._turn_requires_pdf and not self._turn_pdf_requirement_satisfied:
                     self._turn_pdf_gate_rejections += 1
                     if self._turn_pdf_gate_rejections <= 1:
@@ -2161,6 +2229,7 @@ class ChatSession:
                 out = self._exec_once({'action': 'reply', 'text': raw.strip()})
                 if out.startswith('__REPLY__'):
                     reply_text = out[len('__REPLY__'):]
+                    self._emit({'type': 'reply', 'text': reply_text})
                     break
                 convo.append({'role': 'assistant', 'content': raw})
                 convo.append({'role': 'user', 'content': out})

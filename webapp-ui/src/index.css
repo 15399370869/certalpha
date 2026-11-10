@@ -255,6 +255,9 @@ button, a, select, input, textarea {
   padding: .55rem .7rem;
 }
 .answer-formula-block .katex-display { min-width: max-content; margin: .15rem 0; }
+.assistant-answer .katex { white-space: normal; }
+.answer-quote { border-left: 3px solid var(--color-brand); padding-left: .75rem; margin: .25rem 0; }
+.answer-math-fallback { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9em; }
 .answer-code {
   overflow-x: auto;
   border: 1px solid rgba(35,40,56,.95);

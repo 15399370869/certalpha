@@ -6,76 +6,13 @@ import {
   AlertTriangle, BookOpenText, Code2, Route,
 } from 'lucide-react'
 import { TexText } from './TexText'
+import { parseMarkdown } from '../lib/answerMarkdown'
+import type { Block } from '../lib/answerMarkdown'
+import { answerText } from '../lib/answerText'
 import { createContext, useContext, useState } from 'react'
 import { answerKind, safeSourceUrl } from '../lib/answerPresentation'
 import type { AnswerSource } from '../lib/answerPresentation'
 const SourcesContext = createContext<AnswerSource[]>([])
-
-type Block =
-  | { kind: 'heading'; level: number; text: string }
-  | { kind: 'paragraph'; text: string }
-  | { kind: 'list'; ordered: boolean; items: string[] }
-  | { kind: 'table'; headers: string[]; rows: string[][] }
-  | { kind: 'code'; lang: string; text: string }
-  | { kind: 'formula'; text: string }
-
-function splitCells(line: string): string[] {
-  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((x) => x.trim())
-}
-function isTableDivider(line: string): boolean {
-  const cells = splitCells(line)
-  return cells.length >= 2 && cells.every((x) => /^:?-{2,}:?$/.test(x))
-}
-
-function parseMarkdown(source: string): Block[] {
-  const lines = source.replace(/\r\n?/g, '\n').split('\n'); const blocks: Block[] = []; let i = 0
-  while (i < lines.length) {
-    const raw = lines[i]; const line = raw.trim()
-    if (!line || /^---+$/.test(line)) { i += 1; continue }
-    const fence = line.match(/^```\s*([\w+-]*)\s*$/)
-    if (fence) {
-      const code: string[] = []; i += 1
-      while (i < lines.length && !/^```\s*$/.test(lines[i].trim())) { code.push(lines[i]); i += 1 }
-      if (i < lines.length) i += 1
-      blocks.push({ kind: 'code', lang: fence[1] || 'text', text: code.join('\n').trim() }); continue
-    }
-    const heading = line.match(/^(#{1,6})\s+(.+?)\s*#*$/)
-    if (heading) { blocks.push({ kind: 'heading', level: heading[1].length, text: heading[2].trim() }); i += 1; continue }
-    if (line.startsWith('$$')) {
-      const formula: string[] = []; const first = line.slice(2)
-      if (first.endsWith('$$')) { blocks.push({ kind: 'formula', text: first.slice(0, -2).trim() }); i += 1; continue }
-      if (first) formula.push(first); i += 1
-      while (i < lines.length && !lines[i].trim().endsWith('$$')) { formula.push(lines[i]); i += 1 }
-      if (i < lines.length) { formula.push(lines[i].trim().replace(/\$\$$/, '')); i += 1 }
-      blocks.push({ kind: 'formula', text: formula.join('\n').trim() }); continue
-    }
-    if (line.startsWith('\\[') && line.endsWith('\\]')) { blocks.push({ kind: 'formula', text: line.slice(2, -2).trim() }); i += 1; continue }
-    if (line.includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1].trim())) {
-      const headers = splitCells(line); const rows: string[][] = []; i += 2
-      while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim()) { rows.push(splitCells(lines[i])); i += 1 }
-      blocks.push({ kind: 'table', headers, rows }); continue
-    }
-    const listMatch = line.match(/^([-*+]\s+|\d+[.)]\s+)/)
-    if (listMatch) {
-      const ordered = /^\d/.test(listMatch[1]); const items: string[] = []
-      while (i < lines.length) {
-        const m = lines[i].trim().match(/^([-*+]\s+|\d+[.)]\s+)(.*)$/)
-        if (!m || (/^\d/.test(m[1]) !== ordered)) break
-        items.push(m[2].trim()); i += 1
-      }
-      blocks.push({ kind: 'list', ordered, items }); continue
-    }
-    const paragraph: string[] = [raw.trim()]; i += 1
-    while (i < lines.length) {
-      const next = lines[i].trim()
-      if (!next || /^#{1,6}\s+/.test(next) || /^```/.test(next) || next.startsWith('$$') || next.startsWith('\\[')
-          || /^([-*+]\s+|\d+[.)]\s+)/.test(next) || (next.includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1].trim()))) break
-      paragraph.push(next); i += 1
-    }
-    blocks.push({ kind: 'paragraph', text: paragraph.join('\n') })
-  }
-  return blocks
-}
 
 function headingKind(text: string): 'conclusion' | 'risk' | 'evidence' | 'mechanism' | 'suggestion' | 'plain' {
   if (/结论|摘要|核心结果|先看结论/.test(text)) return 'conclusion'
@@ -119,8 +56,9 @@ function SourceRecord({ source }: { source: AnswerSource }) {
 
 function InlineText({ text }: { text: string }) {
   const sources = useContext(SourcesContext)
-  const parts = text.split(/(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[[^\]\n]+\]\([^\s)]+\)|\[\d+\])/g).filter(Boolean)
+  const parts = text.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$|\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[[^\]\n]+\]\([^\s)]+\)|\[\d+\])/g).filter(Boolean)
   return <>{parts.map((part, i) => {
+    if (/^(?:\$|\\\[|\\\()/.test(part)) return <TexText key={i} text={part} />
     if (/^\*\*[^*]+\*\*$/.test(part) || /^__[^_]+__$/.test(part)) return <strong key={i} className="font-semibold text-ink"><InlineText text={part.slice(2, -2)} /></strong>
     if (/^`[^`]+`$/.test(part)) return <code key={i} className="answer-inline-code">{part.slice(1, -1)}</code>
     const citation = part.match(/^\[(\d+)\]$/)
@@ -134,6 +72,7 @@ function InlineText({ text }: { text: string }) {
 }
 
 function renderBlock(block: Block, key: string) {
+  if (block.kind === 'quote') return <blockquote key={key} className="answer-quote">{block.blocks.map((b, i) => renderBlock(b, `${key}-${i}`))}</blockquote>
   if (block.kind === 'heading') {
     const kind = headingKind(block.text)
     return <div key={key} className={`answer-section-heading ${headingTone(kind)}`}><span className="flex items-center gap-1.5">{headingIcon(kind)}<span>{block.text}</span></span></div>
@@ -150,7 +89,8 @@ function renderBlock(block: Block, key: string) {
 
 export function AssistantAnswer({ text, question = '', sources = [] }: { text: string; question?: string; sources?: AnswerSource[] }) {
   const [showOriginal, setShowOriginal] = useState(false)
-  const source = String(text ?? '').trim(); if (!source) return null
+  const original = String(text ?? '').trim(); if (!original) return null
+  const { text: source, notice } = answerText(original)
   const blocks = parseMarkdown(source)
   const kind = answerKind(question)
   // Keep every block, including long opening paragraphs and qualification text.
@@ -160,7 +100,8 @@ export function AssistantAnswer({ text, question = '', sources = [] }: { text: s
       <span>{kind}{sources.length > 0 ? ` · ${sources.length} 条来源记录，支持关系待核验` : ''}</span>
       <button type="button" aria-pressed={showOriginal} onClick={() => setShowOriginal(v => !v)} className="rounded px-2 py-1 text-brand hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-brand">{showOriginal ? '返回排版阅读' : '查看完整原文'}</button>
     </div>
-    {showOriginal ? <pre className="whitespace-pre-wrap break-words text-sm leading-7">{source}</pre> : <div className="answer-body">{blocks.map((block, i) => renderBlock(block, `${block.kind}-${i}`))}</div>}
+    {notice && <p className="text-xs text-muted">{notice}</p>}
+    {showOriginal ? <pre className="whitespace-pre-wrap break-words text-sm leading-7">{original}</pre> : <div className="answer-body">{blocks.map((block, i) => renderBlock(block, `${block.kind}-${i}`))}</div>}
     {sources.length > 0 && <details className="border-t border-line pt-2"><summary className="cursor-pointer text-xs text-brand">查看本轮来源记录（{sources.length}）</summary>
       <p className="mt-2 text-xs text-muted">引用编号可展开对应记录。记录来自本轮可用来源快照；文件校验不等于主张或策略效果通过验证。</p>
       {sources.map((s, i) => <section key={`${s.n}-${i}`} className="border-b border-line py-2"><div className="text-xs text-muted">[{s.n}]</div><SourceRecord source={s} /></section>)}

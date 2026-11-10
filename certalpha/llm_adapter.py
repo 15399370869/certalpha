@@ -87,6 +87,7 @@ class OpenAICompatClient:
     timeout_s: int = 180
     max_tokens: int = 4096
     stream: bool = True
+    response_format: dict | None = None
     last_transport: str = field(default="", init=False)
     last_model: str = field(default="", init=False)
 
@@ -140,14 +141,17 @@ class OpenAICompatClient:
     def chat(self, system: str, user: str) -> str:
         if cancelled_now():                      # 中断检查: 边界一
             raise LLMCancelled("已中断")
-        payload = json.dumps({
+        request_body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "stream": self.stream,
-        }).encode()
+        }
+        if self.response_format is not None:
+            request_body["response_format"] = self.response_format
+        payload = json.dumps(request_body).encode()
         last_err: Exception | None = None
         tid = threading.get_ident()
         for attempt in range(self.max_retries):

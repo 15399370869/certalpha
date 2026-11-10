@@ -2064,7 +2064,8 @@ class ChatManager:
             return cancel is not None and cancel.is_set()
 
         try:
-            client = task_client(llm, 'research_chat')
+            client = task_client(llm, 'research_chat',
+                                 response_format={"type": "json_object"}, max_tokens=8192)
             cs = sess.get("chat_session")
             if cs is None:
                 cs = ChatSession(client, bridge=HermesBridge().load(),
