@@ -11,6 +11,8 @@ import { extractExpression, extractExpressions, resolveChatModel } from '../lib/
 import { useWorkspace } from '../state'
 import { ApiSettingsModal } from '../components/ApiSettingsModal'
 import { ChatProgress, secondsDuration } from '../components/ChatProgress'
+import { StrategyScope, StrategyEvidence } from '../components/StrategyScope'
+import { buildStrategyTask, emptyStrategyDraft } from '../lib/strategyTask'
 import { ChatActions, lastQuestion } from '../components/ChatActions'
 import { ChatWorkflow } from '../components/ChatWorkflow'
 import type { WorkflowAction } from '../lib/api'
@@ -81,6 +83,9 @@ export function ChatPage() {
   const [mode, setMode] = useState<ChatMode>('ai')
   const [manual, setManual] = useState({ name: '', expression: '', family: 'reversal', mechanism: '' })
   const [input, setInput] = useState('')
+  const [strategyEnabled, setStrategyEnabled] = useState(false)
+  const [strategyDraft, setStrategyDraft] = useState(emptyStrategyDraft)
+  const strategyMode = strategyEnabled || Boolean(snap?.strategyTask)
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [sending, setSending] = useState(false)
   const [workflowBusy, setWorkflowBusy] = useState(false)
@@ -263,6 +268,10 @@ export function ChatPage() {
     if (workflowBusyRef.current && !approvedContinuation) return
     const msg = (text ?? input).trim()
     if ((!msg && attachments.length === 0) || sendingRef.current || readingAttachmentsRef.current || running) return
+    let strategyTask = snap?.strategyTask?.parameters
+    try {
+      if (!strategyTask && strategyEnabled) strategyTask = buildStrategyTask(strategyDraft)
+    } catch (error) { setErr((error as Error).message); return }
     sendingRef.current = true
     sendEpochRef.current += 1
     const submittedTs = nowTs()
@@ -284,18 +293,19 @@ export function ChatPage() {
       model: prev?.model ?? '', override: prev?.override ?? '',
       messages: [...(prev?.messages ?? []),
         { role: 'user', text: msg + (attached ? `\n\n📎 已附加 ${attachments.length} 个附件` : ''), ts: submittedTs }],
-      events: [], progress: prev?.progress, workflow: prev?.workflow,
+      events: [], progress: prev?.progress, workflow: prev?.workflow, strategyTask: prev?.strategyTask,
     }))
     try {
       // Explicit choice, existing session, then provider default; never list order.
       const effective = selectedModel || undefined
       // §6.3 requestId: 同文本重试复用编号 —— 服务端命中缓存直接回放, 不重复执行
       const full = msg + attached
-      const rid = !regenerate && reqRidRef.current?.msg === full
+      const requestKey = JSON.stringify([sessionId, full, effective, strategyTask])
+      const rid = !regenerate && reqRidRef.current?.msg === requestKey
         ? reqRidRef.current.rid
         : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-      reqRidRef.current = { rid, msg: full }
-      const s = await api.chatSend(sessionId, full, effective, rid)
+      reqRidRef.current = { rid, msg: requestKey }
+      const s = await api.chatSend(sessionId, full, effective, rid, strategyTask)
       reqRidRef.current = null
       setSessionId(s.id)
       localStorage.setItem(SID_KEY, s.id)
@@ -364,6 +374,8 @@ export function ChatPage() {
     if (sendingRef.current) return
     localStorage.removeItem(SID_KEY)
     setSessionId('')
+    setStrategyEnabled(false)
+    setStrategyDraft(emptyStrategyDraft())
     setSnapshotState('ready')
     setSnap(null)
     setErr('')
@@ -376,6 +388,8 @@ export function ChatPage() {
 
   const openSession = (sid: string) => {
     if (sendingRef.current || sid === sessionId) return
+    setStrategyEnabled(false)
+    setStrategyDraft(emptyStrategyDraft())
     setSnapshotState('loading')
     setErr('')
     pollFailRef.current = 0
@@ -558,6 +572,8 @@ export function ChatPage() {
         : <p role="alert" className="text-xs text-bad">{err}</p>)}
       {mode === 'ai' ? (
         <>
+          <StrategyScope enabled={strategyEnabled} setEnabled={setStrategyEnabled} draft={strategyDraft} setDraft={setStrategyDraft}
+            locked={Boolean(snap?.messages.length) || sending || Boolean(running)} fixed={snap?.strategyTask?.parameters} />
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -855,7 +871,7 @@ export function ChatPage() {
           <header className="relative flex items-center justify-between border-b border-line px-5 py-3">
             <div className="flex items-center gap-2">
               <Bot size={16} className="text-brand" aria-hidden />
-              <span className="text-sm font-semibold">AI 因子研究台</span>
+              <span className="text-sm font-semibold">{strategyMode ? '策略问股 · 条件与证据' : 'AI 因子研究台'}</span>
             </div>
             <div className="flex items-center gap-2 text-xs">
               {running ? (
@@ -931,10 +947,10 @@ export function ChatPage() {
           </header>
 
           <div className="chat-transcript min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
-            <ChatWorkflow state={snap?.workflow} busy={running || sending} actionBusy={workflowBusy}
+            {!strategyMode && <ChatWorkflow state={snap?.workflow} busy={running || sending} actionBusy={workflowBusy}
               onAction={action => { void workflowAction(action) }}
-              onContinue={() => { void send('继续当前已批准计划中的未完成步骤，不重复任何已尝试步骤。', true) }} />
-            <HypothesisContractCard onStart={() => setInput('请围绕以下主题生成带可信经济理论与来源证据的因子假设：')} />
+              onContinue={() => { void send('继续当前已批准计划中的未完成步骤，不重复任何已尝试步骤。', true) }} />}
+            {!strategyMode && <HypothesisContractCard onStart={() => setInput('请围绕以下主题生成带可信经济理论与来源证据的因子假设：')} />}
             {lifecycle && <FactorLifecycleCard lifecycle={lifecycle} />}
             {items.map((it, i) =>
               it.kind === 'msg'
@@ -1078,6 +1094,7 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
 }
 
 function EventLine({ ev, model }: { ev: ChatEvent; model?: string }) {
+  if (ev.type === 'strategy_observation') return <StrategyEvidence result={ev.result} />
   const [open, setOpen] = useState(false)
   if (ev.type === 'tool_start') return <p className="text-xs text-muted">正在执行：{ev.action}</p>
   if (ev.type === 'switch') {

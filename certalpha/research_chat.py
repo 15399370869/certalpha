@@ -1687,6 +1687,13 @@ class ChatSession:
     # ------------------------------------------------------------------
     def _exec(self, cmd: dict) -> str:
         """Reuse identical observations within this user turn, never replay effects."""
+        from .strategy_agent import guard_command
+        try:
+            guard_command(getattr(self, 'strategy_task', None), cmd)
+        except ValueError as exc:
+            self._emit({'type':'tool', 'action':str(cmd.get('action','')), 'ok':False,
+                        'dur_ms':0, 'preview':str(exc)})
+            return '__REPLY__' + str(exc)
         act = str(cmd.get('action', ''))
         from .chat_workflow import EFFECT_ACTIONS, CONTROL_ACTIONS
         if act in {'reply', *EFFECT_ACTIONS, *CONTROL_ACTIONS}:
@@ -1728,6 +1735,15 @@ class ChatSession:
         return out
 
     def _exec_once(self, cmd: dict) -> str:
+        from .strategy_agent import guard_command
+        try:
+            guard_command(getattr(self, 'strategy_task', None), cmd)
+        except ValueError as exc:
+            return '__REPLY__' + str(exc)
+        if cmd.get('action') == 'assess_strategy':
+            if not getattr(self, 'strategy_observation', None):
+                return '请先在界面明确策略任务范围；不能由模型填写或推测标的和时点。'
+            return json.dumps(self.strategy_observation, ensure_ascii=False)
         workflow = getattr(self, 'workflow', None)
         if workflow is None:
             return self._dispatch_once(cmd)
@@ -2112,6 +2128,21 @@ class ChatSession:
 
     def send(self, user_text: str) -> str:
         """处理一次用户输入, 返回面向用户的回复文本。"""
+        if getattr(self, 'strategy_task', None):
+            from .strategy_agent import assess, render_observation, guard_question
+            try:
+                guard_question(self.strategy_task, user_text)
+            except ValueError as exc:
+                return str(exc)
+            self.strategy_observation = assess(self.strategy_task,
+                expected_evidence=getattr(self, 'strategy_evidence_identity', None))
+            if not getattr(self, 'strategy_evidence_identity', None) and self.strategy_observation['evidence']:
+                self.strategy_evidence_identity = self.strategy_observation['evidence']
+            self._emit({'type':'strategy_observation', 'result':self.strategy_observation})
+            if self.strategy_observation['status'] == 'data_insufficient':
+                reply = render_observation(self.strategy_observation)
+                self.history.extend([{'role':'user','content':user_text}, {'role':'assistant','content':reply}])
+                return reply
         # 仅认可当前这条用户输入中的显式命名；不沿用旧名称，防止陈旧授权在后续轮次
         # 被模型拿来触发真实预筛。
         self._turn_mine_calls = 0
@@ -2146,6 +2177,13 @@ class ChatSession:
         ]
         if self.workflow is not None:
             convo.insert(1, {'role': 'system', 'content': self.workflow.prompt()})
+        if getattr(self, 'strategy_task', None):
+            convo.insert(1, {'role':'system', 'content':
+                '[只读策略问股] 仅解释以下服务器数据观察。不能据此给出已确认的买卖许可或胜率。'
+                '当前模式不能预筛、生成代码、写知识库或提交确认；需要这些操作时说明进入相应研究流程。'
+                'assess_strategy 工具无参数，复用本轮凭证。低波动是相对因子，单只值不能确定买入。'
+                '多策略方向来自不同期限和机制，冲突时逐条说明，禁止多数票或自造置信概率。\n' +
+                json.dumps(self.strategy_observation, ensure_ascii=False)})
         convo.insert(2, {'role': 'system', 'content': source_context(self.tools.sources)})
         if self._turn_continuation:
             convo.insert(3, {'role': 'system', 'content':

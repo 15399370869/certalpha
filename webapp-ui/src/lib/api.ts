@@ -546,7 +546,17 @@ export interface ChatMessage {
   model?: string
 }
 
+export interface StrategyTaskParameters {
+  stocks: string[]; as_of: string; signal_date: string; horizon_sessions: number; strategies: string[]
+}
+export interface StrategyObservation {
+  status: string; task_hash: string; evidence_hash: string; parameters: StrategyTaskParameters
+  missing: string[]; evidence: Record<string, string>
+  observations: { stock: string; strategy: string; name: string; status: string; direction: string
+    value: number | null; conditions_met: string[]; conditions_missed: string[]; invalidation: string }[]
+}
 export type ChatEvent =
+  | { ts: string; type: 'strategy_observation'; result: StrategyObservation }
   | { ts: string; type: 'tool_start'; action: string; detail?: string }
   | { ts: string; type: 'tool'; action: string; ok: boolean; dur_ms: number; preview: string; mine_budget_used?: number | null; mine_budget_limit?: number | null }
   | { ts: string; type: 'switch'; text: string }
@@ -607,6 +617,7 @@ export interface ChatWorkflowState {
 }
 
 export interface ChatSnapshot {
+  strategyTask?: { parameters: StrategyTaskParameters; task_hash: string } | null
   workflow?: ChatWorkflowState
   progress?: ChatProgressRecord[]
   id: string
@@ -877,8 +888,8 @@ export const api = {
   // requestId(§6.3): 网络重试携带同一编号, 服务端命中缓存直接回放, 不重复执行
   chatWorkflow: (sessionId: string, action: WorkflowAction, planHash: string, version: number) =>
     post<ChatSnapshot>('/api/workspace/chat/workflow', { sessionId, action, planHash, version }),
-  chatSend: (sessionId: string, message: string, model?: string, requestId?: string) =>
-    post<ChatSnapshot>('/api/workspace/chat', { sessionId, message, model, requestId }),
+  chatSend: (sessionId: string, message: string, model?: string, requestId?: string, strategyTask?: StrategyTaskParameters) =>
+    post<ChatSnapshot>('/api/workspace/chat', { sessionId, message, model, requestId, strategyTask }),
   // §6.2 服务器权威活动任务表(刷新恢复, 不依赖浏览器内存)
   activeTasks: () => get<ActiveTasksResponse>('/api/workspace/tasks/active'),
   // §6.1 任务取消: 排队出队/运行中杀子进程树

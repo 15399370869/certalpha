@@ -1703,6 +1703,8 @@ class ChatManager:
             "created": str(sess.get("created", "")),
             "model": str(sess.get("model", "")),
             "llm_task": sess.get("llm_task"),
+            "strategy_task": sess.get("strategy_task"),
+            "strategy_evidence_identity": sess.get("strategy_evidence_identity"),
             "model_override": str(sess.get("model_override", "")),
             "title": str(sess.get("title", "")),
             "group": str(sess.get("group", "")),
@@ -1769,6 +1771,8 @@ class ChatManager:
                     "research_sources": row.get('research_sources', []),
                     "chat_session": None, "model": str(row.get("model", "")),
                     "llm_task": row.get("llm_task"),
+                    "strategy_task": row.get("strategy_task"),
+                    "strategy_evidence_identity": row.get("strategy_evidence_identity"),
                     "model_override": str(row.get("model_override", "")),
                     "title": str(row.get("title", "")),
                     "group": group,
@@ -1798,10 +1802,12 @@ class ChatManager:
         ev = {"ts": _now_ms(), **ev}
         with self.lock:
             sess["events"].append(ev)
+            if ev.get('type') == 'strategy_observation' and not sess.get('strategy_evidence_identity'):
+                sess['strategy_evidence_identity'] = ev['result'].get('evidence') or None
             record_progress(sess, ev)
             if len(sess["events"]) > 200:
                 del sess["events"][:100]
-            if ev.get('type') in ('sources', 'tool_start', 'tool'):
+            if ev.get('type') in ('sources', 'tool_start', 'tool', 'strategy_observation'):
                 self._persist_locked()
 
     # ------------------------------------------------------------------
@@ -1825,7 +1831,7 @@ class ChatManager:
             return True
 
     def start_turn(self, message: str, llm: dict,
-                   sid: str = "") -> tuple[str, dict | None]:
+                   sid: str = "", strategy_task=None) -> tuple[str, dict | None]:
         """返回 (sid, error_response)。传已有 sid 则续用会话(多轮共享记忆)。"""
         import uuid
         sid = sid if sid in self.sessions else \
@@ -1834,6 +1840,14 @@ class ChatManager:
         with self.lock:
             if sess["status"] == "running":
                 return sid, {"error": "上一轮对话仍在进行中, 请稍候"}
+            from certalpha.strategy_agent import bind_task, guard_question
+            try:
+                if strategy_task is not None and not sess.get('strategy_task') and sess.get('messages'):
+                    raise ValueError('已有研究会话不能改为策略问股，请新建会话')
+                bound_strategy = bind_task(strategy_task, sess.get('strategy_task'))
+                guard_question(bound_strategy, message)
+            except (ValueError, TypeError) as exc:
+                return sid, {'error':str(exc), 'code':'STRATEGY_SCOPE_CONFLICT'}
             if llm.get('api_key'):
                 try:
                     task = freeze_llm_task(llm, previous=sess.get('llm_task'),
@@ -1842,6 +1856,7 @@ class ChatManager:
                     return sid, {'error': str(exc), 'code': 'MODEL_IDENTITY_CONFLICT'}
                 sess['llm_task'] = task
                 llm = {**llm, 'llm_task': task}
+            sess['strategy_task'] = bound_strategy
             sess["messages"].append({"role": "user", "text": message, "ts": _now_ms()})
             sess["status"] = "running"
             sess["events"] = []
@@ -1850,6 +1865,16 @@ class ChatManager:
             sess["cancel"] = cancel
             self._persist_locked()
         if not llm.get("api_key"):
+            if sess.get('strategy_task'):
+                from certalpha.strategy_agent import assess, render_observation
+                result = assess(sess['strategy_task'], expected_evidence=sess.get('strategy_evidence_identity'))
+                self._append_event(sess, {'type':'strategy_observation', 'result':result})
+                with self.lock:
+                    sess['messages'].append({'role':'assistant', 'text':render_observation(result),
+                                             'ts':_now_ms(), 'model':'数据条件观察（未调用模型）'})
+                    sess['status'] = 'done'
+                    self._persist_locked()
+                return sid, None
             self._append_event(sess, {"type": "notice",
                                       "text": "当前为离线模式，未配置 API Key —— "
                                               "请在「审计与风险」页配置后重试"})
@@ -2011,6 +2036,7 @@ class ChatManager:
 
     def snapshot_locked(self, sess: dict) -> dict:
         return {"id": sess["id"], "status": sess["status"],
+                "strategyTask": sess.get('strategy_task'),
                 "created": sess["created"], "model": sess.get("model", ""),
                 "override": sess.get("model_override", ""),
                 "messages": [dict(m) for m in sess["messages"]],
@@ -2085,6 +2111,8 @@ class ChatManager:
                 cs.tools.demo_fallback = False
                 cs.tools.notes_dir = cs.workflow.notes_dir
                 cs.tools.strategy_dir = cs.workflow.drafts_dir
+            cs.strategy_task = sess.get('strategy_task')
+            cs.strategy_evidence_identity = sess.get('strategy_evidence_identity')
             # The persisted UI transcript is authoritative, including button tool results.
             # start_turn already appended this user message; send() adds it once itself.
             with self.lock:
@@ -2138,13 +2166,7 @@ class ChatManager:
             sess = self.sessions.get(sid)
             if sess is None:
                 return None
-            return {"id": sid, "status": sess["status"], "created": sess["created"],
-                    "model": sess.get("model", ""),
-                    "override": sess.get("model_override", ""),
-                    "messages": [dict(m) for m in sess["messages"]],
-                    "events": [dict(e) for e in sess["events"]],
-                    "progress": snapshot_progress(sess),
-                    "workflow": self.workflow(sess).snapshot()}
+            return self.snapshot_locked(sess)
 
 
 def AutoModelClientFactory():
@@ -2667,8 +2689,18 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             # §6.3 requestId 幂等: 同编号命中缓存直接回放(防网络重试重复执行)
             req_id = str(body.get("requestId") or "").strip()
+            from certalpha.strategy_agent import digest
+            try:
+                request_hash = digest({k:body.get(k) for k in ('sessionId','message','model','strategyTask')})
+            except (ValueError,TypeError):
+                self._json({'error':'请求包含非法数值或不可序列化参数'},400)
+                return
             if req_id and req_id in _CHAT_REQ_CACHE:
-                self._json(_CHAT_REQ_CACHE[req_id], 200)
+                cached = _CHAT_REQ_CACHE[req_id]
+                if cached.get('_request_hash') != request_hash:
+                    self._json({'error':'请求编号已用于不同消息或策略范围，请重新提交'}, 409)
+                    return
+                self._json({k:v for k,v in cached.items() if k != '_request_hash'}, 200)
                 return
             message = str(body.get("message", "")).strip()
             if not message:
@@ -2691,13 +2723,13 @@ class Handler(BaseHTTPRequestHandler):
                 "preferred_model": str(body.get("model") or "").strip()[:200],
                 "endpoint": s.get("endpoint"),
                 "temperature": s.get("temperature"),
-            }, sid=str(body.get("sessionId", "")))
+            }, sid=str(body.get("sessionId", "")), strategy_task=body.get('strategyTask'))
             if err:
                 self._json(err, 400)
                 return
             snap_out = self.chats.snapshot(sid)
             if req_id:   # 执行成功才入缓存(错误响应不回放, 允许客户端重试)
-                _CHAT_REQ_CACHE[req_id] = snap_out
+                _CHAT_REQ_CACHE[req_id] = {**snap_out, '_request_hash':request_hash}
                 while len(_CHAT_REQ_CACHE) > _CHAT_REQ_CACHE_MAX:
                     _CHAT_REQ_CACHE.pop(next(iter(_CHAT_REQ_CACHE)))
             self._json(snap_out, 200)
