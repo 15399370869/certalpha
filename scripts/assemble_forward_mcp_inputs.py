@@ -5,11 +5,12 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from certalpha.forward_daily_service import checked_active,now,exclusive
 from certalpha.forward_mixed_inputs import build
 from certalpha.forward_mcp_daily import version
+from certalpha.forward_signal_timing import market_day
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--active',type=Path,required=True);a=p.parse_args()
-    _,_,campaign,contract=checked_active(a.active);day=now().date().isoformat()
+    _,_,campaign,contract=checked_active(a.active);day=market_day(contract,now())
     with exclusive(campaign/'mcp_assembly.lock') as acquired:
         if not acquired:print('ANOTHER_MCP_ASSEMBLY_RUNNING');return 2
         out=campaign/'mcp_assembled'/day/('attempt_'+str(time.time_ns()))

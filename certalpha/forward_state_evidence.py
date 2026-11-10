@@ -102,8 +102,16 @@ def derive_state(stock, day, *, ak, ths, dated, events, st_member, sessions):
         status='STATE_READY' if not problems and suspended is not None and known else 'BLOCKED',problems=problems)
 
 
-def build_states(roster_path, fallback_path, dated_report_path, sessions):
+def build_states(roster_path, fallback_path, dated_report_path, sessions, capture_contract_path=None):
     bindings={};roster_path=Path(roster_path).resolve();roster_doc=read(roster_path);day=roster_doc['day']
+    timing=None
+    if capture_contract_path:
+        from .evaluation_protocol import content_hash
+        capture_contract_path=Path(capture_contract_path).resolve()
+        timing=read(capture_contract_path)
+        if timing['sha256']!=content_hash({k:v for k,v in timing.items() if k!='sha256'}):raise ValueError('state contract content changed')
+        if timing['sessions']!=sessions or day<timing['first_signal_date']:raise ValueError('state contract scope mismatch')
+        bindings[str(capture_contract_path)]=sha(capture_contract_path)
     bindings[str(roster_path)]=sha(roster_path);roster=roster_doc['roster'];source_dir=roster_path.parent
     if not roster or len({r['code'] for r in roster})!=len(roster):raise ValueError('empty/duplicate roster')
     originals={};exchange_sources={}
@@ -180,7 +188,8 @@ def build_states(roster_path, fallback_path, dated_report_path, sessions):
         if code in dated_report['selected']:
             folder=Path(dated_report['selected'][code]);receipt=verified_source(folder,bindings)
             body=read(folder/'response.json');request=body['request'];symbol=code+'.'+stock['exchange']
-            if receipt['day']!=day or receipt['thscode']!=symbol or request['thscode']!=symbol or dated_day(body['observed_at_utc'])!=day:raise ValueError('dated-bar identity/date mismatch')
+            from .forward_signal_timing import collection_allowed
+            if receipt['day']!=day or receipt['thscode']!=symbol or request['thscode']!=symbol or not collection_allowed(day,datetime.fromisoformat(body['observed_at_utc']),timing):raise ValueError('dated-bar identity/date mismatch')
             payload=envelope(body['response'])
             if payload['data']['thscode']!=symbol or request.get('adjust')!='none' or request.get('interval')!='1d':
                 raise ValueError('dated response exchange/adjustment mismatch')
@@ -202,7 +211,8 @@ def build_states(roster_path, fallback_path, dated_report_path, sessions):
     return dict(schema='forward-state-evidence/v1',day=day,status='STATES_READY' if ready==len(roster) else 'BLOCKED',
         requested=len(roster),ready=ready,blocked=len(roster)-ready,rows=states,sources_sha256=bindings,
         replay=dict(roster_path=str(roster_path),fallback_path=str(fallback_path),
-                    dated_report_path=str(Path(dated_report_path).resolve()),sessions=sessions),
+                    dated_report_path=str(Path(dated_report_path).resolve()),sessions=sessions,
+                    **({'capture_contract_path':str(capture_contract_path)} if capture_contract_path else {})),
         no_snapshot_timestamp_promoted_to_trade_date=True,no_absence_from_suspension_list_promoted_to_trading=True)
 
 

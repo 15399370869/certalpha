@@ -45,7 +45,8 @@ def checked_active(path):
 
 def session_state(contract, stamp):
     stamp = stamp.astimezone(TZ)
-    day = stamp.date().isoformat()
+    from .forward_signal_timing import market_day, overnight, seal_allowed, deadline
+    day = market_day(contract,stamp)
     sessions = contract['sessions']
     if not sessions or day < sessions[0] or day > sessions[-1]:
         return 'BLOCKED_CALENDAR_NOT_COVERED'
@@ -53,6 +54,9 @@ def session_state(contract, stamp):
         return 'NON_TRADING_DAY'
     if day < contract['first_signal_date']:
         return 'WAITING_FIRST_SIGNAL_DATE'
+    if overnight(contract):
+        if seal_allowed(contract,day,stamp):return 'READY'
+        return 'WAITING_1530' if stamp<deadline(contract,day) else 'BLOCKED_DAILY_CUTOFF'
     if (stamp.hour, stamp.minute) < (15, 30):
         return 'WAITING_1530'
     if stamp.hour >= 23:

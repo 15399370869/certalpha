@@ -115,6 +115,28 @@ def test_raw_replay_and_state_tampering(tmp_path):
     with pytest.raises(ValueError,match='derivation changed'):verified_states(path)
 
 
+def test_overnight_dated_capture_needs_bound_contract_and_preserves_day_roster(tmp_path):
+    from certalpha.evaluation_protocol import content_hash
+    inputs=evidence(tmp_path)
+    policy=dict(sessions=SESSIONS,first_signal_date=DAY,signal_seal_policy={'kind':'next_session_preauction'})
+    policy['sha256']=content_hash(policy)
+    contract=tmp_path/'contract.json';save(contract,policy)
+    raw=tmp_path/'evidence/dated/000001/response.json'
+    def observation(stamp):
+        body=json.loads(raw.read_text());body['observed_at_utc']=stamp
+        raw.write_text(json.dumps(body))
+        receipt=raw.with_name('success.json');r=json.loads(receipt.read_text())
+        r['files']['response.json']=sha(raw);receipt.write_text(json.dumps(r))
+    observation('2026-11-04T08:40:00+08:00')
+    with pytest.raises(ValueError,match='identity/date'):build_states(**inputs)
+    result=build_states(**inputs,capture_contract_path=contract)
+    assert result['ready']==2 and str(contract.resolve()) in result['sources_sha256']
+    path=tmp_path/'overnight_states.json';save(path,result)
+    assert verified_states(path)==result
+    observation('2026-11-04T09:15:00+08:00')
+    with pytest.raises(ValueError,match='identity/date'):build_states(**inputs,capture_contract_path=contract)
+
+
 @pytest.mark.parametrize('mutation',['wrong_exchange','wrong_date','changed_bytes'])
 def test_raw_identity_dates_and_hashes_are_required(tmp_path,mutation):
     inputs=evidence(tmp_path);path=tmp_path/'evidence/dated/000001/response.json'

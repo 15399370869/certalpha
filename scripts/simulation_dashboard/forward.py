@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from certalpha.forward_daily_service import checked_active, exclusive, ledger_status, now, session_state
+from certalpha.forward_signal_timing import market_day,deadline,overnight
 
 
 def status(active_path):
@@ -19,7 +20,7 @@ def status(active_path):
     folder = campaign / 'after_close_service'
     latest_path = folder / 'latest.json'
     latest = json.loads(latest_path.read_text('utf-8')) if latest_path.exists() else None
-    day = now().date().isoformat()
+    day = market_day(contract,now())
     with exclusive(folder / 'service.lock') as idle:
         running = not idle
     logs = sorted((folder / day).glob('attempt_*'), key=lambda p: p.stat().st_mtime)
@@ -61,6 +62,7 @@ def status(active_path):
             'original_planned_first_signal_date': active.get('original_planned_first_signal_date',contract['first_signal_date']),
             'unsealed_planned_signal_dates': active.get('unsealed_planned_signal_dates',[]),
             'actual_first_signal_date': actual_first_signal,
+            'seal_deadline': deadline(contract,day).strftime('%Y-%m-%d %H:%M') if overnight(contract) else None,
             'first_execution_date': next((d for d in contract['sessions'] if d>contract['first_signal_date']),None)}
 
 

@@ -13,12 +13,13 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from certalpha.forward_daily_service import checked_active,now,session_state,exclusive,restore_retryable_roster
 from certalpha.forward_financial_snapshots import save,sha
 from certalpha.current_shsz_universe import assemble_roster
+from certalpha.forward_signal_timing import market_day
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--active',type=Path,required=True)
     p.add_argument('--budget-seconds',type=int,default=600);p.add_argument('--roster-only',action='store_true');a=p.parse_args()
-    active,runtime,campaign,contract=checked_active(a.active);day=now().date().isoformat()
+    active,runtime,campaign,contract=checked_active(a.active);day=market_day(contract,now())
     state=session_state(contract,now())
     if state!='READY':print(json.dumps({'status':state}));return 2
     with exclusive(campaign/'daily.lock') as idle:

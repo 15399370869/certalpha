@@ -11,18 +11,19 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from certalpha import factor_forward_accounts as forward
+from certalpha.forward_signal_timing import market_day,seal_allowed
 from certalpha.current_shsz_universe import assemble_roster
 
 
 def tick(root, inbox, deps=None, collect=False, csmar=None, budget_seconds=10800):
     c=forward.verified(root)
     local=forward.clock().astimezone(ZoneInfo('Asia/Shanghai'))
-    day=local.date().isoformat()
+    day=market_day(c,local)
     if day<c['first_signal_date']:
         result={'status':'WAITING_FIRST_FORWARD_SESSION','first_signal_date':c['first_signal_date'],'accounts':c['factor_count']}
     elif day not in c['sessions']:
         result={'status':'NON_SESSION_OR_CALENDAR_NOT_COVERED','day':day}
-    elif local.strftime('%H:%M')<'15:30':
+    elif not seal_allowed(c,day,local):
         result={'status':'WAITING_AFTER_CLOSE','day':day}
     else:
         # Use an OS file lock to keep overlapping scheduled calls from starting

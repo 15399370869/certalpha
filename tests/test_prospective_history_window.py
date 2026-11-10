@@ -15,6 +15,7 @@ def test_window_selection_is_formula_based_and_preserves_input():
     assert len(source['features'])==3
     assert [x['reason'] for x in selected['history_window_selection']['skipped']]==['WINDOW_EXCEEDS_LIMIT','UNKNOWN_WINDOW']
     assert selected['history_window_selection']['historical_backtest_fill'] is False
+    assert len(select_factors(selected,90)['history_window_selection']['skipped'])==2
 
 
 def test_90_registration_keeps_family_and_refuses_shorter_than_formula(tmp_path,monkeypatch):

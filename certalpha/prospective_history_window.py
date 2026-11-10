@@ -7,7 +7,8 @@ from .evaluation_protocol import content_hash
 def select_factors(manifest, window=90):
     if type(window) is not int or window < 21:
         raise ValueError('window must cover at least 21 execution observations')
-    selected = []; skipped = []; requirements = {}
+    previous=manifest.get('history_window_selection',{})
+    selected = []; skipped = deepcopy(previous.get('skipped',[])); requirements = dict(previous.get('requirements',{}))
     for feature in manifest['features']:
         try:
             need = history_requirement({'features': [feature]}, buffer_sessions=0, strict=True)['formula_sessions']
@@ -29,7 +30,7 @@ def select_factors(manifest, window=90):
     result['feature_contract']['feature_ids'] = [f['feature_id'] for f in selected]
     result['feature_contract']['mined_expressions'] = [f['expression'] for f in selected if not f.get('library')]
     result['feature_contract_sha256'] = content_hash(result['feature_contract'])
-    result['history_window_selection'] = dict(window_sessions=window, original_factor_count=len(manifest['features']),
+    result['history_window_selection'] = dict(window_sessions=window, original_factor_count=previous.get('original_factor_count',len(manifest['features'])),
         skipped=skipped, requirements=requirements, historical_backtest_fill=False,
         older_history='leave_missing', selection_basis='formula requirements only; no return-based selection')
     result['status'] = 'PROSPECTIVE_HISTORY_WINDOW_SELECTED'

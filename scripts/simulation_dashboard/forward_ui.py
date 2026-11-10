@@ -19,6 +19,8 @@ def daily_forward(root, allow_collection=True):
     if policy:
         st.caption(f"历史窗口 {snapshot['history_window']} 个交易日 · 超出窗口的数据保留缺失 · 历史回测暂不补填 · 已跳过 {len(policy.get('skipped_factors',[]))} 个窗口不足的因子")
     st.caption(f"原计划首个信号日 {snapshot['original_planned_first_signal_date']} · 当前版本可封存日 {snapshot['first_signal_date']} · 实际首个信号日 {snapshot['actual_first_signal_date'] or '尚未产生'}")
+    if snapshot.get('seal_deadline'):
+        st.caption('本次封存截止：'+snapshot['seal_deadline']+'（北京时间，下一交易日集合竞价开始前）')
     if snapshot.get('unsealed_planned_signal_dates'):
         st.warning('原计划信号未封存日期：'+'、'.join(snapshot['unsealed_planned_signal_dates']))
     cols = st.columns(4)

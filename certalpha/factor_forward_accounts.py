@@ -1,6 +1,6 @@
 """Prospective single-factor paper accounts, sharing immutable daily inputs.
 
-Only signals sealed on their actual observation day may earn future returns.
+Only signals sealed within their registered decision window may earn future returns.
 No broker calls, historical catch-up signals, candidate selection or retraining.
 """
 from __future__ import annotations
@@ -58,7 +58,7 @@ def connection(root):
 
 
 def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_000, first_signal_date=None,
-             derive_warmup=False, history_window_sessions=None, statistical_family_size=None):
+             derive_warmup=False, history_window_sessions=None, statistical_family_size=None, seal_next_session=False):
     root = Path(root)
     m = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     features = m['features']
@@ -77,7 +77,10 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
     if not future:
         raise ValueError('calendar has no future session')
     first = first_signal_date or future[0]
-    if first not in sessions or first < today:
+    from .forward_signal_timing import seal_allowed
+    timing_guard={'sessions':sessions,'signal_seal_policy':{'kind':'next_session_preauction'}}
+    allowed_overnight=seal_next_session and first in sessions and seal_allowed(timing_guard,first,now)
+    if first not in sessions or (first < today and not allowed_overnight):
         raise ValueError('first signal session must be today or later, never backdated')
     ref = 'portfolio_execution@6.0.0'
     contract = dict(schema='single-factor-forward-accounts/v1', registered_at_utc=now.isoformat(),
@@ -115,6 +118,10 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
         if type(statistical_family_size) is not int or statistical_family_size < len(features):
             raise ValueError('statistical family cannot be smaller than retained factors')
         contract['statistical_family_size'] = statistical_family_size
+    if seal_next_session:
+        contract['signal_seal_policy']=dict(kind='next_session_preauction',cutoff='09:15 Asia/Shanghai',
+            market_date='input panel final exchange session',actual_seal_time='record actual UTC timestamp')
+        contract['timing']='after market close through strictly before next exchange-session 09:15; actual seal timestamps retained'
     contract['sha256'] = content_hash(contract)
     for factor in contract['factors']:
         factor_execution(contract, factor)
@@ -178,7 +185,8 @@ def validate_bundle(bundle_path, contract):
         raise ValueError('invalid panel dates')
     day = str(panel.index[-1].date())
     local = clock().astimezone(ZoneInfo('Asia/Shanghai'))
-    if day != local.date().isoformat() or local.strftime('%H:%M') < '15:30':
+    from .forward_signal_timing import seal_allowed
+    if not seal_allowed(contract,day,local):
         raise ValueError('only actual current-session after-close capture; no backdated signals')
     if day not in contract['sessions'] or day < contract['first_signal_date']:
         raise ValueError('outside frozen prospective calendar')
@@ -293,8 +301,9 @@ def capture(root, bundle_path):
         receipt['sha256'] = content_hash(receipt)
         db.execute('INSERT INTO inputs VALUES(?,?,?,?,?)',(day,dumps(receipt),raw,history,dumps(actions)))
         at = clock().isoformat()
-        # A calculation straddling midnight is not a contemporaneous signal.
-        if clock().astimezone(ZoneInfo('Asia/Shanghai')).date().isoformat()!=day:
+        # Recheck the registered deadline after computation, before any seal.
+        from .forward_signal_timing import seal_allowed
+        if not seal_allowed(c,day,clock()):
             raise ValueError('signal computation crossed the session date')
         for ident, body in signals.items():
             body.update(day=day,account=ident,sealed_at_utc=at,input_sha256=receipt['sha256'],contract_sha256=c['sha256'])
@@ -343,7 +352,8 @@ def settle(root):
             for entry in saved:
                 s=json.loads(entry['body'])
                 if s['sha256']!=content_hash({k:v for k,v in s.items() if k!='sha256'}):raise ValueError('signal altered')
-                if s['day']<last and pd.Timestamp(s['sealed_at_utc']).tz_convert('Asia/Shanghai').date().isoformat()!=s['day']:
+                from .forward_signal_timing import seal_allowed
+                if s['day']<last and not seal_allowed(c,s['day'],pd.Timestamp(s['sealed_at_utc']).to_pydatetime()):
                     raise ValueError('signal was not sealed on its market day')
                 for code,value in s['scores'].items():scores.at[pd.Timestamp(s['day']),code]=value
             try:

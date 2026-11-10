@@ -7,11 +7,16 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from certalpha.forward_daily_service import exclusive,now
 from certalpha.forward_financial_snapshots import sha,save
 from certalpha.forward_mcp_priority import read,verified_receipt
+from certalpha.forward_signal_timing import collection_allowed
 
 
 def collect(a):
     plan=read(a.plan);day=plan['day']
-    if now().date().isoformat()!=day:raise ValueError('no backdated primary capture')
+    contract=None
+    if getattr(a,'active',None):
+        from certalpha.forward_daily_service import checked_active
+        contract=checked_active(a.active)[3]
+    if not collection_allowed(day,now(),contract):raise ValueError('outside registered source capture window')
     a.out=a.out.resolve();a.out.mkdir(parents=True,exist_ok=True)
     selected={};pending=[]
     for job in plan['jobs']:
@@ -47,7 +52,7 @@ def collect(a):
                         save(folder/'data.json',body)
                         if q.error_code!='0':raise ValueError(q.error_code+': '+q.error_msg)
                         if any(dict(zip(q.fields,r)).get('code')!=symbol for r in rows):raise ValueError('PRIMARY_RESPONSE_SECURITY_MISMATCH')
-                        if now().date().isoformat()!=day:raise ValueError('capture crossed date')
+                        if not collection_allowed(day,now(),contract):raise ValueError('capture passed registered deadline')
                         save(folder/'success.json',dict(day=day,job={k:v for k,v in job.items() if k!='reasons'},files={'data.json':sha(folder/'data.json')}))
                         selected[job['key']]=str(folder);consecutive=0
                     except Exception as exc:
@@ -68,7 +73,7 @@ def collect(a):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--plan',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--deps',type=Path,required=True);p.add_argument('--budget-seconds',type=int,default=600);a=p.parse_args()
+    p.add_argument('--deps',type=Path,required=True);p.add_argument('--budget-seconds',type=int,default=600);p.add_argument('--active',type=Path);a=p.parse_args()
     if a.budget_seconds<=0:p.error('positive budget required')
     with exclusive(a.out/'collector.lock') as acquired:
         if not acquired:print('ANOTHER_PRIMARY_GAP_COLLECTOR_RUNNING');return 2

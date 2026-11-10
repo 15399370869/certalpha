@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from certalpha.forward_daily_service import checked_active, ledger_status, now
 from certalpha.prospective_history_window import select_factors
+from certalpha.forward_signal_timing import seal_allowed,deadline
 
 
 def main():
@@ -21,9 +22,13 @@ def main():
     p.add_argument('--evidence',type=Path,required=True)
     p.add_argument('--first-signal',required=True)
     p.add_argument('--window',type=int,default=90)
+    p.add_argument('--overnight',action='store_true',help='Seal strictly before next exchange-session 09:15')
     a=p.parse_args()
+    a.active=a.active.resolve();a.evidence=a.evidence.resolve()
     active,runtime,old,contract=checked_active(a.active)
-    if a.first_signal<=now().date().isoformat():
+    timing_guard={'sessions':contract['sessions'],'signal_seal_policy':{'kind':'next_session_preauction'}}
+    overnight_registration=a.overnight and a.first_signal in contract['sessions'] and now()<deadline(timing_guard,a.first_signal)
+    if a.first_signal<=now().date().isoformat() and not overnight_registration:
         raise ValueError('new version must start in a future session')
     if any(Path(x).name!=x for x in (a.campaign,a.runtime)):
         raise ValueError('campaign/runtime must be local directory names')
@@ -38,10 +43,10 @@ def main():
     calendar.write_text(json.dumps({'sessions':contract['sessions']}),encoding='utf8')
     before=ledger_status(old)
     subprocess.run([sys.executable,str(ROOT/'scripts/freeze_factor_forward_runtime.py'),'--out',str(new_runtime)],check=True)
-    code='import sys,json;sys.path.insert(0,sys.argv[1]);from certalpha.factor_forward_accounts import register,verified;c=register(sys.argv[2],sys.argv[3],sys.argv[4],top_n=int(sys.argv[5]),capital_cny=int(sys.argv[6]),first_signal_date=sys.argv[7],history_window_sessions=int(sys.argv[8]),statistical_family_size=int(sys.argv[9]));assert verified(sys.argv[2])==c;print(json.dumps(c))'
+    code='import sys,json;sys.path.insert(0,sys.argv[1]);from certalpha.factor_forward_accounts import register,verified;c=register(sys.argv[2],sys.argv[3],sys.argv[4],top_n=int(sys.argv[5]),capital_cny=int(sys.argv[6]),first_signal_date=sys.argv[7],history_window_sessions=int(sys.argv[8]),statistical_family_size=int(sys.argv[9]),seal_next_session=bool(int(sys.argv[10])));assert verified(sys.argv[2])==c;print(json.dumps(c))'
     result=subprocess.run([sys.executable,'-c',code,str(new_runtime),str(campaign),str(manifest),str(calendar),
                            str(contract['execution']['top_n']),str(contract['execution']['capital_cny']),a.first_signal,
-                           str(a.window),str(contract['statistical_family_size'])],check=True,capture_output=True,text=True,encoding='utf8')
+                           str(a.window),str(contract['statistical_family_size']),str(int(a.overnight))],check=True,capture_output=True,text=True,encoding='utf8')
     new=json.loads(result.stdout)
     if new['execution']!=contract['execution']:raise ValueError('execution policy unexpectedly changed')
     # Calendars are static session metadata, separate from historical price fills.
@@ -67,6 +72,9 @@ def main():
         'schedule':'Weekdays 15:45 Asia/Shanghai; bounded same-day gap retries until 23:00',
         'scheduled_task':'CertAlpha-Forward-Recovery-1545','daily_entry':'scripts/forward_recovery_daily.py',
         'effective_at_utc':new['registered_at_utc'],'recovery_basis':'User-authorized 90-session prospective window; long/unknown windows skipped before registration'}
+    if a.overnight:
+        updated['schedule']='Weekdays 15:45 and 08:45 Asia/Shanghai; pending market-session retries strictly before next session 09:15'
+        updated['unsealed_planned_signal_dates']=[d for d in updated['unsealed_planned_signal_dates'] if not seal_allowed(new,d,now())]
     temporary=a.active.with_name('active_window.tmp');temporary.write_text(json.dumps(updated,ensure_ascii=False,indent=2),encoding='utf8');temporary.replace(a.active)
     _,_,actual,checked=checked_active(a.active)
     assert actual==campaign.resolve() and checked['sha256']==new['sha256']

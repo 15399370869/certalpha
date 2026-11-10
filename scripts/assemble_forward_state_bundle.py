@@ -14,6 +14,7 @@ from certalpha.forward_daily_service import checked_active,now,session_state,exc
 from certalpha.forward_state_evidence import build_states,verified_states,select_fallback
 from certalpha.forward_state_bundle import assemble_state_bundle
 from certalpha.forward_financial_snapshots import save,sha
+from certalpha.forward_signal_timing import market_day,overnight
 
 
 def capture_recorded(campaign,day,bundle,factor_count):
@@ -38,7 +39,7 @@ def existing_bundle(campaign,day):
 
 
 def run(a):
-    active,runtime,campaign,contract=checked_active(a.active);day=now().date().isoformat()
+    active,runtime,campaign,contract=checked_active(a.active);day=market_day(contract,now())
     if session_state(contract,now())!='READY':raise ValueError('outside allowed current session')
     out=campaign/'state_admissions'/day/('attempt_'+str(time.time_ns()));out.mkdir(parents=True)
     result=existing_bundle(campaign,day)
@@ -51,7 +52,8 @@ def run(a):
         # Pin mutable convenience pointers to immutable, source-hashed copies.
         for name,path in [('fallback.json',fallback),('dated.json',dated)]:
             (out/name).write_bytes(path.read_bytes())
-        states=build_states(roster,out/'fallback.json',out/'dated.json',contract['sessions'])
+        states=build_states(roster,out/'fallback.json',out/'dated.json',contract['sessions'],
+                            **({'capture_contract_path':campaign/'contract.json'} if overnight(contract) else {}))
         save(out/'states.json',states)
         primary=campaign/'price_candidates'/day/'latest.json';candidate=None
         if primary.exists():candidate=json.loads(primary.read_text(encoding='utf-8')).get('bundle')
@@ -107,7 +109,7 @@ def main():
         result=dict(status='BLOCKED_STATE_ADMISSION_ERROR',reason=type(exc).__name__+': '+str(exc),
                     published=False,frozen_validation='NOT_COMPLETED',observed_at_utc=datetime.now(timezone.utc).isoformat())
         # Keep a durable failure even if a missing receipt prevents per-stock work.
-        _,_,campaign,_=checked_active(a.active);day=now().date().isoformat();result['day']=day
+        _,_,campaign,contract=checked_active(a.active);day=market_day(contract,now());result['day']=day
         root=campaign/'state_admissions'/day;root.mkdir(parents=True,exist_ok=True)
         save(root/('failure_'+str(time.time_ns())+'.json'),result)
         tmp=root/'latest.tmp';tmp.write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8');os.replace(tmp,root/'latest.json')

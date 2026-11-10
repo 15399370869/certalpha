@@ -31,7 +31,8 @@ def version(campaign,day):
 
 
 def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
-    active,runtime,campaign,contract=service.checked_active(active_path);stamp=now();day=stamp.date().isoformat()
+    from .forward_signal_timing import market_day, deadline
+    active,runtime,campaign,contract=service.checked_active(active_path);stamp=now();day=market_day(contract,stamp)
     state=service.session_state(contract,stamp)
     if state!='READY':return dict(status=state,day=day,ledger=ledger_status(campaign))
     root=campaign/'after_close_service';root.mkdir(exist_ok=True)
@@ -40,8 +41,8 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
         out=root/day/('attempt_'+str(time.time_ns()));out.mkdir(parents=True)
         repo=Path(__file__).resolve().parents[1];stages={};reused=[]
         def stage(name,script,args,limit):
-            seconds=(stamp.replace(hour=23,minute=0,second=0,microsecond=0)-now()).total_seconds()
-            if now().date().isoformat()!=day or seconds<=0:stages[name]=2;return 2
+            seconds=(deadline(contract,day)-now()).total_seconds()
+            if market_day(contract,now())!=day or seconds<=0:stages[name]=2;return 2
             cmd=[sys.executable,'-u',str(repo/'scripts'/script),*map(str,args)]
             stages[name]=runner(cmd,out/(name+'.log'),min(seconds,limit));return stages[name]
         def reuse(name,path):
@@ -66,7 +67,7 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
             if not path.exists():return False
             r=read(path);return r.get('day')==day and r.get('roster_sha256')==sha(roster) and r.get('requested',0)>0 and r.get('captured')==r['requested']
         if full(dated):reuse('dated',dated)
-        else:stage('dated','collect_forward_dated_bars.py',['--roster',roster,'--day',day,'--fallback',fallback,'--out',dated.parent,'--budget-seconds',market_budget],market_budget+180)
+        else:stage('dated','collect_forward_dated_bars.py',['--active',active_path,'--roster',roster,'--day',day,'--fallback',fallback,'--out',dated.parent,'--budget-seconds',market_budget],market_budget+180)
         if not dated.exists():return finish('PARTIAL_OR_BLOCKED',reason='DATED_OBSERVATIONS_NOT_READY')
         seed=campaign/'state_admissions'/day/'latest.json'
         if not seed.exists() or not read(seed).get('fallback_readiness'):
@@ -75,7 +76,7 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
             return finish('WAITING_EVIDENCE',reason='INITIAL_SOURCE_BOUND_READINESS_MISSING')
         required=campaign/'mcp_required'/day/'latest.json'
         if full(required):reuse('mcp_required',required)
-        else:stage('mcp_required','collect_forward_mcp_required.py',['--roster',roster,'--campaign',campaign,'--day',day,'--out',required.parent,'--budget-seconds',market_budget],market_budget+180)
+        else:stage('mcp_required','collect_forward_mcp_required.py',['--active',active_path,'--roster',roster,'--campaign',campaign,'--day',day,'--out',required.parent,'--budget-seconds',market_budget],market_budget+180)
         if not full(required):
             terminal=required.exists() and read(required).get('retryable_remaining')==0
             return finish('WAITING_EVIDENCE' if terminal else 'PARTIAL_OR_BLOCKED',reason='MCP_REQUIRED_QUERIES_PENDING',mcp_report=str(required))
@@ -91,7 +92,7 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
         material=read(mixed);gap=Path(material['gap_plan']);plan=read(gap)
         if plan['jobs']:
             stage('primary_gaps','collect_forward_primary_gaps.py',['--plan',gap,'--out',campaign/'primary_gap_sources'/day,
-                '--deps',active['baostock_dependencies'],'--budget-seconds',market_budget],market_budget+120)
+                '--deps',active['baostock_dependencies'],'--budget-seconds',market_budget,'--active',active_path],market_budget+120)
         after=version(campaign,day)
         if after!=before:
             rc=stage('mixed_after','assemble_forward_mcp_inputs.py',['--active',active_path],1200)
@@ -104,7 +105,7 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
             admission=stage('admission','assemble_forward_state_bundle.py',['--active',active_path,'--publish'],1200)
         financial=campaign/'financial_sources'/day/'latest.json'
         if financial.exists() and read(financial).get('captured_tables')==24:reuse('financial',financial)
-        else:stage('financial','collect_forward_financials.py',['--roster',roster,'--day',day,'--out',financial.parent,'--budget-seconds',financial_budget],financial_budget+30)
+        else:stage('financial','collect_forward_financials.py',['--active',active_path,'--roster',roster,'--day',day,'--out',financial.parent,'--budget-seconds',financial_budget],financial_budget+30)
         # Three no-progress complement rounds stop the same-day retry loop.
         counter=marker.parent/'primary_no_progress.json';old=read(counter).get('rounds',0) if counter.exists() else 0
         rounds=old+1 if after==before and plan['jobs'] and stages.get('primary_gaps')!=0 else 0

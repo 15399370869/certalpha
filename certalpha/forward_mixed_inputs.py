@@ -1,6 +1,7 @@
 """Build MCP-first canonical inputs, retaining every complement and conflict."""
 from collections import defaultdict
 from pathlib import Path
+from datetime import datetime
 import json,math,time
 
 import pandas as pd
@@ -19,7 +20,10 @@ def number(value):
 
 def primary_index(campaign,day,quarantined=None):
     """A successful endpoint in a partial batch remains independently usable."""
+    from .forward_signal_timing import collection_allowed
     result={};bindings={}
+    contract_path=Path(campaign)/'contract.json'
+    timing_contract=read(contract_path) if contract_path.exists() else None
     paths=list((campaign/'market_sources'/day).glob('attempt_*/[0-9]*/*.json'))
     paths+=list((campaign/'primary_gap_sources'/day).glob('*/attempt_*/data.json'))
     for path in sorted(paths):
@@ -29,7 +33,8 @@ def primary_index(campaign,day,quarantined=None):
             if body.get('error_code')!='0' or 'parameters' not in body:continue
             params=body['parameters'];symbol=params.get('code','');code=symbol.split('.')[-1]
             if len(code)!=6 or symbol not in ('sh.'+code,'sz.'+code):continue
-            if str(body.get('observed_at_utc',''))[:10]!=day:continue
+            stamp=datetime.fromisoformat(body.get('observed_at_utc',''))
+            if stamp.tzinfo is None or not collection_allowed(day,stamp,timing_contract):continue
             endpoint=body.get('endpoint');kind={'query_history_k_data_plus':'bars','query_adjust_factor':'adjust','query_dividend_data':'dividends'}.get(endpoint)
             if not kind:continue
             key=(code,kind,str(params['year']) if kind=='dividends' else '')

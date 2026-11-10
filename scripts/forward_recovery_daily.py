@@ -7,12 +7,13 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from certalpha.forward_daily_service import checked_active, ledger_status, now, session_state
+from certalpha.forward_signal_timing import market_day
 
 
 def main():
     active = ROOT / 'certalpha_runs/factor_forward_accounts_20261103_v1/active.json'
     _, _, campaign, contract = checked_active(active)
-    day = now().date().isoformat()
+    day = market_day(contract,now())
     if session_state(contract, now()) != 'READY':
         print(json.dumps({'status': 'SKIPPED_SESSION_GATE', 'day': day}), flush=True)
         return 0
