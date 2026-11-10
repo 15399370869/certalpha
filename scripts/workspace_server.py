@@ -2296,6 +2296,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "CSRF: 拒绝跨域请求"}, 403)
             return
         path = self.path.split("?")[0]
+        if path in ('/api/workspace/data-import/inspect', '/api/workspace/data-import/check', '/api/workspace/data-import/save', '/api/workspace/data-import/suggest'):
+            from certalpha.data_import import api_request
+            try:
+                self._json(api_request(path.rsplit('/', 1)[-1], self._body(), WORKDIR, settings=_llm_snapshot()))
+            except Exception as exc:
+                self._json({'error': str(exc)}, 400)
+            return
         if path in ('/api/workspace/universe-import/preview', '/api/workspace/universe-import/save'):
             from certalpha.universe_import import api_request
             try:
@@ -2992,6 +2999,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "unknown endpoint"}, 404)
 
     def _api_get(self, path: str, qs: str):
+        if path == '/api/workspace/data-import/list':
+            from certalpha.data_import import api_request
+            self._json(api_request('list', {}, WORKDIR))
+            return
         if path in ('/api/workspace/universe-import/catalog', '/api/workspace/universe-import/list'):
             from urllib.parse import parse_qs
             from certalpha.universe_import import api_request
