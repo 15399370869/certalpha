@@ -116,8 +116,10 @@ def load_market_bundle():
     path = Path(location).resolve()
     raw = path.read_bytes()
     doc = json.loads(raw)
+    if not isinstance(doc,dict):raise ValueError('策略行情包必须是对象')
     required = {'schema', 'source', 'data_version', 'price_basis', 'panel'}
-    if set(doc) != required or doc['schema'] != 'strategy-market-bundle/v1':
+    if doc.get('schema')=='strategy-market-bundle/v2':required.add('source_files')
+    if set(doc) != required or doc['schema'] not in {'strategy-market-bundle/v1','strategy-market-bundle/v2'}:
         raise ValueError('策略行情包格式无效')
     if not all(isinstance(doc[k], str) and doc[k].strip() for k in ('source','data_version','price_basis')):
         raise ValueError('行情包缺少来源、版本或价格口径')
@@ -130,6 +132,13 @@ def load_market_bundle():
     panel_bytes = panel_path.read_bytes()
     if hashlib.sha256(panel_bytes).hexdigest() != ref['sha256']:
         raise ValueError('行情面板指纹不符')
+    source_files=doc.get('source_files',[])
+    if doc['schema'].endswith('/v2') and (not isinstance(source_files,list) or not source_files):
+        raise ValueError('转换行情缺少原始凭证')
+    for source in source_files:
+        location=(path.parent/source['path']).resolve()
+        if not location.is_relative_to(path.parent) or hashlib.sha256(location.read_bytes()).hexdigest()!=source['sha256']:
+            raise ValueError('原始来源凭证缺失或变化')
     import io
     panel = pd.read_parquet(io.BytesIO(panel_bytes))
     if (not isinstance(panel.index, pd.DatetimeIndex) or panel.index.tz is not None or panel.index.hasnans

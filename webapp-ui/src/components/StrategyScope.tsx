@@ -19,6 +19,7 @@ export function StrategyScope({ enabled, setEnabled, draft, setDraft, locked, fi
         <label className="col-span-2">A 股代码（最多 4 个）<input className="rounded border border-line bg-panel p-2 mt-1 w-full" value={draft.stocks} maxLength={40}
           placeholder="600519,000858" onChange={e => setDraft({ ...draft, stocks: e.target.value })} /></label>
         <label>信号交易日<input type="date" className="rounded border border-line bg-panel p-2 mt-1 w-full" value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
+        <label>分析日期<input type="date" className="rounded border border-line bg-panel p-2 mt-1 w-full" value={draft.analysisDate} onChange={e => setDraft({ ...draft, analysisDate: e.target.value })} /></label>
         <label>分析时间（北京时间）<input type="time" className="rounded border border-line bg-panel p-2 mt-1 w-full" value={draft.time} onChange={e => setDraft({ ...draft, time: e.target.value })} /></label>
       </div>
       <div className="flex flex-wrap items-center gap-4"><label>预期持有期 <input type="number" className="rounded border border-line bg-panel p-2 mx-1 w-20" min={1} max={252}
@@ -26,7 +27,7 @@ export function StrategyScope({ enabled, setEnabled, draft, setDraft, locked, fi
         {strategyChoices.map(([id, label]) => <label key={id} className="flex items-center gap-1.5"><input type="checkbox" checked={draft.strategies.includes(id)}
           onChange={e => setDraft({ ...draft, strategies: e.target.checked ? [...draft.strategies, id] : draft.strategies.filter(k => k !== id) })} />{label}</label>)}
       </div>
-      <p className="text-xs leading-6 text-muted">发送后固定本会话范围；更换条件请新建会话。行情必须具备来源、版本和实际到达凭证，缺失时展示缺口。</p>
+      <p className="text-xs leading-6 text-muted">信号交易日选择行情日期，分析日期选择实际查看时点。发送后固定范围；更换条件请新建会话。行情须具备来源、版本和到达凭证。</p>
     </fieldset>}
   </details>
 }
