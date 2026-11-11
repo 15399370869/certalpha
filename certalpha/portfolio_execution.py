@@ -700,6 +700,17 @@ def run_portfolio_execution(
                     date=t, scores=scores.iloc[i].copy(),
                     previous={code: value/equity for code, value in marked.items()},
                     eligible=frozenset(signal_codes), initial=(i == 0))
+                # Preserve restricted existing holdings even after signal eligibility ends.
+                # These rows carry a holding target only and never enter alpha estimation.
+                for code, weight in optimized_weights.items():
+                    if weight > 0 and code not in signal_codes:
+                        held_weight = marked.get(code, 0)/equity
+                        if weight > held_weight+1e-9:
+                            raise PortfolioExecutionError("ineligible target increases existing holding")
+                        signal_rows.append(SignalRow(
+                            date=t.date(), instrument=code, score=0.,
+                            model_id="retained_holding", fold_id="runtime",
+                            prediction_hash=factor_hash))
                 # Validate before capacity or ledger calculations. No Top-N re-ranking.
                 from .execution_core import build_targets
                 targets = build_targets(signal_rows, policy, target_weights=optimized_weights)

@@ -24,10 +24,26 @@ from .multifactor_portfolio import (CombinationError, CombinationProtocol, Portf
 
 class RiskAllocator:
     """Use only risk observations at/before the supplied decision date."""
-    def __init__(self, returns, benchmark, industries, styles, constraints, *, lookback=120, min_history=60, alpha_scale=.001):
+    def __init__(self, returns, benchmark, industries, styles, constraints, *, lookback=120, min_history=60, alpha_scale=.001, execution_forecasts=None, execution_mode="baseline"):
         self.returns, self.benchmark = returns, benchmark
         self.industries, self.styles, self.constraints = industries, styles, constraints
         self.lookback, self.min_history, self.alpha_scale = lookback, min_history, alpha_scale
+        self.execution_forecasts = execution_forecasts or {}
+        self.execution_mode = execution_mode
+        self.target_history = []
+        if execution_mode not in {"baseline", "constraints", "costs"}:
+            raise CombinationError("execution_forecast", "unknown execution mode")
+        required = set() if execution_mode == "baseline" else {"buy_capacity", "sell_capacity"}
+        if execution_mode == "costs":
+            required |= {"linear_cost", "quadratic_cost"}
+        if not required <= self.execution_forecasts.keys():
+            raise CombinationError("execution_forecast", "missing required forecasts", fields=sorted(required))
+        for name, frame in self.execution_forecasts.items():
+            if name not in {"buy_capacity", "sell_capacity", "linear_cost", "quadratic_cost"}:
+                raise CombinationError("execution_forecast", "unknown forecast", field=name)
+            require_frame(frame, returns.index, returns.columns, "trade:"+name)
+            if (frame < 0).any().any() or (name.endswith("capacity") and (frame > 1).any().any()):
+                raise CombinationError("execution_forecast", "invalid forecast values", field=name)
         constraints.validate()
         dates, codes = returns.index, returns.columns
         if not np.isfinite(alpha_scale) or alpha_scale <= 0 or min_history < 3 or lookback < min_history:
@@ -70,7 +86,16 @@ class RiskAllocator:
         b,cov,ind,sty = self.risk(date)
         a = np.where(mask, scores.to_numpy(float), 0.)*self.alpha_scale
         old = np.array([previous.get(code,0.) for code in codes])
-        w, audit = optimize_portfolio(a,b,old,cov,ind,sty,constraints=self.constraints,initial=initial,eligible=mask)
+        forecast = {}
+        if self.execution_mode != "baseline":
+            names = ["buy_capacity", "sell_capacity"]
+            if self.execution_mode == "costs":
+                names += ["linear_cost", "quadratic_cost"]
+            forecast = {name:self.execution_forecasts[name].loc[date].to_numpy(float) for name in names}
+        w, audit = optimize_portfolio(a,b,old,cov,ind,sty,constraints=self.constraints,
+                                      initial=initial,eligible=mask,**forecast)
+        self.target_history.append((pd.Timestamp(date), w.copy()))
+        audit.update(execution_mode=self.execution_mode, forecast_asof=str(pd.Timestamp(date).date()))
         audit.update(risk_asof=str(pd.Timestamp(date).date()), alpha_scale=self.alpha_scale,
                      alpha_units='annualized score proxy; not a calibrated expected-return forecast',
                      risk_history_sessions=min(self.lookback,self.returns.index.get_loc(date)))
@@ -100,7 +125,9 @@ class RiskAllocator:
                                      ('tracking_error',te,c.tracking_error),('industry',abs(industry).max(),c.industry_deviation),
                                      ('style',abs(style).max(),c.style_deviation)]:
                 if value>limit+1e-7: breaches.append({'constraint':name,'observed':float(value),'limit':limit})
-            rows.append({'date':d,'cash_weight':float(day['cash_row']['end_cents']/equity),'tracking_error':te,
+            prior_targets = [target for date,target in self.target_history if date < pd.Timestamp(d)]
+            deviation = float(abs(w-prior_targets[-1]).sum()+abs(1-w.sum())) if prior_targets else None
+            rows.append({'target_actual_l1_including_cash':deviation, 'date':d,'cash_weight':float(day['cash_row']['end_cents']/equity),'tracking_error':te,
                          'industry_active':industry.tolist(),'style_active':style.tolist(),'breaches':breaches})
         return {'days':rows,'breach_days':sum(bool(row['breaches']) for row in rows),
                 'policy':'actual exposure breaches veto research readiness; no automatic constraint relaxation'}
@@ -185,7 +212,7 @@ def _run_manifest(manifest_path, output):
     if set(m['scope'])!=required_scope or any(not str(v).strip() for v in m['scope'].values()):
         raise CombinationError('scope','complete experiment scope required')
     mandatory={'panel','labels','benchmark','industries','calendar','pool','registry'}
-    if not mandatory<=set(m['inputs']) or not any(k.startswith('style:') for k in m['inputs']) or set(m['inputs'])-mandatory-{k for k in m['inputs'] if k.startswith('style:')}-{'actions'}:
+    if not mandatory<=set(m['inputs']) or not any(k.startswith('style:') for k in m['inputs']) or set(m['inputs'])-mandatory-{k for k in m['inputs'] if k.startswith('style:')}-{'actions','trade:buy_capacity','trade:sell_capacity','trade:linear_cost','trade:quadratic_cost'}:
         raise CombinationError('manifest','input roster invalid')
     if 'actions' not in m['inputs']:
         raise CombinationError('manifest','explicit corporate actions file required')
@@ -260,7 +287,7 @@ def _run_manifest(manifest_path, output):
         scores,research=combine_walk_forward({k:v.loc[feature_start:] for k,v in factors.items()},labels.loc[feature_start:],
                     panel['universe_member'].loc[feature_start:],start=m['start'],protocol=p,directions=m['directions'])
         allocator=RiskAllocator(panel['close'].pct_change(fill_method=None),pd.read_parquet(paths['benchmark']),
-                                pd.read_parquet(paths['industries']),{k[6:]:pd.read_parquet(v) for k,v in paths.items() if k.startswith('style:')},c,**m['risk'])
+                                pd.read_parquet(paths['industries']),{k[6:]:pd.read_parquet(v) for k,v in paths.items() if k.startswith('style:')},c,execution_forecasts={k[6:]:pd.read_parquet(v) for k,v in paths.items() if k.startswith('trade:')},**m['risk'])
         settings=dict(m['execution'])
         allowed={'capital_cny','participation_rate','protocol_ref'}
         if set(settings)-allowed: raise CombinationError('execution','unknown execution setting')
@@ -299,6 +326,10 @@ def run_family(family_path, output):
     output=Path(output)
     output.mkdir(parents=True,exist_ok=False)
     try:
+        family = json.loads(Path(family_path).read_text(encoding='utf8'))
+        if family.get('mode') == 'execution_v1':
+            from .multifactor_execution_family import run_execution_family
+            return run_execution_family(family_path, output)
         return _run_family(family_path,output)
     except Exception as exc:
         _write(output/'error.json',{'status':'FAILED','evaluated':False,'metrics':{},

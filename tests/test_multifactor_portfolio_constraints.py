@@ -107,3 +107,55 @@ def test_allocator_identity_required():
     scores,panel=_panel(n_days=3)
     with pytest.raises(PortfolioExecutionError,match='同时提供'):
         run_portfolio_execution(scores,panel,corporate_actions=[],target_allocator=lambda **kw:({},{}))
+
+
+def test_directional_forecasts_lock_holdings_and_limit_buys():
+    a,b,cov,ind,sty,c=opt_inputs()
+    buy=np.ones(10); sell=np.ones(10)
+    buy[0]=sell[0]=0.
+    buy[-1]=.001
+    w,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,
+                           buy_capacity=buy,sell_capacity=sell)
+    assert w[0]==pytest.approx(b[0],abs=1e-8)
+    assert w[-1]<=b[-1]+.001+1e-8
+    mask=np.ones(10,dtype=bool); mask[0]=False
+    w,_=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,eligible=mask,
+                           buy_capacity=buy,sell_capacity=sell)
+    assert w[0]==pytest.approx(b[0],abs=1e-8)
+    assert r['linear_feasibility']=='verified'
+
+
+def test_cost_forecast_reduces_trading_and_rejects_missing_values():
+    a,b,cov,ind,sty,c=opt_inputs()
+    cheap,_=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.zeros(10))
+    costly,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.ones(10)*.1)
+    assert abs(costly-b).sum()<abs(cheap-b).sum()
+    assert r['estimated_linear_cost']==pytest.approx(.1*abs(costly-b).sum())
+    with pytest.raises(CombinationError,match='invalid execution forecast'):
+        optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,buy_capacity=np.full(10,np.nan))
+
+
+def test_linear_infeasibility_has_separate_diagnostic():
+    a,b,cov,ind,sty,c=opt_inputs()
+    with pytest.raises(CombinationError) as error:
+        optimize_portfolio(a,b,np.zeros(10),cov,ind,sty,constraints=c)
+    assert error.value.details['failure_kind']=='linear_infeasible'
+
+
+def test_execution_preserves_existing_target_after_universe_exit():
+    from test_portfolio_execution_layer import _panel
+    from certalpha.portfolio_execution import run_portfolio_execution
+    scores,panel=_panel(n_days=32)
+    history=panel.iloc[:20].copy()
+    scores,panel=scores.iloc[20:],panel.iloc[20:].copy()
+    panel.loc[panel.index[5]:,('universe_member','000002')]=False
+    def allocate(**kw):
+        weight=min(.75,kw['previous'].get('000002',0.)) if not kw['initial'] else .75
+        return {'000002':weight,'000003':1-weight},{'test':True}
+    result=run_portfolio_execution(scores,panel,corporate_actions=[],rebalance_days=5,
+             history_panel=history,capital_cny=1000000,
+             target_allocator=allocate,allocation_identity={'protocol_hash':'fixture'})
+    decisions=result['allocation']['decisions']
+    assert decisions[1]['weights']['000002']>0
+    targets=result['trade_journal']['days'][5]['targets']
+    assert any(row['instrument']=='000002' and row['weight']>0 for row in targets)

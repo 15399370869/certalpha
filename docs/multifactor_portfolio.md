@@ -94,3 +94,44 @@ candidate 必须在固定 baseline 上增加因子，模型、成本、区间及
 - 单次运行与案例族冻结代码及清单身份，执行前后核验；案例族同时检查实际解析后的假设注册表路径，防止相同相对路径指向不同注册表。
 - 每个扫描参数要求双侧邻域；这仍不能证明全部参数空间平坦，结果只覆盖登记的参数和取值。
 - 案例族的前置检查失败同样留下 error.json / error.log；不发布成功比较。
+
+## 执行稳健性 v1
+
+本版按本次对话中的 v1 评审与用户“进行优化”授权实施。开发范围为优化器、正式运行入口、配对报告和回归测试。通过任务分支回退本次提交可恢复原接口行为。
+
+在单次 manifest 的 risk 中设置 execution_mode，支持 baseline、constraints、costs。默认 baseline。三种模式分别使用既有交易惩罚、增加方向额度、再替换为逐股成本。所有案例提供同一份 inputs，模式只决定优化器使用哪些输入。
+
+inputs 可增加四份 Parquet，均须覆盖完整行情日期和证券轴，字段名如下。
+
+| 输入键 | 单位及含义 |
+| --- | --- |
+| trade:buy_capacity | 单次调仓最多新增的股票权重，0 到 1 |
+| trade:sell_capacity | 单次调仓最多减持的股票权重，0 到 1 |
+| trade:linear_cost | 每单位绝对权重变动的非负成本系数，替换统一 cost_penalty |
+| trade:quadratic_cost | 权重变动平方的非负成本系数 |
+
+constraints 模式要求两份额度。costs 模式要求全部四份。零买入和零卖出额度锁定现有持仓，单边零额度只限制对应方向。股票失去新增配置资格时，卖出额度仍限制其可清算数量。现有持仓与硬风险上限冲突时保留失败诊断。
+
+这些输入必须是决策时已知的预测，来源、可用时点、额度计算的净值口径以及成本估计单位在 scope.data_version 和 scope.costs 中记录。容量以组合净值比例表达，数据提供方须按预先冻结的资本口径生成，不能把事后成交量、次日涨跌停或未来净值回填到决策日。运行器仅按决策日读取，检查完整性并冻结文件摘要；文件摘要无法验证数据来源的真实性。成本系数须和 Alpha 代理的效用尺度一致，本版不自动校准预期收益或成本。
+
+优化器先检查股票上下限，再用 HiGHS 检验满仓、暴露、换手等线性约束是否存在可行解，随后进行原风险目标求解。failure_kind 区分 bounds_infeasible、linear_infeasible、linear_solver_failed 和 nonlinear_solver_or_te_failure。最后一类保留数值失败与硬 TE 冲突的可能性。诊断包含约束最小余量、绑定股票数量和预测成本。
+
+监控新增 target_actual_l1_including_cash，为实际成交后持仓与最近一次决策目标的股票权重 L1 距离，加上现金权重差。它同时受价格漂移和未成交影响。已有 tracking_error 字段仍表示按实际持仓和当日风险模型计算的预测 TE。
+
+执行案例族沿用 --family 入口，配置格式为
+
+```json
+{
+  "mode": "execution_v1",
+  "cases": {
+    "baseline": "baseline.json",
+    "order_reverse": "order_reverse.json",
+    "constraints": "constraints.json",
+    "costs": "costs.json"
+  }
+}
+```
+
+至少一组 order_ 案例使用明确登记的不同因子顺序。其余两组只改 risk.execution_mode，分别设置 constraints 和 costs。所有案例共享输入文件字节、假设注册表和其他实验设置。顺序案例保持 baseline 模式。随机顺序应在运行前固定并写进各 manifest 的 factor_ids。每组走 run_manifest、独立消耗一次探索预算并保存成交账本，失败案例保留在 family_result.json。报告给出相邻消融差值、顺序收益和换手方差、逐次原始因子载荷差异、目标成交偏离和风险越界天数；顺序案例不全成功时不计算完整顺序方差。
+
+验收包括锁仓及单边额度、成本与换手响应、未来预测行扰动、清单一致性、正常四案例入口以及既有成交回归。真实研究评价需要来源完整的预测面板、合格因子池、冻结清单及预算。本版新增接口和诊断，统计显著性、收益改善和独立确证需后续真实实验给出。

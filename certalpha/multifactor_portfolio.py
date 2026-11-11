@@ -12,7 +12,7 @@ from typing import Mapping
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize
+from scipy.optimize import minimize, linprog
 
 from .backtest_data_guard import BacktestDataGapError
 from .evaluation_protocol import content_hash
@@ -297,7 +297,8 @@ class PortfolioConstraints:
 
 
 def optimize_portfolio(alpha, benchmark, previous, covariance, industries, styles,
-                       *, constraints: PortfolioConstraints, initial=False, eligible=None):
+                       *, constraints: PortfolioConstraints, initial=False, eligible=None,
+                       buy_capacity=None, sell_capacity=None, linear_cost=None, quadratic_cost=None):
     """Covariance must be annualized and as-of decision time.
 
     Turnover is half L1 including the cash leg, so funding from cash costs 100%.
@@ -316,35 +317,75 @@ def optimize_portfolio(alpha, benchmark, previous, covariance, industries, style
         raise CombinationError("optimizer_data", "invalid benchmark/holdings")
     if not np.allclose(cov,cov.T,atol=1e-10) or np.linalg.eigvalsh(cov).min() < -1e-10:
         raise CombinationError("risk_model", "covariance is not symmetric positive semidefinite")
-    lo, hi = np.maximum(0,b-c.max_active_weight), np.minimum(c.max_weight,b+c.max_active_weight)
+    vectors = {}
+    for name, value, default in (("buy_capacity", buy_capacity, 1.),
+                                 ("sell_capacity", sell_capacity, 1.),
+                                 ("linear_cost", linear_cost, c.cost_penalty),
+                                 ("quadratic_cost", quadratic_cost, 0.)):
+        vector = np.full(n, default) if value is None else np.asarray(value, dtype=float)
+        if vector.shape != (n,) or not np.isfinite(vector).all() or (vector < 0).any():
+            raise CombinationError("optimizer_data", "invalid execution forecast", field=name)
+        if name.endswith("capacity") and (vector > 1).any():
+            raise CombinationError("optimizer_data", "capacity must be an equity fraction", field=name)
+        vectors[name] = vector
+    lo = np.maximum.reduce([np.zeros(n), b-c.max_active_weight, old-vectors["sell_capacity"]])
+    hi = np.minimum.reduce([np.full(n,c.max_weight), b+c.max_active_weight, old+vectors["buy_capacity"]])
     if eligible is not None:
-        if np.shape(eligible)!=(n,):
-            raise CombinationError("optimizer_data", "eligible axes mismatch")
-        if not np.isin(eligible,[True,False]).all():
+        if np.shape(eligible)!=(n,) or not np.isin(eligible,[True,False]).all():
             raise CombinationError("optimizer_data", "eligible must contain known boolean states")
-        hi = np.where(eligible, hi, 0.)
+        # An excluded holding can remain when a sell restriction prevents liquidation.
+        excluded_cap = np.maximum(0., old-vectors["sell_capacity"])
+        hi = np.minimum(hi, np.where(eligible, 1., excluded_cap))
     if np.any(lo>hi) or lo.sum()>1+1e-9 or hi.sum()<1-1e-9:
-        raise CombinationError("optimizer", "stock limits infeasible", lower_sum=float(lo.sum()), upper_sum=float(hi.sum()))
+        raise CombinationError("optimizer", "stock limits infeasible", failure_kind="bounds_infeasible",
+                               conflicting_indices=np.flatnonzero(lo>hi).tolist(),
+                               lower_sum=float(lo.sum()), upper_sum=float(hi.sum()))
     turnover_limit = c.initial_turnover if initial else c.turnover
     # Auxiliary |w-old| variables make transaction cost and turnover linear.
     def objective(v):
         w, u = v[:n],v[n:]; d=w-b
-        return float(-a@w + c.risk_aversion*(d@cov@d) + c.cost_penalty*u.sum())
+        return float(-a@w + c.risk_aversion*(d@cov@d) + vectors["linear_cost"]@u + vectors["quadratic_cost"]@((w-old)**2))
     def margins(v):
         w,u=v[:n],v[n:]; d=w-b
         return np.r_[u-(w-old), u+(w-old), c.tracking_error**2-d@cov@d,
                      c.industry_deviation-ind.T@d, c.industry_deviation+ind.T@d,
                      c.style_deviation-sty.T@d, c.style_deviation+sty.T@d,
                      2*turnover_limit-u.sum()-abs(1-old.sum())]
-    fit=minimize(objective, np.r_[b,abs(b-old)], method="SLSQP", bounds=list(zip(lo,hi))+[(0.,2.)]*n,
+    # Prove linear infeasibility independently of the nonlinear solver.
+    eye = np.eye(n)
+    zeros = np.zeros((ind.shape[1], n))
+    style_zeros = np.zeros((sty.shape[1], n))
+    A = np.vstack([np.c_[eye,-eye], np.c_[-eye,-eye],
+                   np.c_[ind.T,zeros], np.c_[-ind.T,zeros],
+                   np.c_[sty.T,style_zeros], np.c_[-sty.T,style_zeros],
+                   np.r_[np.zeros(n),np.ones(n)][None,:]])
+    rhs = np.r_[old,-old,c.industry_deviation+ind.T@b,c.industry_deviation-ind.T@b,
+                c.style_deviation+sty.T@b,c.style_deviation-sty.T@b,
+                2*turnover_limit-abs(1-old.sum())]
+    bounds = list(zip(lo,hi))+[(0.,2.)]*n
+    feasible = linprog(np.zeros(2*n), A_ub=A, b_ub=rhs,
+                       A_eq=np.r_[np.ones(n),np.zeros(n)][None,:], b_eq=[1.],
+                       bounds=bounds, method="highs")
+    if not feasible.success:
+        raise CombinationError("optimizer", "linear constraints infeasible or solver failed",
+                               failure_kind="linear_infeasible" if feasible.status == 2 else "linear_solver_failed",
+                               solver=str(feasible.message))
+    start = np.r_[b,abs(b-old)]
+    if (b<lo).any() or (b>hi).any() or margins(start).min() < -1e-7:
+        start = feasible.x
+    fit=minimize(objective, start, method="SLSQP", bounds=list(zip(lo,hi))+[(0.,2.)]*n,
                  constraints=[{"type":"eq","fun":lambda v:v[:n].sum()-1}, {"type":"ineq","fun":margins}],
                  options={"ftol":1e-11,"maxiter":1500})
     if np.shape(fit.x)!=(2*n,) or not np.isfinite(fit.x).all() or not np.isfinite(fit.fun):
         raise CombinationError("optimizer", "solver returned non-finite or malformed result", solver=str(fit.message))
     if (not fit.success or abs(fit.x[:n].sum()-1)>1e-7 or not np.isfinite(margins(fit.x)).all() or margins(fit.x).min() < -1e-7
             or np.any(fit.x[:n]<lo-1e-7) or np.any(fit.x[:n]>hi+1e-7)):
-        raise CombinationError("optimizer", "infeasible or solver failed; constraints not relaxed", solver=str(fit.message), min_margin=float(margins(fit.x).min()))
+        raise CombinationError("optimizer", "infeasible or solver failed; constraints not relaxed", failure_kind="nonlinear_solver_or_te_failure", solver=str(fit.message), min_margin=float(margins(fit.x).min()))
     w=fit.x[:n]; d=w-b
     return w, {"tracking_error": float(np.sqrt(max(0,d@cov@d))), "turnover": float((abs(w-old).sum()+abs(1-old.sum()))/2),
                "industry_active": (ind.T@d).tolist(), "style_active": (sty.T@d).tolist(), "max_weight": float(w.max()),
-               "max_active_weight":float(abs(d).max()), "objective":float(fit.fun), "solver":"SLSQP", "constraints_relaxed":False}
+               "max_active_weight":float(abs(d).max()), "objective":float(fit.fun), "solver":"SLSQP", "constraints_relaxed":False,
+               "linear_feasibility":"verified", "minimum_constraint_margin":float(margins(fit.x).min()),
+               "binding_stock_bounds":int(np.sum((w-lo<1e-7)|(hi-w<1e-7))),
+               "estimated_linear_cost":float(vectors["linear_cost"]@abs(w-old)),
+               "estimated_quadratic_cost":float(vectors["quadratic_cost"]@((w-old)**2))}
