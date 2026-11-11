@@ -94,3 +94,70 @@ candidate 必须在固定 baseline 上增加因子，模型、成本、区间及
 - 单次运行与案例族冻结代码及清单身份，执行前后核验；案例族同时检查实际解析后的假设注册表路径，防止相同相对路径指向不同注册表。
 - 每个扫描参数要求双侧邻域；这仍不能证明全部参数空间平坦，结果只覆盖登记的参数和取值。
 - 案例族的前置检查失败同样留下 error.json / error.log；不发布成功比较。
+
+## 执行稳健性 v1
+
+本版按本次对话中的 v1 评审与用户“进行优化”授权实施。开发范围为优化器、正式运行入口、配对报告和回归测试。通过任务分支回退本次提交可恢复原接口行为。
+
+在单次 manifest 的 risk 中设置 execution_mode，支持 baseline、constraints、costs。默认 baseline。三种模式分别使用既有交易惩罚、增加方向额度、再替换为逐股成本。所有案例提供同一份 inputs，模式只决定优化器使用哪些输入。
+
+inputs 可增加四份 Parquet，均须覆盖完整行情日期和证券轴，字段名如下。
+
+| 输入键 | 单位及含义 |
+| --- | --- |
+| trade:buy_capacity | 单次调仓最多新增的股票权重，0 到 1 |
+| trade:sell_capacity | 单次调仓最多减持的股票权重，0 到 1 |
+| trade:linear_cost | 每单位绝对权重变动的非负成本系数，替换统一 cost_penalty |
+| trade:quadratic_cost | 权重变动平方的非负成本系数 |
+
+constraints 模式要求两份额度。costs 模式要求全部四份。零买入和零卖出额度锁定现有持仓，单边零额度只限制对应方向。股票失去新增配置资格时，卖出额度仍限制其可清算数量。现有持仓与硬风险上限冲突时保留失败诊断。
+
+这些输入必须是决策时已知的预测，来源、可用时点、额度计算的净值口径以及成本估计单位在 scope.data_version 和 scope.costs 中记录。容量以组合净值比例表达，数据提供方须按预先冻结的资本口径生成，不能把事后成交量、次日涨跌停或未来净值回填到决策日。运行器仅按决策日读取，检查完整性并冻结文件摘要；文件摘要无法验证数据来源的真实性。成本系数须和 Alpha 代理的效用尺度一致，本版不自动校准预期收益或成本。
+
+优化器先检查股票上下限，再用 HiGHS 检验满仓、暴露、换手等线性约束是否存在可行解，随后进行原风险目标求解。failure_kind 区分 bounds_infeasible、linear_infeasible、linear_solver_failed 、tracking_error_infeasible、te_feasibility_unresolved 和 objective_solver_failed。TE 不可行诊断要求风险数值下界超过登记上限；未能建立可行点或下界时保留未决诊断。诊断包含约束最小余量、绑定股票数量和预测成本。
+
+监控新增 target_actual_l1_including_cash，为实际成交后持仓与最近一次决策目标的股票权重 L1 距离，加上现金权重差。它同时受价格漂移和未成交影响。已有 tracking_error 字段仍表示按实际持仓和当日风险模型计算的预测 TE。
+
+执行案例族沿用 --family 入口，配置格式为
+
+```json
+{
+  "mode": "execution_v1",
+  "cases": {
+    "baseline": "baseline.json",
+    "order_reverse": "order_reverse.json",
+    "constraints": "constraints.json",
+    "costs": "costs.json"
+  }
+}
+```
+
+至少一组 order_ 案例使用明确登记的不同因子顺序。其余两组只改 risk.execution_mode，分别设置 constraints 和 costs。所有案例共享输入文件字节、假设注册表和其他实验设置。顺序案例保持 baseline 模式。随机顺序应在运行前固定并写进各 manifest 的 factor_ids。每组走 run_manifest、独立消耗一次探索预算并保存成交账本，失败案例保留在 family_result.json。报告给出相邻消融差值、顺序收益和换手方差、逐次原始因子载荷差异、目标成交偏离和风险越界天数；顺序案例不全成功时不计算完整顺序方差。
+
+验收包括锁仓及单边额度、成本与换手响应、未来预测行扰动、清单一致性、正常四案例入口以及既有成交回归。真实研究评价需要来源完整的预测面板、合格因子池、冻结清单及预算。本版新增接口和诊断，统计显著性、收益改善和独立确证需后续真实实验给出。
+
+
+### 第二轮诊断和顺序报告
+
+用户在 v1 交付后以“继续优化”授权本轮改进。范围为既有优化器诊断、成本边界、顺序报告与对应回归，沿用当前任务分支和 PR。回退本轮提交可恢复 v1 行为。
+
+当线性可行点超过 TE 上限时，先在相同线性约束下最小化主动方差。随后在候选点构造方差的凸切平面，并用线性规划求切平面在可行域的最小值，作为数值下界。下界扣除 1e-8 方差容差后仍超过 TE 上限平方加 1e-8 时，报告 tracking_error_infeasible，并保存 TE 下界与上限。若下界未证明冲突、候选点也未通过完整约束复核，报告 te_feasibility_unresolved。成功修复的低风险点用作收益成本优化的初值。主目标加入解析梯度，记录 tracking_error_feasibility。
+
+数值下界依赖风险矩阵半正定、线性求解器结果与明确容差。风险求解器的 success 标记本身不能证明 TE 不可行，返回点仍需逐项检查。该诊断不会自动放松风险上限。
+
+顺序案例要求互不重复。新增 order_target_weight_differences 按案例和调仓日期报告目标股票权重 L1 差异。原始因子载荷差异沿用现有数组结构。失败案例使 readiness 增加 case_failures；任一顺序案例失败时仍不报告完整顺序方差。
+
+
+### 从决策日行情生成交易预测
+
+使用与多因子清单相同的 `MultiIndex(field, code)` 行情 Parquet。生成器需要人民币成交额 `amount` 以及明确的 `is_listed`、`is_delisted`、`is_suspended`、`has_market_row`、`universe_member` 状态。命令示例中的资金和成本为演示参数，应替换为实验登记值。
+
+```powershell
+python -m scripts.build_multifactor_execution_forecasts --panel inputs/panel.parquet --output outputs/forecasts_v1 --data-version snapshot-v1 --capital-cny 10000000 --participation-rate 0.05 --linear-cost-bps 4 --impact-bps-at-capacity 10
+```
+
+额度采用截至决策日收盘的最近 20 个面板交易日，取至少 5 个有效正成交额观测的均值，乘参与率、除以固定参考资金，最大为 1。停牌、未上市、已退市、无行情行及有效历史不足时额度为零。股票退出当日股票池后，买入额度为零，符合交易状态时仍可卖出。次日成交量和涨跌停继续由成交引擎处理。
+
+线性系数等于给定的基点数除以 10000。二次系数用额度处的平均冲击率除以该股票的额度比例，因此交易量达到额度时，每单位交易对应预设的平均冲击率。费用参数是研究假设，需要与 Alpha 代理使用的效用尺度配合。
+
+成功生成后，`receipt.json` 记录输入与输出摘要、日期、参数、覆盖率及四份 Parquet 路径。将回执中的 `inputs` 合并进各案例 manifest，并在 `scope.data_version` 和 `scope.costs` 记录回执摘要与对应参数。资金和参与率应与实验配置相配，参考资金固定为登记金额。输出目录要求新建。只有全部面板写完后才发布回执，出现中途写入错误时应使用新目录重试。该命令只准备预测输入，回测仍由原有 `--family` 入口运行。

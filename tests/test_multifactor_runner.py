@@ -145,3 +145,101 @@ def test_actual_exposure_breach_is_detected(bundle):
     monitor=allocator.monitor(journal)
     assert monitor['breach_days']==1
     assert any(v['constraint']=='max_weight' for v in monitor['days'][0]['breaches'])
+
+
+def execution_family_fixture(bundle):
+    manifest,m=bundle
+    dual_track.register_hypothesis({'title':'execution fixture','hypothesis':'fixture',
+        'exploration_budget':{'max_trials':8},'viewed_windows':['fixture']},track='exploratory',
+        hyp_id='execution-combo',registry_path=str(manifest.parent/'hyp.jsonl'))
+    m['hyp_id']='execution-combo'
+    from scripts.build_multifactor_execution_forecasts import build_forecasts
+    panel=pd.read_parquet(manifest.parent/'panel.parquet')
+    forecasts,_=build_forecasts(panel,capital_cny=1_000_000.,participation_rate=.05,
+                                linear_cost_bps=10.,impact_bps_at_capacity=10.)
+    for key,frame in forecasts.items():
+        filename=key.split(':',1)[1]+'.parquet'
+        frame.to_parquet(manifest.parent/filename)
+        m['inputs'][key]=filename
+    cases={}
+    for name,mode in [('baseline','baseline'),('order_reverse','baseline'),('constraints','constraints'),('costs','costs')]:
+        conf=json.loads(json.dumps(m))
+        conf['risk']['execution_mode']=mode
+        if name=='order_reverse': conf['factor_ids']=list(reversed(conf['factor_ids']))
+        filename=name+'.json'
+        (manifest.parent/filename).write_text(json.dumps(conf),encoding='utf8')
+        cases[name]=filename
+    path=manifest.parent/'execution_family.json'
+    path.write_text(json.dumps({'mode':'execution_v1','cases':cases}),encoding='utf8')
+    return path
+
+
+def test_execution_family_runs_real_entry_and_reconciles_targets(bundle):
+    path=execution_family_fixture(bundle)
+    result=run_family(path,path.parent/'execution_results')
+    assert set(result['metrics'])=={'baseline','order_reverse','constraints','costs'},result['failures']
+    assert result['status']=='COMPUTED'
+    assert result['order_dispersion_complete']
+    assert isinstance(result['order_original_loading_differences']['order_reverse'],list)
+    assert all(row['target_weight_l1']>=0 for row in result['order_target_weight_differences']['order_reverse'])
+    assert result['comparisons']['costs']['reference']=='constraints'
+    assert all(v['mean_target_actual_l1'] is not None for v in result['metrics'].values())
+    assert result['certified'] is False
+
+
+def test_execution_family_rejects_changed_settings_before_trials(bundle):
+    path=execution_family_fixture(bundle)
+    source=path.parent/'costs.json'
+    conf=json.loads(source.read_text());conf['constraints']['tracking_error']=.9
+    source.write_text(json.dumps(conf),encoding='utf8')
+    with pytest.raises(CombinationError,match='changed frozen'):
+        run_family(path,path.parent/'rejected_family')
+    assert not (path.parent/'rejected_family/family_registration.json').exists()
+
+
+def test_forecasts_future_rows_cannot_change_earlier_allocation():
+    from certalpha.multifactor_runner import RiskAllocator
+    dates=pd.date_range('2024-01-01',periods=10)
+    codes=pd.Index([str(i) for i in range(10)])
+    returns=pd.DataFrame(np.random.default_rng(1).normal(0,.01,(10,10)),index=dates,columns=codes)
+    bench=returns*0+.1
+    ind=pd.DataFrame('sector',index=dates,columns=codes)
+    style=returns*0
+    forecasts={name:returns*0+1 for name in ('buy_capacity','sell_capacity')}
+    settings=PortfolioConstraints(max_weight=.3,max_active_weight=.2,tracking_error=1,industry_deviation=1,style_deviation=1,turnover=1)
+    def allocate(frames):
+        allocator=RiskAllocator(returns,bench,ind,{'size':style},settings,lookback=5,min_history=3,
+                                execution_forecasts=frames,execution_mode='constraints')
+        return allocator(date=dates[5],scores=returns.iloc[5],previous=bench.iloc[5].to_dict(),eligible=set(codes),initial=False)[0]
+    before=allocate(forecasts)
+    changed={k:v.copy() for k,v in forecasts.items()}
+    for frame in changed.values():frame.iloc[6:]=0
+    assert allocate(changed)==before
+
+
+def test_execution_family_rejects_repeated_order(bundle):
+    path=execution_family_fixture(bundle)
+    family=json.loads(path.read_text())
+    family['cases']['order_duplicate']=family['cases']['order_reverse']
+    path.write_text(json.dumps(family),encoding='utf8')
+    with pytest.raises(CombinationError,match='duplicate factor order'):
+        run_family(path,path.parent/'duplicates')
+    assert not (path.parent/'duplicates/family_registration.json').exists()
+
+
+def test_execution_family_preserves_failed_order_without_dispersion(bundle,monkeypatch):
+    import certalpha.multifactor_execution_family as family_module
+    path=execution_family_fixture(bundle)
+    original=family_module.run_manifest
+    def fail_one(source,output):
+        if Path(source).stem=='order_reverse':
+            raise CombinationError('optimizer','fixture infeasible',failure_kind='tracking_error_infeasible')
+        return original(source,output)
+    monkeypatch.setattr(family_module,'run_manifest',fail_one)
+    report=run_family(path,path.parent/'failed_order')
+    assert report['status']=='FAILED'
+    assert report['order_dispersion'] is None
+    assert report['order_dispersion_complete'] is False
+    assert report['case_failure_rate']==.25
+    assert report['failures']['order_reverse']['details']['failure_kind']=='tracking_error_infeasible'
+    assert 'case_failures' in report['readiness']['reasons']

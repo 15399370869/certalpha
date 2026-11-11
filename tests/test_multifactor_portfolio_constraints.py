@@ -107,3 +107,88 @@ def test_allocator_identity_required():
     scores,panel=_panel(n_days=3)
     with pytest.raises(PortfolioExecutionError,match='同时提供'):
         run_portfolio_execution(scores,panel,corporate_actions=[],target_allocator=lambda **kw:({},{}))
+
+
+def test_directional_forecasts_lock_holdings_and_limit_buys():
+    a,b,cov,ind,sty,c=opt_inputs()
+    buy=np.ones(10); sell=np.ones(10)
+    buy[0]=sell[0]=0.
+    buy[-1]=.001
+    w,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,
+                           buy_capacity=buy,sell_capacity=sell)
+    assert w[0]==pytest.approx(b[0],abs=1e-8)
+    assert w[-1]<=b[-1]+.001+1e-8
+    mask=np.ones(10,dtype=bool); mask[0]=False
+    w,_=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,eligible=mask,
+                           buy_capacity=buy,sell_capacity=sell)
+    assert w[0]==pytest.approx(b[0],abs=1e-8)
+    assert r['linear_feasibility']=='verified'
+
+
+def test_cost_forecast_reduces_trading_and_rejects_missing_values():
+    a,b,cov,ind,sty,c=opt_inputs()
+    cheap,_=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.zeros(10))
+    costly,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.ones(10)*.1)
+    assert abs(costly-b).sum()<abs(cheap-b).sum()
+    assert r['estimated_linear_cost']==pytest.approx(.1*abs(costly-b).sum())
+    with pytest.raises(CombinationError,match='invalid execution forecast'):
+        optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,buy_capacity=np.full(10,np.nan))
+
+
+def test_linear_infeasibility_has_separate_diagnostic():
+    a,b,cov,ind,sty,c=opt_inputs()
+    with pytest.raises(CombinationError) as error:
+        optimize_portfolio(a,b,np.zeros(10),cov,ind,sty,constraints=c)
+    assert error.value.details['failure_kind']=='linear_infeasible'
+
+
+def test_execution_preserves_existing_target_after_universe_exit():
+    from test_portfolio_execution_layer import _panel
+    from certalpha.portfolio_execution import run_portfolio_execution
+    scores,panel=_panel(n_days=32)
+    history=panel.iloc[:20].copy()
+    scores,panel=scores.iloc[20:],panel.iloc[20:].copy()
+    panel.loc[panel.index[5]:,('universe_member','000002')]=False
+    def allocate(**kw):
+        weight=min(.75,kw['previous'].get('000002',0.)) if not kw['initial'] else .75
+        return {'000002':weight,'000003':1-weight},{'test':True}
+    result=run_portfolio_execution(scores,panel,corporate_actions=[],rebalance_days=5,
+             history_panel=history,capital_cny=1000000,
+             target_allocator=allocate,allocation_identity={'protocol_hash':'fixture'})
+    decisions=result['allocation']['decisions']
+    assert decisions[1]['weights']['000002']>0
+    targets=result['trade_journal']['days'][5]['targets']
+    assert any(row['instrument']=='000002' and row['weight']>0 for row in targets)
+
+
+def test_te_conflict_has_numerical_lower_bound():
+    a,b,cov,ind,sty,c=opt_inputs()
+    old=b.copy();old[0]=.2;old[1]=0.
+    capacity=np.ones(10);capacity[:2]=0.
+    c=replace(c,tracking_error=.01,industry_deviation=1.,style_deviation=1.,turnover=1.)
+    with pytest.raises(CombinationError) as error:
+        optimize_portfolio(a,b,old,cov,ind,sty,constraints=c,
+                           buy_capacity=capacity,sell_capacity=capacity)
+    assert error.value.details['failure_kind']=='tracking_error_infeasible'
+    assert error.value.details['tracking_error_lower_bound']>.01
+    assert error.value.details['tracking_error_lower_bound']<=np.sqrt(.0008)+1e-7
+
+
+def test_te_feasible_restricted_start_is_repaired():
+    a,b,cov,ind,sty,c=opt_inputs()
+    old=np.full(10,.8/9);old[0]=.2
+    capacity=np.ones(10);capacity[0]=0.
+    c=replace(c,tracking_error=.025,industry_deviation=1.,style_deviation=1.,turnover=1.)
+    w,r=optimize_portfolio(a,b,old,cov,ind,sty,constraints=c,
+                           buy_capacity=capacity,sell_capacity=capacity)
+    assert w[0]==pytest.approx(.2)
+    assert np.sqrt((w-b)@cov@(w-b))<=.025+1e-7
+    assert r['tracking_error_feasibility']=='verified_after_risk_minimization'
+
+
+def test_quadratic_cost_dampens_actual_weight_change():
+    a,b,cov,ind,sty,c=opt_inputs()
+    plain,_=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.zeros(10))
+    costly,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.zeros(10),quadratic_cost=np.ones(10))
+    assert np.linalg.norm(costly-b)<np.linalg.norm(plain-b)
+    assert r['estimated_quadratic_cost']==pytest.approx(np.sum((costly-b)**2))
