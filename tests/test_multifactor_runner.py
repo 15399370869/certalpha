@@ -177,6 +177,8 @@ def test_execution_family_runs_real_entry_and_reconciles_targets(bundle):
     assert set(result['metrics'])=={'baseline','order_reverse','constraints','costs'},result['failures']
     assert result['status']=='COMPUTED'
     assert result['order_dispersion_complete']
+    assert isinstance(result['order_original_loading_differences']['order_reverse'],list)
+    assert all(row['target_weight_l1']>=0 for row in result['order_target_weight_differences']['order_reverse'])
     assert result['comparisons']['costs']['reference']=='constraints'
     assert all(v['mean_target_actual_l1'] is not None for v in result['metrics'].values())
     assert result['certified'] is False
@@ -210,3 +212,31 @@ def test_forecasts_future_rows_cannot_change_earlier_allocation():
     changed={k:v.copy() for k,v in forecasts.items()}
     for frame in changed.values():frame.iloc[6:]=0
     assert allocate(changed)==before
+
+
+def test_execution_family_rejects_repeated_order(bundle):
+    path=execution_family_fixture(bundle)
+    family=json.loads(path.read_text())
+    family['cases']['order_duplicate']=family['cases']['order_reverse']
+    path.write_text(json.dumps(family),encoding='utf8')
+    with pytest.raises(CombinationError,match='duplicate factor order'):
+        run_family(path,path.parent/'duplicates')
+    assert not (path.parent/'duplicates/family_registration.json').exists()
+
+
+def test_execution_family_preserves_failed_order_without_dispersion(bundle,monkeypatch):
+    import certalpha.multifactor_execution_family as family_module
+    path=execution_family_fixture(bundle)
+    original=family_module.run_manifest
+    def fail_one(source,output):
+        if Path(source).stem=='order_reverse':
+            raise CombinationError('optimizer','fixture infeasible',failure_kind='tracking_error_infeasible')
+        return original(source,output)
+    monkeypatch.setattr(family_module,'run_manifest',fail_one)
+    report=run_family(path,path.parent/'failed_order')
+    assert report['status']=='FAILED'
+    assert report['order_dispersion'] is None
+    assert report['order_dispersion_complete'] is False
+    assert report['case_failure_rate']==.25
+    assert report['failures']['order_reverse']['details']['failure_kind']=='tracking_error_infeasible'
+    assert 'case_failures' in report['readiness']['reasons']

@@ -159,3 +159,36 @@ def test_execution_preserves_existing_target_after_universe_exit():
     assert decisions[1]['weights']['000002']>0
     targets=result['trade_journal']['days'][5]['targets']
     assert any(row['instrument']=='000002' and row['weight']>0 for row in targets)
+
+
+def test_te_conflict_has_numerical_lower_bound():
+    a,b,cov,ind,sty,c=opt_inputs()
+    old=b.copy();old[0]=.2;old[1]=0.
+    capacity=np.ones(10);capacity[:2]=0.
+    c=replace(c,tracking_error=.01,industry_deviation=1.,style_deviation=1.,turnover=1.)
+    with pytest.raises(CombinationError) as error:
+        optimize_portfolio(a,b,old,cov,ind,sty,constraints=c,
+                           buy_capacity=capacity,sell_capacity=capacity)
+    assert error.value.details['failure_kind']=='tracking_error_infeasible'
+    assert error.value.details['tracking_error_lower_bound']>.01
+    assert error.value.details['tracking_error_lower_bound']<=np.sqrt(.0008)+1e-7
+
+
+def test_te_feasible_restricted_start_is_repaired():
+    a,b,cov,ind,sty,c=opt_inputs()
+    old=np.full(10,.8/9);old[0]=.2
+    capacity=np.ones(10);capacity[0]=0.
+    c=replace(c,tracking_error=.025,industry_deviation=1.,style_deviation=1.,turnover=1.)
+    w,r=optimize_portfolio(a,b,old,cov,ind,sty,constraints=c,
+                           buy_capacity=capacity,sell_capacity=capacity)
+    assert w[0]==pytest.approx(.2)
+    assert np.sqrt((w-b)@cov@(w-b))<=.025+1e-7
+    assert r['tracking_error_feasibility']=='verified_after_risk_minimization'
+
+
+def test_quadratic_cost_dampens_actual_weight_change():
+    a,b,cov,ind,sty,c=opt_inputs()
+    plain,_=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.zeros(10))
+    costly,r=optimize_portfolio(a,b,b,cov,ind,sty,constraints=c,linear_cost=np.zeros(10),quadratic_cost=np.ones(10))
+    assert np.linalg.norm(costly-b)<np.linalg.norm(plain-b)
+    assert r['estimated_quadratic_cost']==pytest.approx(np.sum((costly-b)**2))

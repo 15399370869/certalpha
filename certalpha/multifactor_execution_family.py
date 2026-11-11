@@ -27,6 +27,7 @@ def run_execution_family(family_path, output):
     hashes = {name:file_hash(source) for name,source in paths.items()}
     configs = {name:json.loads(source.read_text(encoding='utf8')) for name,source in paths.items()}
     base = configs['baseline']
+    seen_orders = {tuple(base["factor_ids"])}
     input_hashes = {}
     registries = set()
     for name, config in configs.items():
@@ -42,6 +43,10 @@ def run_execution_family(family_path, output):
                     or set(config['factor_ids']) != set(base['factor_ids'])
                     or config['factor_ids'] == base['factor_ids']):
                 raise CombinationError('family', 'order case requires a distinct permutation', case=name)
+            priority = tuple(config['factor_ids'])
+            if priority in seen_orders:
+                raise CombinationError('family', 'duplicate factor order', case=name)
+            seen_orders.add(priority)
         elif config['factor_ids'] != base['factor_ids']:
             raise CombinationError('family', 'execution case changed factor priority', case=name)
         normalized = copy.deepcopy(config)
@@ -97,6 +102,7 @@ def run_execution_family(family_path, output):
                 key:metrics[name][key]-metrics[reference][key] for key in metrics[name]
                 if metrics[name][key] is not None and metrics[reference][key] is not None}}
     order_details = {}
+    order_targets = {}
     if 'baseline' in results:
         base_refits = {row['date']:row for row in results['baseline']['research']['refits']}
         for name in orders:
@@ -111,16 +117,29 @@ def run_execution_family(family_path, output):
                 current = row['effective_original_loadings']
                 differences.append({'date':row['date'], 'original_loading_l1':sum(
                     abs(current[key]-reference[key]) for key in reference)})
+            base_decisions = results['baseline']['execution']['allocation']['decisions']
+            decisions = results[name]['execution']['allocation']['decisions']
+            if [r['date'] for r in decisions] != [r['date'] for r in base_decisions]:
+                raise CombinationError('family', 'order allocation dates differ', case=name)
+            weights = []
+            for current, reference in zip(decisions, base_decisions):
+                codes = set(current['weights']) | set(reference['weights'])
+                weights.append({'date':current['date'], 'target_weight_l1':sum(
+                    abs(current['weights'].get(code,0)-reference['weights'].get(code,0))
+                    for code in codes)})
             order_details[name] = differences
+            order_targets[name] = weights
     complete_orders = all(name in metrics for name in ['baseline']+orders)
     dispersion = None
     if complete_orders:
         dispersion = {key:float(np.var([metrics[name][key] for name in ['baseline']+orders]))
                       for key in ('net_return','turnover','rank_ic')}
     report = {'status':'FAILED' if failures else 'COMPUTED', 'certified':False,
-              'readiness':{'passed':False, 'reasons':['isolated_confirmation_not_run']},
+              'readiness':{'passed':False, 'reasons':['isolated_confirmation_not_run']
+                           +(['case_failures'] if failures else [])},
               'metrics':metrics, 'comparisons':comparisons, 'failures':failures,
-              'order_original_loading_differences':order_details, 'order_dispersion':dispersion, 'order_dispersion_complete':complete_orders,
+              'order_original_loading_differences':order_details,
+              'order_target_weight_differences':order_targets, 'order_dispersion':dispersion, 'order_dispersion_complete':complete_orders,
               'case_failure_rate':len(failures)/len(cases)}
     _write(Path(output)/'family_result.json',report)
     return report

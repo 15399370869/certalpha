@@ -345,6 +345,11 @@ def optimize_portfolio(alpha, benchmark, previous, covariance, industries, style
     def objective(v):
         w, u = v[:n],v[n:]; d=w-b
         return float(-a@w + c.risk_aversion*(d@cov@d) + vectors["linear_cost"]@u + vectors["quadratic_cost"]@((w-old)**2))
+    def objective_gradient(v):
+        w = v[:n]
+        return np.r_[-a+2*c.risk_aversion*(cov@(w-b))
+                     +2*vectors["quadratic_cost"]*(w-old), vectors["linear_cost"]]
+
     def margins(v):
         w,u=v[:n],v[n:]; d=w-b
         return np.r_[u-(w-old), u+(w-old), c.tracking_error**2-d@cov@d,
@@ -373,16 +378,59 @@ def optimize_portfolio(alpha, benchmark, previous, covariance, industries, style
     start = np.r_[b,abs(b-old)]
     if (b<lo).any() or (b>hi).any() or margins(start).min() < -1e-7:
         start = feasible.x
-    fit=minimize(objective, start, method="SLSQP", bounds=list(zip(lo,hi))+[(0.,2.)]*n,
+    te_diagnostics = {"tracking_error_feasibility":"verified_at_start"}
+    if margins(start).min() < -1e-7:
+        def variance(v):
+            active = v[:n]-b
+            return float(active@cov@active)
+
+        def variance_gradient(v):
+            return np.r_[2*cov@(v[:n]-b), np.zeros(n)]
+
+        linear_constraints = [
+            {"type":"eq", "fun":lambda v:v[:n].sum()-1,
+             "jac":lambda v:np.r_[np.ones(n),np.zeros(n)]},
+            {"type":"ineq", "fun":lambda v:rhs-A@v, "jac":lambda v:-A}]
+        risk_fit = minimize(variance, feasible.x, jac=variance_gradient, method="SLSQP",
+                            bounds=bounds, constraints=linear_constraints,
+                            options={"ftol":1e-13,"maxiter":1500})
+        point = np.asarray(risk_fit.x)
+        if point.shape != (2*n,) or not np.isfinite(point).all():
+            raise CombinationError("optimizer", "TE feasibility solver returned invalid values",
+                                   failure_kind="te_feasibility_unresolved")
+        gradient = variance_gradient(point)
+        tangent = linprog(gradient, A_ub=A, b_ub=rhs,
+                          A_eq=np.r_[np.ones(n),np.zeros(n)][None,:], b_eq=[1.],
+                          bounds=bounds, method="highs")
+        # Convex variance lies above every tangent. Allow numerical tolerance.
+        lower = None
+        if tangent.success and np.isfinite(tangent.fun):
+            lower = max(0., variance(point)+float(tangent.fun)-float(gradient@point)-1e-8)
+            if lower > c.tracking_error**2+1e-8:
+                raise CombinationError("optimizer", "tracking error limit infeasible",
+                                       failure_kind="tracking_error_infeasible",
+                                       tracking_error_lower_bound=float(np.sqrt(lower)),
+                                       tracking_error_limit=c.tracking_error)
+        valid = (abs(point[:n].sum()-1)<=1e-7 and (point[:n]>=lo-1e-7).all()
+                 and (point[:n]<=hi+1e-7).all() and (rhs-A@point>=-1e-7).all()
+                 and margins(point).min()>=-1e-7)
+        if not valid:
+            raise CombinationError("optimizer", "TE feasibility could not be established",
+                                   failure_kind="te_feasibility_unresolved",
+                                   variance_lower_bound=lower, solver=str(risk_fit.message))
+        start = point
+        te_diagnostics = {"tracking_error_feasibility":"verified_after_risk_minimization",
+                          "variance_lower_bound":lower}
+    fit=minimize(objective, start, jac=objective_gradient, method="SLSQP", bounds=bounds,
                  constraints=[{"type":"eq","fun":lambda v:v[:n].sum()-1}, {"type":"ineq","fun":margins}],
                  options={"ftol":1e-11,"maxiter":1500})
     if np.shape(fit.x)!=(2*n,) or not np.isfinite(fit.x).all() or not np.isfinite(fit.fun):
         raise CombinationError("optimizer", "solver returned non-finite or malformed result", solver=str(fit.message))
     if (not fit.success or abs(fit.x[:n].sum()-1)>1e-7 or not np.isfinite(margins(fit.x)).all() or margins(fit.x).min() < -1e-7
             or np.any(fit.x[:n]<lo-1e-7) or np.any(fit.x[:n]>hi+1e-7)):
-        raise CombinationError("optimizer", "infeasible or solver failed; constraints not relaxed", failure_kind="nonlinear_solver_or_te_failure", solver=str(fit.message), min_margin=float(margins(fit.x).min()))
+        raise CombinationError("optimizer", "infeasible or solver failed; constraints not relaxed", failure_kind="objective_solver_failed", solver=str(fit.message), min_margin=float(margins(fit.x).min()))
     w=fit.x[:n]; d=w-b
-    return w, {"tracking_error": float(np.sqrt(max(0,d@cov@d))), "turnover": float((abs(w-old).sum()+abs(1-old.sum()))/2),
+    return w, {**te_diagnostics, "tracking_error": float(np.sqrt(max(0,d@cov@d))), "turnover": float((abs(w-old).sum()+abs(1-old.sum()))/2),
                "industry_active": (ind.T@d).tolist(), "style_active": (sty.T@d).tolist(), "max_weight": float(w.max()),
                "max_active_weight":float(abs(d).max()), "objective":float(fit.fun), "solver":"SLSQP", "constraints_relaxed":False,
                "linear_feasibility":"verified", "minimum_constraint_margin":float(margins(fit.x).min()),
