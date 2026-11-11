@@ -146,3 +146,18 @@ constraints 模式要求两份额度。costs 模式要求全部四份。零买�
 数值下界依赖风险矩阵半正定、线性求解器结果与明确容差。风险求解器的 success 标记本身不能证明 TE 不可行，返回点仍需逐项检查。该诊断不会自动放松风险上限。
 
 顺序案例要求互不重复。新增 order_target_weight_differences 按案例和调仓日期报告目标股票权重 L1 差异。原始因子载荷差异沿用现有数组结构。失败案例使 readiness 增加 case_failures；任一顺序案例失败时仍不报告完整顺序方差。
+
+
+### 从决策日行情生成交易预测
+
+使用与多因子清单相同的 `MultiIndex(field, code)` 行情 Parquet。生成器需要人民币成交额 `amount` 以及明确的 `is_listed`、`is_delisted`、`is_suspended`、`has_market_row`、`universe_member` 状态。命令示例中的资金和成本为演示参数，应替换为实验登记值。
+
+```powershell
+python -m scripts.build_multifactor_execution_forecasts --panel inputs/panel.parquet --output outputs/forecasts_v1 --data-version snapshot-v1 --capital-cny 10000000 --participation-rate 0.05 --linear-cost-bps 4 --impact-bps-at-capacity 10
+```
+
+额度采用截至决策日收盘的最近 20 个面板交易日，取至少 5 个有效正成交额观测的均值，乘参与率、除以固定参考资金，最大为 1。停牌、未上市、已退市、无行情行及有效历史不足时额度为零。股票退出当日股票池后，买入额度为零，符合交易状态时仍可卖出。次日成交量和涨跌停继续由成交引擎处理。
+
+线性系数等于给定的基点数除以 10000。二次系数用额度处的平均冲击率除以该股票的额度比例，因此交易量达到额度时，每单位交易对应预设的平均冲击率。费用参数是研究假设，需要与 Alpha 代理使用的效用尺度配合。
+
+成功生成后，`receipt.json` 记录输入与输出摘要、日期、参数、覆盖率及四份 Parquet 路径。将回执中的 `inputs` 合并进各案例 manifest，并在 `scope.data_version` 和 `scope.costs` 记录回执摘要与对应参数。资金和参与率应与实验配置相配，参考资金固定为登记金额。输出目录要求新建。只有全部面板写完后才发布回执，出现中途写入错误时应使用新目录重试。该命令只准备预测输入，回测仍由原有 `--family` 入口运行。

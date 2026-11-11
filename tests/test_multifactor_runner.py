@@ -153,11 +153,14 @@ def execution_family_fixture(bundle):
         'exploration_budget':{'max_trials':8},'viewed_windows':['fixture']},track='exploratory',
         hyp_id='execution-combo',registry_path=str(manifest.parent/'hyp.jsonl'))
     m['hyp_id']='execution-combo'
-    benchmark=pd.read_parquet(manifest.parent/'benchmark.parquet')
-    for name,value in [('buy_capacity',1.),('sell_capacity',1.),('linear_cost',.001),('quadratic_cost',.01)]:
-        frame=benchmark*0+value
-        frame.to_parquet(manifest.parent/(name+'.parquet'))
-        m['inputs']['trade:'+name]=name+'.parquet'
+    from scripts.build_multifactor_execution_forecasts import build_forecasts
+    panel=pd.read_parquet(manifest.parent/'panel.parquet')
+    forecasts,_=build_forecasts(panel,capital_cny=1_000_000.,participation_rate=.05,
+                                linear_cost_bps=10.,impact_bps_at_capacity=10.)
+    for key,frame in forecasts.items():
+        filename=key.split(':',1)[1]+'.parquet'
+        frame.to_parquet(manifest.parent/filename)
+        m['inputs'][key]=filename
     cases={}
     for name,mode in [('baseline','baseline'),('order_reverse','baseline'),('constraints','constraints'),('costs','costs')]:
         conf=json.loads(json.dumps(m))
