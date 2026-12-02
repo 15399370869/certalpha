@@ -202,4 +202,12 @@ def attempt(active_path, *, market_budget=600, financial_budget=600, runner=run_
         (run/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
         tmp=service/'latest.tmp';tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
         os.replace(tmp,service/'latest.json')
+        # Forward OOS automation: label maturity and cumulative returns follow every
+        # attempt, but a refresh failure must never rewrite the collection verdict.
+        try:
+            from .forward_oos_automation import after_attempt
+            automation=after_attempt(campaign)
+        except Exception as exc:
+            automation=dict(status='AUTOMATION_FAILED',error=type(exc).__name__+': '+str(exc))
+        (run/'forward_oos_refresh.json').write_text(json.dumps(automation,ensure_ascii=False,indent=2),encoding='utf-8')
         return result
