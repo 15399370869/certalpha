@@ -1,3 +1,4 @@
+import { ResearchText } from './AssistantAnswer'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import type { PaperReading, PaperReadingFinding, PaperReadingJob } from '../lib/api'
@@ -139,7 +140,7 @@ export function PaperReader({ doc, pdf, mode, comparison = false, onComparisonCh
             <h3 className="mb-2 text-sm font-medium">中英文对照 · 第 {page} 页译文</h3>
             <div key={page} className="h-[70vh] space-y-5 overflow-auto rounded border border-line px-4 py-3">
               {blocks.map(b => <section key={b.id} className="border-b border-line/60 pb-4">
-                <p className="whitespace-pre-wrap break-words text-sm leading-7">{b.translation || '本页尚未翻译，请点击“仅翻译当前页”。'}</p>
+                <div className="text-sm leading-7"><ResearchText text={b.translation || '本页尚未翻译，请点击“仅翻译当前页”。'} /></div>
                 {b.notes && <p className="mt-3 text-xs text-warn">待核对：{b.notes}</p>}
                 {b.checks?.map(check => <p key={check} className="mt-2 text-xs text-warn">{check}</p>)}
               </section>)}

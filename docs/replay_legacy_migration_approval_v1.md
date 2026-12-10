@@ -3,7 +3,7 @@
 状态: **PENDING-USER-RULING**（2026-09-26 助手按 R23 计划线 A 起草；四条件任一未勾 → 只到 candidate，禁 apply）
 
 批: e715258b448f（A8-4 replay-cert 批，v6 工具产物，无 launch_receipt 原件）
-账本: `retired_source_data/nested/batches/e715258b448f/snapshot_sha_ledger.json`
+账本: `task5_data/nested/batches/e715258b448f/snapshot_sha_ledger.json`
 账本现值 SHA256 = `ccd7e2884dd0c1199f859fee2e7e62d5d0e4d0ce5aac6c6cb6f3ad8a6158088c`
 （仅 fold1/fold3 两行，字段 `sha256` = raw ZIP 语义，无 content_tree = legacy）
 
@@ -18,7 +18,7 @@ INDEX.files 注册的三份矩阵 64 位值（逐字节复制自现场读取）�
 
 | fold | 路径 | sha256 |
 | --- | --- | --- |
-| 1 | `retired_source_data\replay_archive\e715258b448f\EVIDENCE_MATRIX_fold1.json` | `7db3973c3d7f01a852b1289b44871b68f86a81ff7d37ffe198b68658aae96a63` |
+| 1 | `task5_data\replay_archive\e715258b448f\EVIDENCE_MATRIX_fold1.json` | `7db3973c3d7f01a852b1289b44871b68f86a81ff7d37ffe198b68658aae96a63` |
 | 2 | `...\EVIDENCE_MATRIX_fold2.json` | `b49f4f7627fad060fbf369bca460c3a8a313a871d2bd83dff4c00a0657408462` |
 | 3 | `...\EVIDENCE_MATRIX_fold3.json` | `7c6e80ffa7c5b799595d1cf1450ef406def17f6a0e02417d40341970d7830b5e` |
 
@@ -31,9 +31,9 @@ INDEX.files 注册的三份矩阵 64 位值（逐字节复制自现场读取）�
 
 | fold | 原件路径（实测在位件） | raw sha256 | bytes |
 | --- | --- | --- | --- |
-| 1 | `retired_source_data\nested\batches\e715258b448f\source_snapshot.zip.cloud` | `e543f3ce60c36f4f2113cfea5c977611df894557559993ddd9b3377b1ea62bdb` | 1,288,766 |
-| 2 | `retired_source_data\nested\batches\_misplaced_publish_fold2_待清理\batches\e715258b448f\source_snapshot.zip` | `2a7024aecd3cec809d006077f30bcc9ef6b7595baffaecca10109573397d017f` | 1,288,766 |
-| 3 | `retired_source_data\nested\batches\e715258b448f\source_snapshot.zip`（与 `replay_fold3_return_v6.true.zip` 内嵌件同 SHA 双证） | `2a7024aecd3cec809d006077f30bcc9ef6b7595baffaecca10109573397d017f` | 1,288,766 |
+| 1 | `task5_data\nested\batches\e715258b448f\source_snapshot.zip.cloud` | `e543f3ce60c36f4f2113cfea5c977611df894557559993ddd9b3377b1ea62bdb` | 1,288,766 |
+| 2 | `task5_data\nested\batches\_misplaced_publish_fold2_待清理\batches\e715258b448f\source_snapshot.zip` | `2a7024aecd3cec809d006077f30bcc9ef6b7595baffaecca10109573397d017f` | 1,288,766 |
+| 3 | `task5_data\nested\batches\e715258b448f\source_snapshot.zip`（与 `replay_fold3_return_v6.true.zip` 内嵌件同 SHA 双证） | `2a7024aecd3cec809d006077f30bcc9ef6b7595baffaecca10109573397d017f` | 1,288,766 |
 
 返回包锚（REPLAY_BATCH_SUMMARY.json，43 成员；fold1/fold3 已现场对上 `.true.zip`，
 **fold2 返回包原件不在位**——其 raw_zip 已录于 fold2 矩阵，仅快照件经误建目录保住了原件）：
@@ -70,7 +70,7 @@ candidate = fold1/fold2/fold3 三行 v2 语义 + migration_record；CAS 失配�
 - 本单批准 + 脚本产出 candidate 后，**仍不 apply**。apply 需要用户另行显式授权令
   （指明 candidate 文件 SHA + MIGRATION_PLAN SHA 两个值）。
 - 迁移不翻案：fold1 DIVERGED 判词维持，融合冻结维持（线 D g16/g19 已固化）。
-- 迁移后动作序：重跑 `retired_source_replay_verify.py evidence`（要求 snapshot=PASS、
+- 迁移后动作序：重跑 `task5_replay_verify.py evidence`（要求 snapshot=PASS、
   integrity 仅剩 launch_receipt ABSENT_AT_SOURCE 永久缺口 + DIVERGED 状态不变），
   再重跑 preflight v2（g16 预期 GREEN）。
 

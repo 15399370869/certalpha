@@ -117,7 +117,7 @@ def test_next_model_request_has_full_history_and_error(manager, monkeypatch, res
         sess['chat_session'] = ChatSession(CaptureClient(), bridge=HermesBridge(), verbose=False)
         sess['chat_session'].history = [{'role':'assistant', 'content':'stale truncated history'}]
     client = CaptureClient()
-    monkeypatch.setattr(ws, 'task_client', lambda *args: client)
+    monkeypatch.setattr(ws, 'task_client', lambda *args, **kwargs: client)
     sess['messages'].append({'role':'user', 'text':'请解释刚才的失败_UNIQUE'})
     manager._run_turn(sess, '请解释刚才的失败_UNIQUE', {'models':['test-model']})
     assert sess['status'] == 'done'

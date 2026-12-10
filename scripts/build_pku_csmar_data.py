@@ -162,8 +162,8 @@ def main() -> int:
     raw_snapshot = raw_store_snapshot(raw_root)
 
     out = Path(args.out).resolve()
-    if re.search(r"(?i)task[-_ ]*\d+_data", str(out).replace("\\", "/").lower()):
-        raise SystemExit("拒绝输出到旧 retired_source 数据路径")
+    if "task5_data" in str(out).replace("\\", "/").lower():
+        raise SystemExit("拒绝输出到旧 Task5 数据路径")
     if out.exists() and args.replace:
         shutil.rmtree(out)
     if out.exists() and any(out.iterdir()):

@@ -242,6 +242,7 @@ export function RunsPage() {
 
   return (
     <div className="space-y-4">
+      <header className="runs-intro"><div><h1>回测进程</h1><p>配置研究范围、查看候选，并跟踪验证任务。</p></div><span>研究与验证</span></header>
       {/* 顶栏: 策略名 + 日期区间 + 运行控制(聚宽顶栏风格) */}
       <Panel className="px-5 py-3">
         <div className="flex flex-wrap items-center gap-3">

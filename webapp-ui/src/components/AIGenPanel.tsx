@@ -1,13 +1,14 @@
 // AI 生成因子面板 — 真实 LLM API(DeepSeek 兼容) + 原理闸门 + 生成代码可编辑
 // 纪律: 未配置 API Key → 明确报错(离线生成仍可用); 失败显式呈现, 绝不假装成功
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Bot, ExternalLink, Play } from 'lucide-react'
-import { api, type LlmSettings, type RunRecord } from '../lib/api'
-import { compactExpr, formatExpr } from '../lib/formatExpr'
+import { api, type LlmSettings, type RunRecord, type IterationReferences, type ParentSelection } from '../lib/api'
+import { compactExpr, formatExpr, normalizeExpr } from '../lib/formatExpr'
 import { useWorkspace } from '../state'
 import { Btn, Panel, PanelHead, Spinner, StatusBadge } from '../components/ui'
 import { PrincipleExplainCards } from './PrincipleExplainCards'
 import { SourceLinks } from './SourceLinks'
+import { ParentStudyArchive } from './ParentStudyArchive'
 import { EvidenceGradeBadge } from './EvidenceGradeBadge'
 
 type Status = 'idle' | 'running' | 'done' | 'failed'
@@ -19,7 +20,12 @@ type FactorCapability = {
   subfamilies: string[]; text: string; hash: string; csmar_installed: boolean
 }
 
-export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
+function ReferenceMetrics({ row }: {row: IterationReferences['cases'][number]}) {
+  if (!row.metric_start || !row.metric_end) return null
+  return <p className="text-xs text-muted">有效指标区间 {row.metric_start} 至 {row.metric_end} · RankIC {row.rankic ?? '未记录'} · ICIR {row.icir ?? '未记录'}</p>
+}
+
+export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { observations?:import("../lib/api").ObservationRef[]; onGoChat: () => void; parentRef?: string; onReturn?: (text: string) => void }) {
   const { launch } = useWorkspace()
   const [settings, setSettings] = useState<LlmSettings | null>(null)
   const [status, setStatus] = useState<Status>('idle')
@@ -29,11 +35,62 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
   const [models, setModels] = useState<string[]>([])
   const [model, setModel] = useState('')
   // 生成参数 (贴文 P0-7): 数据源/研究家族/基本面子类/股票池
-  const [genDs, setGenDs] = useState('static')
+  const [memoryMode,setMemoryMode] = useState<'retrieve'|'branch'>(parentRef ? 'branch' : 'retrieve')
+  const [genDs, setGenDs] = useState(parentRef ? 'csmar' : 'static')
   const [genFamily, setGenFamily] = useState('auto')
   const [genSubfamily, setGenSubfamily] = useState('auto')
   const [genUniverse, setGenUniverse] = useState('hs300')
   const [cap, setCap] = useState<FactorCapability | null>(null)
+
+  const [refs, setRefs] = useState<{key: string; data?: IterationReferences; error?: string} | null>(null)
+  const [refresh, setRefresh] = useState(0)
+  const [selected, setSelected] = useState('')
+  const refsKey = JSON.stringify([genDs, genUniverse, genFamily, refresh])
+  useEffect(() => {
+    let active = true
+    setSelected('')
+    api.iterationReferences(genDs, genUniverse, genFamily === 'auto' ? '' : genFamily)
+      .then(data => { if (active) setRefs({key: refsKey, data}) })
+      .catch(e => { if (active) setRefs({key: refsKey, error: String(e.message || e)}) })
+    return () => { active = false }
+  }, [refsKey, genDs, genUniverse, genFamily])
+  const preview = refs?.key === refsKey ? refs.data : undefined
+  const parents = preview?.cases.filter(c => c.eligible_parent) ?? []
+  const branch = memoryMode === 'branch'
+  const [goal, setGoal] = useState('')
+  const [receipt, setReceipt] = useState<ParentSelection | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const [choiceError, setChoiceError] = useState('')
+  const generation = useRef(0)
+  const version = preview?.version
+  useEffect(() => {
+    const seq = ++generation.current
+    setReceipt(null); setSelected(''); setGoal(''); setChoiceError(''); setChoosing(false)
+    if (version && parentRef && branch) {
+      setChoosing(true)
+      api.latestParentSelection(version).then(({receipt:r}) => {
+        if (generation.current === seq && r?.reference_version === version) {
+          setReceipt(r); setSelected(r.selected_parent ?? ''); setGoal(r.goal)
+        }
+      }).catch(() => {}).finally(() => {if (generation.current === seq) setChoosing(false)})
+    }
+    return () => {++generation.current}
+  }, [version, parentRef, branch, refsKey])
+  const pickParent = async () => {
+    if (!version) return
+    const seq = ++generation.current
+    setChoosing(true); setChoiceError(''); setReceipt(null); setSelected('')
+    try {
+      const r = await api.chooseParent(genDs, genUniverse, genFamily === 'auto' ? '' : genFamily, version, goal)
+      if (generation.current === seq && r.reference_version === version) {
+        setReceipt(r); setSelected(r.selected_parent ?? ''); setGoal(r.goal)
+      }
+    } catch(e) {if (generation.current === seq) setChoiceError((e as Error).message)}
+    finally {if (generation.current === seq) setChoosing(false)}
+  }
+  const parent = parents.find(c => c.run_id === selected) ?? (!parentRef ? parents[0] : undefined)
+  const actualBranch = run?.factor.params?.branch as {parent_run_id?: string; edit?: {operator: string; from: number; to: number}} | undefined
+  const actualParent = run?.iteration_references?.cases.find(c => c.run_id === actualBranch?.parent_run_id)
 
   // 数据源变化 → 回读能力合同(与提示词、编译预检同一事实源)
   useEffect(() => {
@@ -61,7 +118,7 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
         setRun(fresh)
         if (fresh.status !== 'running' && fresh.status !== 'queued') {
           window.clearInterval(t)
-          if (fresh.status === 'failed') {
+          if (fresh.status !== 'success' || !fresh.factor.expression) {
             setStatus('failed')
             setErr(fresh.stderr || fresh.result?.reason || 'AI 生成失败')
           } else {
@@ -76,17 +133,23 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
   }, [status, run])
 
   const generate = async () => {
+    if (!preview || (branch && !parent)) return
     setErr('')
     setStatus('running')
+    setRun(null)
     try {
-      const rec = await api.startRun('ai_generate', {
+      const factor = {
         id: `ai_${Date.now().toString(36)}`, name: 'AI 候选', expression: '',
         family: genFamily === 'auto' ? '' : genFamily, hypothesis: '', mechanism: '', model,
         // 透传(贴文 P0-7/P0-8): 后端据此组装提示词并把同一数据源保留到预筛
-        data_source: genDs, universe: genUniverse,
+        data_source: genDs, universe: genUniverse, memory_mode: memoryMode, reference_version: preview.version,
+        ...(branch && parent ? {selected_parent: parent.run_id} : {}),
+        ...(branch && receipt?.selected_parent === parent?.run_id && receipt?.reference_version === preview.version
+          ? {selection_receipt: receipt.id} : {}),
         target_family: genFamily === 'auto' ? '' : genFamily,
         subfamily: genFamily === 'fundamental' && genSubfamily !== 'auto' ? genSubfamily : '',
-      } as RunRecord['factor'])
+      } as RunRecord['factor']
+      const rec = parentRef ? await api.iterateFactor(parentRef, factor, observations) : await api.startRun('ai_generate', factor)
       setRun(rec)
     } catch (e) {
       setStatus('failed')
@@ -96,7 +159,10 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
 
   const runEdited = async (kind: 'prescreen' | 'confirm') => {
     if (!run || !code.trim()) return
-    await launch(kind, { ...run.factor, expression: compactExpr(code) })
+    const expression = normalizeExpr(code) === normalizeExpr(run.factor.expression) ? run.factor.expression : compactExpr(code)
+    const params = {...run.factor.params}
+    if (normalizeExpr(expression) !== normalizeExpr(run.factor.expression)) { delete params.branch; delete params.costeer }
+    await launch(kind, { ...run.factor, params, expression })
   }
 
   const principle = run?.factor.principle as Record<string, unknown> | undefined
@@ -104,7 +170,7 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
   return (
     <Panel>
       <PanelHead
-        title="AI 生成因子"
+        title={parentRef ? "根据历史实验生成候选" : "AI 生成因子"}
         right={
           settings?.has_key ? (
             <span className="rounded border border-ok/40 px-2 py-0.5 text-xs text-ok">API Key 已配置</span>
@@ -115,7 +181,7 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
       />
       <div className="space-y-3 px-5 py-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Btn variant="primary" onClick={generate} disabled={status === 'running'}>
+          <Btn variant="primary" onClick={generate} disabled={status === 'running' || !preview || (branch && !parent)}>
             <Bot size={14} /> {status === 'running' ? '生成中…' : '用真实 LLM 生成候选'}
           </Btn>
           {settings?.has_key && (
@@ -138,7 +204,15 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
           </a>
         </div>
         {/* 生成参数: 研究家族/数据源/股票池 (用户贴文方案 P0-7, 2026-10-06) */}
-        <div className="flex flex-wrap items-end gap-3">
+        <fieldset disabled={status === 'running'} className="flex min-w-0 flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            历史实验的使用方式
+            <select value={memoryMode} onChange={e=>setMemoryMode(e.target.value as 'retrieve'|'branch')}
+              aria-label="历史实验的使用方式" className="rounded border border-line bg-bg px-2 py-1.5 text-xs">
+              <option value="retrieve">参考同范围实验，提出新假设</option>
+              <option value="branch">继承父实验，只修改一个窗口</option>
+            </select>
+          </label>
           <label className="flex flex-col gap-1 text-xs text-muted">
             研究家族
             <select value={genFamily}
@@ -178,24 +252,71 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
               <option value="all">全市场</option>
             </select>
           </label>
-        </div>
-        {cap && (
+        </fieldset>
+        <section aria-label="本轮参考实验" aria-live="polite" className="space-y-2 rounded border border-line p-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <strong>{branch ? '本轮要修改的父因子' : '本轮参考的历史因子'}</strong>
+            <button type="button" disabled={status === 'running'} onClick={() => setRefresh(n => n+1)} className="text-xs text-brand">刷新参考列表</button>
+          </div>
+          {refs?.key === refsKey && refs.error ? <p role="alert">参考列表读取失败。{refs.error}</p> : !preview ? <p>正在读取历史实验…</p> : <>
+            <p className="text-xs text-muted">匹配范围 · {preview.scope.source.toUpperCase()} · {preview.scope.universe === 'hs300_snapshot' ? '沪深300静态快照' : preview.scope.universe.toUpperCase()} · 相同预筛协议与筛选规则 · 标签可用日截至 {preview.cutoff}</p>
+            {branch ? <>
+              {parents.length ? <>
+                {parentRef && <div className="space-y-2">
+                  <label className="block text-xs">研究目标（可选）
+                    <input className="mt-1 block w-full rounded border border-line bg-bg p-2" maxLength={500}
+                      disabled={choosing || status === 'running'} value={goal}
+                      placeholder="比较可复核的历史证据，选一个适合单窗口迭代的父因子"
+                      onChange={e => {setGoal(e.target.value);setReceipt(null);setSelected('')}} />
+                  </label>
+                  <Btn onClick={pickParent} disabled={choosing || status === 'running'}>{choosing ? '读取或比较候选中…' : '让 Co-STEER 选择父因子'}</Btn>
+                  {choiceError && <p role="alert" className="text-bad">{choiceError}</p>}
+                  {receipt && <div className="space-y-1 rounded border border-line p-2">
+                    <strong>{receipt.selected_parent ? 'Co-STEER 推荐 · '+receipt.candidates.find(c => c.run_id===receipt.selected_parent)?.name : 'Co-STEER 建议暂不选择'}</strong>
+                    {receipt.verified_note && <p className="rounded bg-bg p-2">{receipt.verified_note}</p>}
+                    <p>模型建议的复核方法 · {receipt.next_test}</p>
+                    <details><summary>模型原始理由与否证建议（未经核验）</summary><p>{receipt.rationale}</p><p>{receipt.falsifier}</p></details>
+                    <details><summary>逐项比较（{receipt.candidates.length}）</summary>{receipt.candidates.map((c,i) =>
+                      <p key={c.run_id} className="mt-2"><b>{c.name}</b> · {c.run_id}<code className="block break-all">{c.expression}</code>{receipt.comparisons[i]}</p>)}
+                      <small>{receipt.engine} {receipt.version} · {receipt.model} · 回执 {receipt.id}</small></details>
+                  </div>}
+                </div>}
+                <label className="block">选择父实验
+                  <select className="mt-1 block w-full rounded border border-line bg-bg p-2" disabled={choosing || status === 'running'} value={parent?.run_id ?? ''} onChange={e => {setSelected(e.target.value);setReceipt(null)}}>
+                    <option value="" disabled>可由 Co-STEER 推荐，也可手动指定</option>
+                    {parents.map(c => <option key={c.run_id} value={c.run_id}>{c.name} · {c.run_id}</option>)}
+                  </select>
+                </label>
+                {parent && <>
+                <p className="text-xs text-muted">{parent.family} · {parent.status === 'success' ? '预筛通过' : '预筛未通过'} · 实验编号 {parent.run_id}</p>
+                <div>父因子原始表达式</div><code className="block break-all rounded bg-bg p-2">{parent.expression}</code>
+                <ReferenceMetrics row={parent} />
+
+                <p className="text-xs text-muted">子因子只改一个回看窗口，沿用此实验的方向与交易设计。</p>
+                </>}
+              </> : <p>当前范围没有可修改的父因子。可更换范围，或切换到“参考同范围实验，提出新假设”。</p>}
+            </> : <p className="text-xs text-muted">{preview.cases.length ? '以下实验为新假设提供参考，本轮不指定父因子。' : '当前范围没有匹配的历史实验。本轮可以生成新假设，没有历史因子可供参考。'}</p>}
+            {preview.cases.length > 0 && <details key={memoryMode} open={!branch}>
+              <summary>同范围参考实验（{preview.cases.length}）</summary>
+              <ul>{preview.cases.map(c => <li key={c.run_id} className="mt-2 border-t border-line pt-2">
+                <span>{c.name} · {c.family} · {c.status === 'success' ? '预筛通过' : '预筛未通过'}</span>
+                <small className="block text-muted">实验编号 {c.run_id}</small><code className="block break-all">{c.expression || '记录未提供表达式'}</code>
+                <ReferenceMetrics row={c} />
+
+              </li>)}</ul>
+            </details>}
+          </>}
+        </section>
+        {parentRef && <ParentStudyArchive />}
+        {cap && genFamily === 'fundamental' && (
           <div className="rounded border border-line bg-panel2/50 px-3 py-2 text-xs leading-relaxed text-muted">
-            当前 <span className="text-ink">{cap.data_source}</span> 数据源可生成{' '}
-            <span className="text-ink">{cap.n_generatable}</span> 个字段:{' '}
-            <span className="font-mono">{cap.generatable.join(' · ')}</span>
-            <div className="mt-1">能力合同指纹 <span className="font-mono">{cap.hash}</span>（提示词与编译预检同源）</div>
-            {genFamily === 'fundamental' && (
-              <div className="mt-1">
-                本轮将强制生成 fundamental 族：表达式必须至少引用一个基本面字段。
-                {cap.data_source === 'static' && ' 注意：静态财务历史含重述偏差，结果按 provisional 研究证据处理。'}
-                {cap.data_source === 'csmar' && !cap.csmar_installed && (
-                  <span className="text-bad"> CSMAR 数据未安装，暂不能生成可运行的 CSMAR 基本面候选。</span>
-                )}
-                {!cap.generatable.some((f) => ['roe', 'pe_ttm', 'pb', 'ps', 'gross_margin', 'net_profit', 'bps'].includes(f)) && (
-                  <span className="text-bad"> 当前数据源无基本面字段，生成将被能力合同拒绝，请切换数据源。</span>
-                )}
-              </div>
+            本轮将强制生成 fundamental 族：表达式必须至少引用一个基本面字段。
+            {cap.data_source === 'static' && ' 注意：静态财务历史含重述偏差，结果按 provisional 研究证据处理。'}
+            {cap.data_source === 'csmar' && !cap.csmar_installed && (
+              <span className="text-bad"> CSMAR 数据未安装，暂不能生成可运行的 CSMAR 基本面候选。</span>
+            )}
+            {!cap.generatable.some((f) => ['roe', 'pe_ttm', 'pb', 'ps', 'gross_margin', 'net_profit', 'bps'].includes(f)) && (
+              <span className="text-bad"> 当前数据源无基本面字段，生成将被能力合同拒绝，请切换数据源。</span>
             )}
           </div>
         )}
@@ -229,6 +350,16 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
               <p className="text-[11px] leading-relaxed text-warn">下列内容是检索线索，不等同于已核验原文引用，也不会单独提升证据等级。</p>
             )}
             <SourceLinks sources={run.factor.kb_docs} />
+            {actualParent && <div className="rounded border border-line p-2 text-sm">
+              <strong>实际继承的父因子 · {actualParent.name}</strong>
+              <small className="block text-muted">{actualParent.run_id}</small>
+              <code className="block break-all">{actualParent.expression}</code>
+              {actualBranch?.edit && <span>窗口改动 · {actualBranch.edit.operator} 从 {actualBranch.edit.from} 变为 {actualBranch.edit.to}</span>}
+            </div>}
+            {run.iteration_references && !actualParent && <details><summary>生成时的参考实验（{run.iteration_references.cases.length}）</summary>
+              {run.iteration_references.cases.map(c => <div key={c.run_id}>{c.name} · {c.run_id}<code className="block break-all">{c.expression}</code></div>)}
+            </details>}
+            {Boolean(run.factor.params?.costeer) && <details><summary>Co-STEER 表达式开发记录</summary><pre className="whitespace-pre-wrap break-all text-xs">{JSON.stringify(run.factor.params?.costeer,null,2)}</pre></details>}
             {/* 生成代码(可编辑) */}
             <div>
               <div className="mb-1 text-xs font-medium text-muted">AI 生成的因子代码（可直接修改）</div>
@@ -241,8 +372,11 @@ export function AIGenPanel({ onGoChat }: { onGoChat: () => void }) {
                 aria-label="AI 生成的因子代码"
               />
               <div className="mt-2 flex flex-wrap gap-2">
+                {onReturn && <Btn disabled={!code.trim()} onClick={() => onReturn(
+                  `迭代候选 · ${run.factor.name}（生成记录 ${run.runId}，${normalizeExpr(code) !== normalizeExpr(run.factor.expression) ? '公式已手动修改，' : ''}尚待验证）\n${normalizeExpr(code) === normalizeExpr(run.factor.expression) ? run.factor.expression : compactExpr(code)}`
+                )}>带回挖因子草稿</Btn>}
                 <Btn variant="primary" onClick={() => runEdited('prescreen')} disabled={!code.trim()}>
-                  <Play size={13} /> 修改后运行预筛/回测
+                  <Play size={13} /> 运行预筛/回测
                 </Btn>
                 <Btn onClick={() => runEdited('confirm')} disabled={!code.trim()}>
                   修改后运行严格确认

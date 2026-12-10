@@ -1,4 +1,4 @@
-"""Bounded MCP collector for the frozen roster; original JSON retained, no prediction publish."""
+﻿"""Bounded MCP collector for the frozen roster; original JSON retained, no prediction publish."""
 from pathlib import Path
 import argparse, hashlib, json, os, sys, time, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -17,6 +17,15 @@ def save(path,obj):
 def credential():
     key=os.environ.get('HITHINK_FINANCE_API_KEY')
     if key:return key
+    # Scheduled tasks inherit the service environment, not the freshly edited
+    # user environment; read the persisted User value without printing it.
+    if os.name=='nt':
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,'Environment') as handle:
+                value,_=winreg.QueryValueEx(handle,'HITHINK_FINANCE_API_KEY')
+            if value:return str(value)
+        except (OSError, ValueError):pass
     p=Path(os.environ.get('APPDATA',''))/'hithink-finance/credentials.env'
     if p.is_file():
         for line in p.read_text(encoding='utf-8-sig').splitlines():

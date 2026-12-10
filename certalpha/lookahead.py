@@ -23,7 +23,7 @@
 --------
 * probe_dates 默认均匀抽样 + 强制包含末端日期(末端最容易藏 shift(-1))。
 * 确定性重算使用机器精度容差，不允许“1% 业务量级”的变化。
-* 这是旧接口的安全兼容实现；retired_source候选认证仍必须使用
+* 这是旧接口的安全兼容实现；题五候选认证仍必须使用
   :func:`certalpha.lookahead_v2.certify_isolated` 的子进程链。
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ def _default_probe_dates(n: int, k: int = 12) -> list[int]:
 def auto_tol(f_full: pd.DataFrame, rel: float = 0.01, floor: float = 1e-9) -> float:
     """自适应容差: 全样本值绝对值的 1% 分位尺度, 带 1e-9 下限。
     ⚠ 已被 v2 取代 (审计 P0-2 2.1: 确定性截断比对不应允许 1% 业务量级变化)。
-    保留仅为主仓旧调用兼容; retired_source链必须用 eps_tol。"""
+    保留仅为主仓旧调用兼容; 题五链必须用 eps_tol。"""
     scale = float(np.nanpercentile(np.abs(f_full.to_numpy(dtype=float)), 75))
     return max(rel * scale, floor)
 

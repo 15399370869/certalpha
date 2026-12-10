@@ -37,6 +37,26 @@ def test_matching_values_never_admit_production(tmp_path):
     assert replay_bundle(tmp_path/'run')['status']=='REPLAY_MATCH'
 
 
+def test_daily_st_rechecked_against_native_rows(tmp_path):
+    plan,caps=inputs(tmp_path)
+    plan['sources']['BAOSTOCK_NATIVE']=plan['sources'].pop('DSA_BAOSTOCK')
+    cap=caps[1];cap['source']='BAOSTOCK_NATIVE'
+    Path(cap['path']).write_text('date,code,open,high,low,close,volume,amount,isST\n'
+                                '2026-10-29,sh.688001,10,11,9,10,100,1000,1\n')
+    capture=tmp_path/'states.json'
+    state=dict(date='2026-10-29',security_id='688001.SH',is_st=True,available_at=cap['available_at'],
+               vintage_kind='current_query',source_ref='Baostock query_history_k_data_plus')
+    capture.write_text(json.dumps(dict(rows=[state])))
+    evidence=[dict(kind='state_observations',path=str(capture))]
+    r=create_bundle(tmp_path/'st',plan,caps,evidence=evidence)['state_and_corporate_evidence']
+    assert r['baostock_daily_st']==dict(verified_security_days=1,unknown_security_days=1)
+    assert r['state_pit_qualified_cells']==0
+    state['is_st']=False
+    capture.write_text(json.dumps(dict(rows=[state])))
+    with pytest.raises(ValueError,match='isST missing or conflicting'):
+        create_bundle(tmp_path/'conflict',plan,caps,evidence=evidence)
+
+
 @pytest.mark.parametrize('target',['inputs/0000.csv','code_snapshot/external_market.py','protocol.json','plan.json','captures.json','runtime.json'])
 def test_actual_bytes_are_verified(tmp_path,target):
     plan,caps=inputs(tmp_path);run=tmp_path/'run';create_bundle(run,plan,caps)

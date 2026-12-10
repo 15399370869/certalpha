@@ -11,6 +11,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from certalpha.forward_financial_snapshots import ENDPOINTS, classify, coverage, periods, save, sha, verified_capture
+from certalpha.forward_signal_timing import collection_allowed,collection_contract
 
 
 def worker(a):
@@ -33,7 +34,8 @@ def worker(a):
     frame = getattr(ak, a.worker)(date=a.period.replace('-', ''))
     stamp = datetime.now(timezone.utc).isoformat()
     from zoneinfo import ZoneInfo
-    if datetime.fromisoformat(stamp).astimezone(ZoneInfo('Asia/Shanghai')).date().isoformat() != a.day:
+    timing=collection_contract(getattr(a,'active',None),a.day)
+    if not collection_allowed(a.day,datetime.fromisoformat(stamp),timing):
         raise ValueError('capture crossed session date')
     if not {'股票代码', '公告日期'}.issubset(frame.columns):
         raise ValueError('financial response schema changed')
@@ -50,7 +52,8 @@ def worker(a):
 
 def collect(a):
     from zoneinfo import ZoneInfo
-    if datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat() != a.day:
+    timing=collection_contract(getattr(a,'active',None),a.day)
+    if not collection_allowed(a.day,datetime.now(timezone.utc),timing):
         raise ValueError('only current-session financial observations may be captured')
     roster_doc = json.loads(a.roster.read_text(encoding='utf-8'))
     if roster_doc['day'] != a.day or not roster_doc['roster']:
@@ -84,6 +87,7 @@ def collect(a):
             dest.mkdir(parents=True)
             cmd = [sys.executable, '-u', str(Path(__file__).resolve()), '--worker', endpoint,
                    '--period', period, '--day', a.day, '--roster', str(a.roster), '--out', str(dest)]
+            if getattr(a,'active',None):cmd.extend(['--active',str(a.active)])
             with (dest/'worker.log').open('w', encoding='utf-8') as log:
                 try:
                     r = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=min(180,remaining),
@@ -111,7 +115,7 @@ def collect(a):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True)
     p.add_argument('--roster',type=Path,required=True);p.add_argument('--day',required=True)
-    p.add_argument('--worker',choices=ENDPOINTS);p.add_argument('--period')
+    p.add_argument('--worker',choices=ENDPOINTS);p.add_argument('--period');p.add_argument('--active',type=Path)
     p.add_argument('--budget-seconds',type=int,default=900);a=p.parse_args()
     a.out=a.out.resolve();a.roster=a.roster.resolve()
     if a.worker:

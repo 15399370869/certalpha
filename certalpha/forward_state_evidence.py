@@ -43,9 +43,10 @@ def consistent_price(a,b,field):
     return abs(a-b)<=tol
 
 
-def derive_state(stock, day, *, ak, ths, dated, events, st_member, sessions):
+def derive_state(stock, day, *, ak, ths, dated, events, st_member, sessions, catalog_verified=False):
     problems=[];code=stock['code']
-    names=['ST' in stock['name'].upper(),'ST' in str(ak.get('name','')).upper(),st_member]
+    names=['ST' in stock['name'].upper(),st_member]
+    if not catalog_verified:names.append('ST' in str(ak.get('name','')).upper())
     st=names[0] if names.count(names[0])==len(names) else None
     if st is None:problems.append('ST_SOURCE_CONFLICT')
     if stock['roster_asof']!=day or stock['exchange'] not in ('SH','SZ') or stock['listed_date']>day:
@@ -58,8 +59,15 @@ def derive_state(stock, day, *, ak, ths, dated, events, st_member, sessions):
             if end:date.fromisoformat(end)
         except ValueError:
             problems.append('SUSPENSION_EVENT_DATE_CONFLICT');continue
-        if not begin or begin>day or (end and end<day):
+        if begin>day or (end and end<begin):
             problems.append('SUSPENSION_EVENT_DATE_CONFLICT');continue
+        if end and end<day:
+            resume=str(event.get('预计复牌时间') or '')[:10]
+            if resume!=day or event.get('停牌期限') not in {'连续停牌','停牌一天'}:
+                problems.append('SUSPENSION_EVENT_DATE_CONFLICT')
+            # A finished halt does not establish trading. The dated bar and
+            # both snapshots must still establish today's positive trades.
+            continue
         active.append(event)
     kinds={e['停牌期限'] for e in active}
     if kinds-{'连续停牌','停牌一天','盘中停牌'} or len(active)>1:problems.append('UNSUPPORTED_OR_DUPLICATE_SUSPENSION_EVENT')
@@ -102,8 +110,16 @@ def derive_state(stock, day, *, ak, ths, dated, events, st_member, sessions):
         status='STATE_READY' if not problems and suspended is not None and known else 'BLOCKED',problems=problems)
 
 
-def build_states(roster_path, fallback_path, dated_report_path, sessions):
+def build_states(roster_path, fallback_path, dated_report_path, sessions, capture_contract_path=None, st_catalog_path=None):
     bindings={};roster_path=Path(roster_path).resolve();roster_doc=read(roster_path);day=roster_doc['day']
+    timing=None
+    if capture_contract_path:
+        from .evaluation_protocol import content_hash
+        capture_contract_path=Path(capture_contract_path).resolve()
+        timing=read(capture_contract_path)
+        if timing['sha256']!=content_hash({k:v for k,v in timing.items() if k!='sha256'}):raise ValueError('state contract content changed')
+        if timing['sessions']!=sessions or day<timing['first_signal_date']:raise ValueError('state contract scope mismatch')
+        bindings[str(capture_contract_path)]=sha(capture_contract_path)
     bindings[str(roster_path)]=sha(roster_path);roster=roster_doc['roster'];source_dir=roster_path.parent
     if not roster or len({r['code'] for r in roster})!=len(roster):raise ValueError('empty/duplicate roster')
     originals={};exchange_sources={}
@@ -160,12 +176,19 @@ def build_states(roster_path, fallback_path, dated_report_path, sessions):
             if any(str(wire.get(r['code'],{}).get('f13'))!=('1' if r['exchange']=='SH' else '0') for r in roster):
                 raise ValueError('AKShare wire exchange mismatch')
     state_sources={}
-    for name in ('st','suspension','limit_up','limit_down'):
+    for name in (('suspension','limit_up','limit_down') if st_catalog_path else ('st','suspension','limit_up','limit_down')):
         folder=source_dir/name;verified_source(folder,bindings);body=read(folder/'data.json')
         if dated_day(body['retrieved_at'])!=day:raise ValueError('stale state observation')
         if name!='st' and body['parameters'].get('date')!=day.replace('-',''):raise ValueError('state requested date mismatch')
         table=body['table'];state_sources[name]=[dict(zip(table['columns'],r)) for r in table['data']]
-    st_codes={r['代码'] for r in state_sources['st']};events={}
+    if st_catalog_path:
+        from .st_sources import current_members
+        st_catalog_path=Path(st_catalog_path).resolve()
+        st_codes=current_members(read(st_catalog_path),roster,day)
+        bindings[str(st_catalog_path)]=sha(st_catalog_path)
+    else:
+        st_codes={r['代码'] for r in state_sources['st']}
+    events={}
     for r in state_sources['suspension']:events.setdefault(r['代码'],[]).append(r)
     limits={}
     for kind in ('limit_up','limit_down'):
@@ -180,7 +203,8 @@ def build_states(roster_path, fallback_path, dated_report_path, sessions):
         if code in dated_report['selected']:
             folder=Path(dated_report['selected'][code]);receipt=verified_source(folder,bindings)
             body=read(folder/'response.json');request=body['request'];symbol=code+'.'+stock['exchange']
-            if receipt['day']!=day or receipt['thscode']!=symbol or request['thscode']!=symbol or dated_day(body['observed_at_utc'])!=day:raise ValueError('dated-bar identity/date mismatch')
+            from .forward_signal_timing import collection_allowed
+            if receipt['day']!=day or receipt['thscode']!=symbol or request['thscode']!=symbol or not collection_allowed(day,datetime.fromisoformat(body['observed_at_utc']),timing):raise ValueError('dated-bar identity/date mismatch')
             payload=envelope(body['response'])
             if payload['data']['thscode']!=symbol or request.get('adjust')!='none' or request.get('interval')!='1d':
                 raise ValueError('dated response exchange/adjustment mismatch')
@@ -191,18 +215,21 @@ def build_states(roster_path, fallback_path, dated_report_path, sessions):
             frame=normalize_raw(payload,code,dated_report['start'],day)
             bars=frame.to_dict('records');source_refs.append(str(folder/'response.json'))
         row=derive_state(stock,day,ak=quotes['akshare'][code],ths=quotes['hithink'][code],dated=bars,
-            events=events.get(code,[]),st_member=code in st_codes,sessions=sessions)
+            events=events.get(code,[]),st_member=code in st_codes,sessions=sessions,catalog_verified=bool(st_catalog_path))
         for kind in ('limit_up','limit_down'):
             event=limits.get((kind,code))
             if event and (row['is_suspended'] is not False or not consistent_price(event.get('最新价'),quotes['hithink'][code].get('close'),'close')):
                 row['problems'].append('LIMIT_POOL_CONFLICT:'+kind);row['status']='BLOCKED'
         row['state_source_refs']={name:str((source_dir/name/'data.json').resolve()) for name in state_sources}
+        if st_catalog_path:row['state_source_refs']['st']=str(st_catalog_path)
         row['dated_bar_sources']=source_refs;states.append(row)
     ready=sum(r['status']=='STATE_READY' for r in states)
     return dict(schema='forward-state-evidence/v1',day=day,status='STATES_READY' if ready==len(roster) else 'BLOCKED',
         requested=len(roster),ready=ready,blocked=len(roster)-ready,rows=states,sources_sha256=bindings,
         replay=dict(roster_path=str(roster_path),fallback_path=str(fallback_path),
-                    dated_report_path=str(Path(dated_report_path).resolve()),sessions=sessions),
+                    dated_report_path=str(Path(dated_report_path).resolve()),sessions=sessions,
+                    **({'st_catalog_path':str(st_catalog_path)} if st_catalog_path else {}),
+                    **({'capture_contract_path':str(capture_contract_path)} if capture_contract_path else {})),
         no_snapshot_timestamp_promoted_to_trade_date=True,no_absence_from_suspension_list_promoted_to_trading=True)
 
 

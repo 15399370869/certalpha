@@ -43,7 +43,7 @@ close = pit.field("close")
 `certalpha.data_access_guard` 在测试/CI 中扫描正式工作台入口，违规即失败。模型预测、
 OOF 和证书等实验产物不属于市场数据，可继续按各自工件合同读取。
 
-历史 retired_source 冻结证据中的 `retired_source_ml.py`、`retired_source_nested.py` 仍按旧数据合同读取已封存
+历史 Task5 冻结证据中的 `task5_ml.py`、`task5_nested.py` 仍按旧数据合同读取已封存
 面板，其源码 SHA 已绑定历史证据，不能原地改写后冒充原实验。它们是只读历史例外，
 不允许用于新 PIT 研究；下一证据 era 应以新 run-id 重放并迁移，而不是覆盖旧证据。
 

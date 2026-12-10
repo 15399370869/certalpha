@@ -79,6 +79,21 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
         "holdout_touched": declared.get("holdout_touched"),
         "feedback_allowed": declared.get("feedback_allowed"),
     }
+    # New IC-only receipts can reference a separately validated execution journal.
+    # This never unlocks an unscoped observation or adds return metrics to its IC window.
+    if declared.get("metric_keys")==["rankic","icir"] and declared.get("comparison"):
+        execution=snap.get("portfolio_execution") or {}
+        journal=execution.get("trade_journal") or {}
+        if execution.get("status")=="COMPUTED" and journal.get("complete") is True:
+            from .trade_journal import validate_journal
+            try:
+                validate_journal(journal)
+                cost=(journal.get("identity") or {}).get("cost_hash")
+                if cost:
+                    context["cost_assumption"]={"execution_protocol":execution["protocol_ref"],
+                        "cost_hash":cost,"journal_sha256":journal["sha256"]}
+            except (ValueError,KeyError,TypeError):
+                pass
     required = ("data_start", "data_end", "metric_start", "metric_end", "universe",
                 "protocol_name", "protocol_version", "protocol_hash",
                 "code_version", "data_version")
@@ -136,15 +151,21 @@ def build_profile(notes_dir: str | None = None,
         if not context["cost_assumption"]:
             metrics = {key: value for key, value in metrics.items()
                        if key not in _RETURN_METRICS}
+        memory=row.get('research_memory') or snap.get('research_memory') or {}
+        if 'metric_keys' in memory:
+            metrics={k:v for k,v in metrics.items() if k in memory['metric_keys']}
         if not metrics:
             continue
         factor = row.get("factor") or {}
         observations.append({
             "run_id": _str(row.get("runId")),
+            "name": _str(factor.get("name")), "factor_id": _str(factor.get("id")),
             "finished_at": _str(row.get("finishedAt") or row.get("startedAt")),
             "kind": _str(row.get("kind")),
             "status": _str(row.get("status")),
             "family": _str(factor.get("family")),
+            "comparison": memory.get("comparison"), "label_available": memory.get("label_available",""),
+            "design": {k:v for k,v in (factor.get('params') or {}).items() if k in ('direction','trading_design')},
             "expression": _str(factor.get("expression")),
             "reason": _str(row.get("reason") or snap.get("reason"))[:160],
             "metrics": metrics,

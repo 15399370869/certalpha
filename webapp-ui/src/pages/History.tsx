@@ -1,3 +1,5 @@
+import { matchesListSearch } from '../lib/listSearch'
+import '../styles/research-lists.css'
 // 历史结果 — 聚宽策略列表风格: 名称/时间/类型/状态 + 点击行内展开完整结果
 // (指标条 + 回测图 + 指纹 + 报告快照, 替代独立结果中心页)
 // 筛选: 类型(全部/预筛/严格确认/AI生成) + 状态 + 仅看收藏 + 按指标排序(最优在前)
@@ -32,6 +34,9 @@ export function HistoryPage() {
   const [statusF, setStatusF] = useState<StatusFilter>('all')
   const [sortK, setSortK] = useState<SortKey>('time')
   const [onlyFav, setOnlyFav] = useState(false)
+  const [query,setQuery] = useState('')
+  const hasFilters = !!query.trim() || kindF!=='all' || statusF!=='all' || onlyFav || sortK!=='time'
+  const resetFilters = () => {setQuery('');setKindF('all');setStatusF('all');setOnlyFav(false);setSortK('time')}
   const [favRuns, setFavRuns] = useState<string[]>([])
 
   const load = () => {
@@ -48,7 +53,7 @@ export function HistoryPage() {
   }
 
   const view = useMemo(() => {
-    let out = rows ?? []
+    let out = (rows ?? []).filter(r=>matchesListSearch([r.runId,r.factor?.name,r.factor?.id,r.factor?.expression],query))
     if (kindF !== 'all') out = out.filter((r) => r.kind === kindF)
     if (statusF !== 'all') out = out.filter((r) => r.status === statusF)
     if (onlyFav) out = out.filter((r) => favRuns.includes(r.runId))
@@ -72,7 +77,7 @@ export function HistoryPage() {
       })
     }
     return out
-  }, [rows, kindF, statusF, sortK, onlyFav, favRuns])
+  }, [rows, kindF, statusF, sortK, onlyFav, favRuns, query])
 
   const counts = useMemo(() => {
     const all = rows ?? []
@@ -86,11 +91,11 @@ export function HistoryPage() {
   }, [rows, favRuns])
 
   return (
-    <div className="space-y-4">
+    <div className="history-workspace space-y-4"><header className="page-intro"><h1>历史结果</h1><p>按研究问题查找记录，分别核对执行状态、证据等级与研究结论。</p></header>
       {loadError && <div className="load-error" role="alert">暂时无法读取历史结果。已有记录不会因此被删除。<button type="button" onClick={load}>重新读取</button></div>}
       <Panel>
         <PanelHead
-          title="历史结果"
+          title="运行记录"
           sub={rows === null ? (loadError ? '历史统计暂不可用' : '正在读取历史台账') : `共 ${counts.total} 条 · 严格确认 ${counts.confirm} 条 · 点击行展开完整回测结果`}
           right={
             <button type="button" onClick={load}
@@ -106,6 +111,7 @@ export function HistoryPage() {
           <MetricCard label="待补证据" value={rows === null ? (loadError ? '—' : '…') : counts.pending} sub="待修订或仍在运行" mono />
           <MetricCard label="收藏" value={rows === null ? (loadError ? '—' : '…') : counts.fav} sub="用于快速复盘" mono />
         </div>}
+        <div className="list-search-bar"><label>搜索历史记录<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="名称、表达式或运行编号" /></label><button type="button" disabled={!hasFilters} onClick={resetFilters}>重置筛选</button></div>
         {/* 筛选栏 */}
         <div className="history-filters flex flex-wrap items-center gap-2 border-t border-line/60 px-4 py-2.5 text-xs">
           <div className="filter-group" role="group" aria-label="运行类型"><span className="text-muted">类型</span>
@@ -139,16 +145,17 @@ export function HistoryPage() {
             </select>
           </label>
         </div>
+        <div className="list-result-summary"><p role="status">{rows===null ? '记录尚未读取' : `匹配 ${view.length} / ${rows.length} 条记录`}</p><span>执行完成不等于研究确认通过</span></div>
         {rows === null && !loadError && <LoadingBlock label="正在读取运行记录" />}
         {rows !== null && view.length === 0 && (
           <Empty text={rows.length === 0 ? '暂无历史结果 — 完成第一次回测后在这里沉淀' : '当前筛选条件下无记录'} />
         )}
         {rows !== null && view.length > 0 && (
-          <div className="overflow-x-auto [container-type:inline-size]">
+          <div className="history-table-region overflow-x-auto [container-type:inline-size]" role="region" tabIndex={0} aria-label="历史研究记录表，可横向滚动">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-muted">
-                  <th className="w-8 px-4 py-2.5"></th>
+                  <th className="w-8 px-4 py-2.5"><span className="sr-only">展开详情</span></th>
                   <th className="px-3 py-2.5 font-medium">名称</th>
                   <th className="px-3 py-2.5 font-medium">类型</th>
                   <th className="px-3 py-2.5 font-medium">开始时间</th>
@@ -199,7 +206,7 @@ function HistoryRowItem({ r, open, fav, onFav, onToggle, onOpenReport, children 
       <tr className={`cursor-pointer border-b border-line/50 transition-colors hover:bg-panel2/50 ${open ? 'bg-panel2' : ''}`}
         onClick={onToggle}>
         <td className="px-4 py-2.5 text-muted">
-          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <button className="history-expand" type="button" aria-expanded={open} aria-label={`${open ? '收起' : '展开'} ${r.factor.name || r.factor.id || r.runId} 的详情`} onClick={e=>{e.stopPropagation();onToggle()}}>{open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}</button>
         </td>
         <td className="px-3 py-2.5">
           <div className="max-w-[220px] truncate font-medium" title={r.factor.expression}>
@@ -235,7 +242,7 @@ function HistoryRowItem({ r, open, fav, onFav, onToggle, onOpenReport, children 
         <td className="px-5 py-2.5 text-right">
           <button type="button" onClick={(e) => { e.stopPropagation(); onOpenReport() }}
             className="inline-flex items-center gap-1 rounded border border-line bg-panel2 px-2.5 py-1 text-xs text-muted transition-colors hover:border-brand-dim hover:text-brand">
-            <FileSearch size={12} /> 报告
+            <FileSearch size={12} /> {r.status === 'failed' || r.status === 'timeout' ? '查看错误' : r.status === 'running' || r.status === 'queued' ? '查看进度' : '查看报告'}
           </button>
         </td>
       </tr>
@@ -704,7 +711,7 @@ function AdviceBlock({ runId }: { runId: string }) {
     }
   }
 
-  // 点击优化意见 → 打开 AI 对话页并自动发送指令, 让 AI 用 mine_factor 工具重跑回测
+  // 将本次证据和所选问题交给 AI，先形成可审阅的验证计划。
   const run = (a: AdviceItem) => {
     if (busy) return
     const f = a.factor
@@ -713,12 +720,14 @@ function AdviceBlock({ runId }: { runId: string }) {
     const family = f.family || ''
     const principle = f.hypothesis || f.mechanism || ''
     const prompt = [
-      `请针对因子「${name}」${family ? `(${family})` : ''}执行新一轮回测验证。`,
+      `请针对历史运行 ${runId} 的因子「${name}」${family ? `(${family})` : ''}分析以下具体问题，提出可执行的验证计划。`,
       `表达式: \`${expr}\``,
       principle ? `构建假设: ${principle}` : '',
-      `测试结果: ${adv.reason || adv.status}`,
-      `优化方向: ${a.text}`,
-      `请直接调用 mine_factor 工具重跑（expression 保持原表达式，如需要可结合优化方向调整参数/股票池），并分析新旧结果差异。`,
+      `本次运行状态: ${adv.status}；结果说明: ${adv.reason || '未记录'}`,
+      `运行配置: ${(adv.config || []).map(([k, v]) => `${k}=${v}`).join('；') || '缺失'}`,
+      `已记录指标: ${(adv.metrics_rows || []).map(([k, v]) => `${k}=${v}`).join('；') || '缺失'}`,
+      `需要核查的问题: ${a.text}；依据: ${a.hint}`,
+      `请区分记录事实、可能原因与待补证据；给出同口径对照、明确参数和验收指标。不得编造数据或推断缺失口径；不自动调用回测或使用正式留出集，先给出计划。`,
     ].filter(Boolean).join('\n')
     setPendingChatPrompt(prompt)
     goto('chat')
@@ -796,7 +805,7 @@ function AdviceBlock({ runId }: { runId: string }) {
       </div>
       {adv.advices.length > 0 && (
         <div>
-          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">4 · 优化意见（点击打开 AI 对话重跑）</div>
+          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">4 · 针对本次结果的核查建议（点击交给 AI 制定计划）</div>
           <ol className="space-y-1.5">
             {adv.advices.map((a, i) => (
               <li key={a.id}>
@@ -807,7 +816,7 @@ function AdviceBlock({ runId }: { runId: string }) {
                     <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand/15 font-mono text-[10px]">{i + 1}</span>
                     {busy === a.id ? '发起中…' : a.text}
                   </span>
-                  <span className="mt-0.5 block pl-6 text-[10px] text-muted">点击后在 AI 对话页自动发起验证 → {a.hint}</span>
+                  <span className="mt-0.5 block pl-6 text-[10px] text-muted">{a.hint} · 点击后在 AI 对话中制定验证计划</span>
                 </button>
               </li>
             ))}

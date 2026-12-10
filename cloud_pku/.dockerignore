@@ -5,7 +5,7 @@
 certalpha_runs
 data
 data_wind
-task[0-9]*_data
+task5_data
 Temp
 __pycache__
 *.pyc

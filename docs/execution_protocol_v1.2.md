@@ -1,8 +1,8 @@
-# 执行成本协议 v1.2 (retired_source_execution_cost_v1_2)
+# 执行成本协议 v1.2 (task5_execution_cost_v1_2)
 
 - 状态: EXECUTION-DESIGN-FROZEN (冻结日 2026-09-28)
 - json_sha256: `4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3`
-- 取代: retired_source_execution_cost_v1_1 (`d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4`, 文件字节不变作证据)
+- 取代: task5_execution_cost_v1_1 (`d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4`, 文件字节不变作证据)
 - 边界: OUTER-EXECUTION-NOT-AUTHORIZED — 本协议不含任何真实执行数据/结果数值
 
 ## 修订缘起 (用户裁定, 2026-09-28, E3 枚举菜单)

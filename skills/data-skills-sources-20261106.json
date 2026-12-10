@@ -1,0 +1,302 @@
+{
+  "hithink-finance/SKILL.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "29f7295359d27414791763a5341e197016c75a954ff09ac0687f0e7ebc9287f1"
+  },
+  "hithink-finance/agents/openai.yaml": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "ccdfbe02d042037ce882289ff8e010bb7e4971c6749888dea23a9e1140dd2089"
+  },
+  "hithink-finance/references/api-key-onboarding.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "05f8533d37d35e6769720e20590da236725834230786dc363698ed5217ef15a9"
+  },
+  "hithink-finance/references/api.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "b8ad8512412cfcc38dda285e912fd65e361b847c6241c9b6ab1f0299ff06dc1d"
+  },
+  "hithink-finance/references/cli.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "dfbb7ac815618acb71999e72034e86415fd56d346a04ad19043782f49bdd06b0"
+  },
+  "hithink-finance/references/client-only-capabilities.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "1107af10652b5065e074b7f1800c9617fc57c364f8e3db1c86e16ad651619579"
+  },
+  "hithink-finance/references/mcp.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "184eda9aedb14f4dfbeef902ff32fdc82c29168804ee79d91b6131a9f9fddac8"
+  },
+  "hithink-finance/references/api/market-dumps.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "be10169837889e9575cae167658f4363e2570ac43c58ab6d01799da92b3deed3"
+  },
+  "hithink-finance/references/api/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "941d796102da88c27f29db82b017d22762d1857f85e9e2b1536cebcf9ceb62fc"
+  },
+  "hithink-finance/references/cli/builtin-skills.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "cea56e5f04c0edc5e673a6564b6ad8ad7f9e77e3e27ed0cf9c83d3e12113b3d9"
+  },
+  "hithink-finance/references/cli/setup.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "9c4a6c18c46ca60a71a2a7c1a992df84edfa6d8d9121f35d3b80804e7e610333"
+  },
+  "hithink-finance/references/mcp/a-share.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "3d11318ad6f08593eb4a77cdefa04aebca588f34ddd7e6a898e29f13990cacf3"
+  },
+  "hithink-finance/references/mcp/fund.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "36abd9d7e6ef4bcb3b8a679fd66fe83d1f5c7c8586c284e73dd462a3a15c2bfe"
+  },
+  "hithink-finance/references/mcp/futures.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "4c5e0c2236818f90f909965ed97d2f835b8b68076d2767d2a66a8844f94622b7"
+  },
+  "hithink-finance/references/mcp/index.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "45e4725e98a83e91f335b0687761bb605d258a792689b1fb122fb21e3dda2a11"
+  },
+  "hithink-finance/references/mcp/meta.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "6c83d92895a19cf1c904ab8dbb87a34572eb30ff64c447fc545fd4401981cf2d"
+  },
+  "hithink-finance/references/mcp/options.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "0ff7145461f941238943acdd9dbd7fcd32762d4d437c3e5f7bb089aba66b48fc"
+  },
+  "hithink-finance/references/api/a-share/anomaly-analysis.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "bf63a4313e48f9214214cc4240dfdfeaec5201af3841ac35cc8a44dc2aeb305a"
+  },
+  "hithink-finance/references/api/a-share/auction.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "b6adcd4de7ae38a7273f940a1cfe615ad8e224ebd472ccbec86059b49607cddc"
+  },
+  "hithink-finance/references/api/a-share/calendar-trading-days.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "ea7ac52050b01d7f0ef66293ba0675f6aac974827a3516d7e41073cb92559955"
+  },
+  "hithink-finance/references/api/a-share/capital-flow.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "c051c05543cddc323466f70cdfb6a1e2f511e0bf1df22eeb566d8488a7bbbea8"
+  },
+  "hithink-finance/references/api/a-share/corporate-actions-adjustment-factors.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "d4b6122608871c1ad19a8ad443f81b08d5747c1c83ca2296a7b13efda123c7d0"
+  },
+  "hithink-finance/references/api/a-share/financials-indicators.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "485214e795266460a86a97640c780817e924942ec04397313201187f05212bb2"
+  },
+  "hithink-finance/references/api/a-share/financials.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "8c35ea4e27280513e6d9e35348591a63d405b0807fb223e012dead43a0dde72f"
+  },
+  "hithink-finance/references/api/a-share/high-frequency.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "90204d3cb18fc375952438e1260dd281e688e4b9d63fd6e4d3f72ce8af7258db"
+  },
+  "hithink-finance/references/api/a-share/hot-list-data.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "84ca6b23cc2f4f3e78a4d9df995d31be4a3273ff604806c9ef397f0f099cf525"
+  },
+  "hithink-finance/references/api/a-share/limit-up-data.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "9fb56ce9a9d74018edf2ac576498480047d435a71b1094ffd11c76bf0595e445"
+  },
+  "hithink-finance/references/api/a-share/prices.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "d536f98c5425c6a34b7aa5fd2b8f96e36336172a973ad2ab00c802c9126c8095"
+  },
+  "hithink-finance/references/api/a-share/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "af7859522f079d8d6c833181ac9d219cd59503062267530667a48a0227c55b2d"
+  },
+  "hithink-finance/references/api/a-share/special-data-dragon-tiger-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "1cfb9cc31b1acddf7cda65ffc8a23305b63ea341a473d8ee03f2a4eb71d593d9"
+  },
+  "hithink-finance/references/api/a-share/valuations-snapshot.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "6f94f6e0a5b02a02400da216970fc1f3e1ef49e91617adb429d3f6461720eaf8"
+  },
+  "hithink-finance/references/api/fund/companies-detail.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "97f47b424454745a4ff21e45f22a0ddcb25dd51d23d76680d333483b627e504b"
+  },
+  "hithink-finance/references/api/fund/corporate-actions-dividends.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "0863e21bf01ec3196ffda039a3632bff12756ab503984a0920d6271e7dbdc72a"
+  },
+  "hithink-finance/references/api/fund/diagnostics-detail.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "bef7587547b92519d5df52ca07d2d23c19aa5b44928430d926b2f57a98739d87"
+  },
+  "hithink-finance/references/api/fund/fund-backtest.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "9216035f5b7eb0361ff44c4ae537c4f7c59ac3aba5a9a15c7cee147f07072b44"
+  },
+  "hithink-finance/references/api/fund/fund-financials.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "3fc822c1558175bab589a2e518de4e3a70a7b94d530009614155767dff62e49a"
+  },
+  "hithink-finance/references/api/fund/fund-holders.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "6e266d03583b07b66270bdfd8ecc968c166fe0eaba0638a593ef7f226c1f5afd"
+  },
+  "hithink-finance/references/api/fund/fund-indicators.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "3c49eedab86a71dbc18948ff2e2ef31f3bc73ca86a6d53ae98c1a5e6df9f08bb"
+  },
+  "hithink-finance/references/api/fund/fund-managers.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "758131ef6d1a84ee553fcef2b4115a3a8cc656f060044957a574146734daa3cb"
+  },
+  "hithink-finance/references/api/fund/fund-market.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "4afc9589bf1c5e85e75da97616afb5aa179a282291b7cba3863ac7fb4755a4b9"
+  },
+  "hithink-finance/references/api/fund/fund-performance.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "fb8a7219dcc5f01b3b849ce11e60f853616509410b5eebd07f7393de13721ee4"
+  },
+  "hithink-finance/references/api/fund/fund-portfolio.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "0b7f42b3c85f521620fad7e0b4f09d74e4c165a8876723da246b214317000040"
+  },
+  "hithink-finance/references/api/fund/fund-quota.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "35d599f419b6bf7b02f69c7f2d208bafb916c6d109c0686a398835b0dfb0851f"
+  },
+  "hithink-finance/references/api/fund/news-article-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "19dfb52d1826a0b807b478971e5d6d9401764abcd258e6684d28c12273a5074a"
+  },
+  "hithink-finance/references/api/fund/offerings-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "91c91410884adee48f454e3da0084e3f320d1345ab91a062e21ed45e18162b61"
+  },
+  "hithink-finance/references/api/fund/portfolio-holdings.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "cdfbff64346be134f681abe54b225e02ec5b5a800ab0fe66c084d5109c4a311e"
+  },
+  "hithink-finance/references/api/fund/profile-detail.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "89cd2f5dc1183a96bf45bb50039d586a3b9a0b4228e9d18f49fd8c8b012f2576"
+  },
+  "hithink-finance/references/api/fund/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "5962e2657cff74d28cb5969482b50ef3890a9db479c0ba3bfdf6199f06e34b70"
+  },
+  "hithink-finance/references/api/futures/calendar-session-timeline.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "1273d6cd9751d1d391e019e2f25e81c88f8303e531c0c8b8c2b33e11765afe35"
+  },
+  "hithink-finance/references/api/futures/calendar-trading-schedule.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "0027c02004a5c191c5880660532dc148850fc0d0c4cae4f0589c49f404f0bef1"
+  },
+  "hithink-finance/references/api/futures/fundamentals-indicators-historical.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "ce5ded11778e0a11d58d8011d719ba1afa3964d26c8851b9b97f6dfad1c7765d"
+  },
+  "hithink-finance/references/api/futures/futures-basis.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "b5f632aa0be5fd71a4d9c7edca8abfb07aa4e01717b04a2cd2ac82513a43d218"
+  },
+  "hithink-finance/references/api/futures/futures-contracts-extended.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "28efdd562f09be2c575f6bcc4a4d9f35382e0d46e95eb5885c42fd9fc5f3b08b"
+  },
+  "hithink-finance/references/api/futures/futures-positions.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "d2ee17e1f991a352f3d21ae592a9dbe78a1efa73649bdc27caacff5e37caaaed"
+  },
+  "hithink-finance/references/api/futures/futures-prices.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "5cf803861378fdb115647f695c1462c6ba4d091a525e392bd31643678a5f2153"
+  },
+  "hithink-finance/references/api/futures/futures-reference.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "dd53afbf76bf4e93dcdf6edd8e390516d2411438401546bb8bcc059421923f3f"
+  },
+  "hithink-finance/references/api/futures/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "478a8f6a923b1a8f82ae1acba91bbc9536f0a3d2ea738e95d855c9bbad6dad98"
+  },
+  "hithink-finance/references/api/futures/varieties-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "7de7c70dc90b7d4f002ed958286e34ec6c0148c4b87c2eb7c8321edb65fe44da"
+  },
+  "hithink-finance/references/api/futures/variety-plates-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "eaef94da3a47575a3cb3a10289c2f5346b0a8c18335d270e92ac1bc03311e2b3"
+  },
+  "hithink-finance/references/api/futures/warehouse-receipts-historical.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "51b16c0738e55944ca90b9e661c057e651a68df04fb68d6968d55c309100f30f"
+  },
+  "hithink-finance/references/api/index/a-share-index.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "50ca65652ec9c4dac094f106466938b8119bccda82dd86ffce0b60c6a4e87375"
+  },
+  "hithink-finance/references/api/index/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "c674dbfef792e4e64ff55e98bcec46160c37e55e784eedc3723c9753914a540d"
+  },
+  "hithink-finance/references/api/meta/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "5ec0a27e58eb2e2088a01ef7739f576422f553f81d8005dd9572cafe0bce8ad4"
+  },
+  "hithink-finance/references/api/meta/tickers-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "616ba891f00eb6f0ad9fe963fca073bf3245c7b610eb00ee21390b51b0aee1b9"
+  },
+  "hithink-finance/references/api/meta/tickers-search.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "7a5b3acacd01e2fedcc770e1e66cde1efe1a1bbd6488bea24e3d8a5bd73affc4"
+  },
+  "hithink-finance/references/api/news/events-search.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "68a068c813e9ae0177abcab8f96d5e14c7d7e34d903c8ca7b85a12376c0831f6"
+  },
+  "hithink-finance/references/api/news/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "a23a0ac8155f995ba4f1a47f792f640fe346bd04096fb1a91fadb08bd32ae3e1"
+  },
+  "hithink-finance/references/api/options/calendar-session-timeline.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "87ebfff899675841f53c6f9c822ea03db22fa0d906c66278b409629cd7e7b952"
+  },
+  "hithink-finance/references/api/options/options-prices.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "0e3e13193a40c1a5e6bec2d356b8287f816a5b79d61707ef1b333f01840811e3"
+  },
+  "hithink-finance/references/api/options/options-reference.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "1c2b4ece913f72348dd49906dd50f2041684c34241f8fd0c37797ee2e594fd47"
+  },
+  "hithink-finance/references/api/options/README.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "d250424131e7644a2afe2ffecd1968d82601657568aec9c10c8630c89b6cf6f8"
+  },
+  "hithink-finance/references/api/options/varieties-list.md": {
+    "source": "HiThink-Tech/Financial-API local installed skill",
+    "sha256": "96068a6979be48daf91d149ef0ccac3e0fc78aa6f611dea78419f520e67ed057"
+  },
+  "pdf-reading/SKILL.md": {
+    "source": "Codex PDF Skill 26.1104.11149; adapted for existing web PDF tools",
+    "source_sha256": "5e14b4b8f944dc5e678ee703dfacf583010431d64d5d829902c5b2541f736c89"
+  },
+  "market-data-operations/SKILL.md": {
+    "source": "CertAlpha existing source-bound contracts; provider rules remain protocol-scoped",
+    "inputs": [
+      "three_source_gate.py",
+      "forward_history_evidence.py",
+      "forward_mixed_inputs.py"
+    ]
+  }
+}

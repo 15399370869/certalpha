@@ -221,6 +221,20 @@ def evidence_report(root,plan,grid):
     from .production_anomalies import market_scope_report, audit_rows, action_rows, combine_reports
     policy_states=[];policy_actions=[]
     state_cells={};ca_cells=set();issues=[];facts=0;events=0
+    # Re-read the bound native daily bars, independent of the collector's
+    # derived state JSON. A current query never gains historical PIT status.
+    daily_st={};native_ids=set()
+    for cap in json.loads(bound(root,'captures.json').read_text(encoding='utf-8')):
+        if cap['source']!='BAOSTOCK_NATIVE':continue
+        ident=security(cap['security_id']);native_ids.add(ident)
+        ticker,exchange=ident.split('.')
+        with bound(root,cap['path']).open(encoding='utf-8-sig',newline='') as stream:
+            for raw in csv.DictReader(stream):
+                key=(raw['date'],ident)
+                if key not in grid:continue
+                if raw.get('code')!=exchange.lower()+'.'+ticker or key in daily_st:
+                    raise ValueError('BaoStock historical ST security/date mismatch')
+                daily_st[key]={'0':False,'1':True}.get(raw.get('isST'))
     for item in json.loads(bound(root,'evidence.json').read_text(encoding='utf-8')):
         doc=json.loads(bound(root,item['path']).read_text(encoding='utf-8'))
         # Facts are read from bound files. Missing values never become false/zero.
@@ -232,6 +246,8 @@ def evidence_report(root,plan,grid):
                 for field in STATES:
                     val=row.get(field)
                     if val is None:continue
+                    if field=='is_st' and ident in native_ids and daily_st.get((day,ident)) is not val:
+                        raise ValueError(f'BaoStock daily isST missing or conflicting: {day} {ident}')
                     if field not in ('adjustment_factor','listing_date') and type(val) is not bool:raise ValueError('state must be Boolean or null')
                     if field=='listing_date' and str(pd.Timestamp(val).date())!=val:raise ValueError('bad listing date')
                     if field=='adjustment_factor' and (finite(val) is None or float(val)<=0):raise ValueError('bad adjustment factor')
@@ -278,6 +294,8 @@ def evidence_report(root,plan,grid):
         'corporate_action_expected_security_days':len(grid),'corporate_action_qualified_security_days':len(ca_cells),'corporate_issues':issues,
         'historical_evidence_complete':pit==expected and len(ca_cells)==len(grid) and not issues and anomalies['status']!='BLOCKED',
         'production_anomalies':anomalies,
+        'baostock_daily_st':{'verified_security_days':sum(v is not None for v in daily_st.values()),
+                             'unknown_security_days':sum(s in native_ids and daily_st.get((d,s)) is None for d,s in grid)},
         'capture_fact_rows':facts,'corporate_event_rows':events}
 
 def normalize_baostock_dividends(doc):

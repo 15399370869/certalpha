@@ -87,6 +87,7 @@ class OpenAICompatClient:
     timeout_s: int = 180
     max_tokens: int = 4096
     stream: bool = True
+    response_format: dict | None = None
     last_transport: str = field(default="", init=False)
     last_model: str = field(default="", init=False)
 
@@ -119,6 +120,8 @@ class OpenAICompatClient:
                     _INFLIGHT[tid] = r            # 仍登记, 中断时顺手关连接
                     try:
                         box["body"] = read_chat_response(r)
+                        from .workspace_usage import record
+                        record(self.model, box["body"])
                     finally:
                         _INFLIGHT.pop(tid, None)
             except BaseException as e:            # noqa: BLE001 — 回传主线程按原逻辑处理
@@ -140,14 +143,17 @@ class OpenAICompatClient:
     def chat(self, system: str, user: str) -> str:
         if cancelled_now():                      # 中断检查: 边界一
             raise LLMCancelled("已中断")
-        payload = json.dumps({
+        request_body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "stream": self.stream,
-        }).encode()
+        }
+        if self.response_format is not None:
+            request_body["response_format"] = self.response_format
+        payload = json.dumps(request_body).encode()
         last_err: Exception | None = None
         tid = threading.get_ident()
         for attempt in range(self.max_retries):
@@ -360,7 +366,7 @@ II. 课程式难度: 早期优先结构简单、经济直觉强的因子; 被明
 
 # ---------------------------------------------------------------------------
 # 数据源感知提示词 (用户贴文方案 P0-4, 2026-10-06)
-#   - 字段清单按数据源能力合同给出(static 可生成 24 项, csmar 34 项),
+#   - 字段清单按数据源能力合同动态给出,
 #     不再硬编码"六个日线字段";
 #   - 异象地图七族 → 八族(新增 fundamental), 机制七类 → 八类;
 #   - 指定 target_family 时强制该族, 并要求基本面族必须真引用基本面字段。
@@ -632,11 +638,15 @@ class HypothesisAgent:
             try:
                 from .rag_evidence import get_index, build_evidence_packet, render_packet
                 self._kb_index = get_index(self.notes_dir, literature_only=True)
+                # Generation is exploratory: weak lexical leads may seed a
+                # hypothesis, but they are labelled and never grant formal
+                # support.  Evidence packets used for citation stay strict.
                 packet = build_evidence_packet(query, self._kb_index,
-                                                top_k=min(8, max(1, self.kb_top_k)))
+                                                top_k=min(8, max(1, self.kb_top_k)),
+                                                include_weak=True, fusion=True)
                 self.last_rag_evidence = packet
                 kb_docs_local = packet['retrieved_docs']
-                kb_parts.append(render_packet(packet))
+                kb_parts.append(render_packet(packet, notes_dir=self.notes_dir))
                 for item in packet['entries']:
                     doc = item['doc']
                     for alias in (doc, '[本地] ' + doc,
@@ -651,7 +661,10 @@ class HypothesisAgent:
             try:
                 from .kb_indexer import (load_profile, render_profile_text,
                                          filter_profile_by_query)
-                _prof = load_profile()
+                from .rag_usage import Usage
+                _prof = None if Usage(self.notes_dir).managed else load_profile()
+                if _prof and getattr(self,"scoped_memory",False):
+                    _prof = dict(_prof,experiment_observations=[])
                 if _prof:
                     _prof_q = filter_profile_by_query(_prof, query)
                     kb_parts.append(render_profile_text(_prof_q, max_chars=3000))
@@ -728,6 +741,8 @@ class HypothesisAgent:
             )
         curriculum = ("优先提出结构简单、经济直觉明确的候选；"
                       "复杂度仍受嵌套深度<=6、算子<=12 的上限约束。")
+        from .branch_memory import branch_prompt
+        pool_text += branch_prompt(getattr(self,"branch_cases",[]))
         if self.navigation is not None:
             self.navigation.verify(self.pool_context, self.generation_contract)
             pool_text += self.navigation.prompt()
@@ -775,11 +790,28 @@ class HypothesisAgent:
         schema_problems = validate_llm_payload(d)
         if schema_problems:
             raise ValueError("; ".join(schema_problems))
+        costeer = None
+        if getattr(self,'costeer_enabled',False):
+            from .costeer_development import develop
+            costeer = develop(self.client,d.get('hypothesis',''),'',self._prompt_ds,
+                context='请实现原假设，保持方向、字段与交易设计。参考表达式 '+str(d['expression'])+
+                '\n'+str(getattr(self,'costeer_context','')),cancelled=self.costeer_cancelled)
+            if not costeer['accepted']:
+                raise ValueError('Co-STEER 未通过表达式合同：'+costeer['attempts'][-1]['reason'])
+            d = dict(d,expression=costeer['expression'])
         fid = f"f_{today or time.strftime('%Y%m%d')}_{seq:03d}"
         # R1': 引用不外挂补全 —— 缺少显式 kb_docs 时保留空, 不回填检索出处。
         # 只在 LLM 显式给出引用时才记录, 避免"引用编造"污染溯源链。
         kb_docs = list(d.get("kb_docs") or [])
         params = dict(d.get("params") or {})
+        # Receipts are produced by the local workers, never by a model-authored payload.
+        params.pop("costeer",None)
+        params.pop("observationRefs",None)
+        if costeer is not None:
+            params['costeer'] = costeer
+        if getattr(self,'branch_cases',[]):
+            from .branch_memory import bind_branch
+            bind_branch(self.branch_cases,d['expression'],params)
         if hasattr(self, '_citation_allowlist'):
             unknown = [ref for ref in kb_docs if ref not in self._citation_allowlist]
             if unknown:
@@ -799,7 +831,13 @@ class HypothesisAgent:
         if getattr(self, '_require_trading_design', False) or 'trading_design' in params:
             from .trading_design import validate_design, identity
             design = validate_design(params.get('trading_design'))
+            if getattr(self, '_require_trading_strategy', False):
+                if design['schema'] != 'trading-design/v2' or type(params.get('direction')) is not int or params['direction'] not in (-1, 1):
+                    raise ValueError('New factor requires v2 selection strategy and explicit direction')
             expected_ref = str(getattr(self, 'cost_assumption_ref', 'registered_execution_costs; unverified_until_ledger'))
+            if getattr(self,'branch_cases',[]):
+                # bind_branch above verifies exact equality to the selected parent's design.
+                expected_ref=design['cost_assumption_ref']
             if design['cost_assumption_ref'] != expected_ref: raise ValueError('Generated cost assumption differs from task constraint')
             params.update(identity(str(d.get('expression','')), design))
 
@@ -834,7 +872,7 @@ class HypothesisAgent:
         from .evaluation_protocol import get_protocol, default_protocol_ref, content_hash
         cost_protocol=get_protocol(default_protocol_ref('portfolio'))
         prompt += '\n[本轮注册成本模型，执行后才可标记账本已核验]\n' + json.dumps({'cost_model':cost_protocol['cost_model'],'protocol_hash':content_hash(cost_protocol)},ensure_ascii=False)
-        prompt += PROMPT + '\n本轮成本假设引用：' + str(getattr(self, 'cost_assumption_ref', 'registered_execution_costs; unverified_until_ledger'))
+        prompt += PROMPT + '\n本轮成本假设引用：' + ('沿用所选父实验交易设计中的引用' if getattr(self,'branch_cases',[]) else str(getattr(self, 'cost_assumption_ref', 'registered_execution_costs; unverified_until_ledger')))
         return prompt
 
     def propose(self, *args, **kwargs) -> FactorSpec:
@@ -862,18 +900,32 @@ class HypothesisAgent:
         """生成候选。data_source/target_family 决定字段清单与目标族强约束
         (用户贴文方案 P0-4/P0-8, 2026-10-06)。"""
         self._require_trading_design = True
+        self._require_trading_strategy = True
         self._prompt_ds = data_source or "static"
         self._prompt_family = target_family or None
         ctx = self.build_context(rejection_log_rows, query=query,
                                  prior_candidates=prior_candidates)
+        if getattr(self,"costeer_enabled",False):
+            ctx += "\n研究来源，仅用于形成假设，禁止据此判断收益或放宽合同：" + self.costeer_context[:4000]
         if self.generation_contract is not None:
             from .generation_guard import checked_proposal
             return checked_proposal(self, ctx, seq, today)
         if getattr(self.client, 'task', None):
             self.client.stage = 'hypothesis_generation'
         raw = self.client.chat(self._prompt(), ctx)
-        d = _extract_json(raw)
-        spec = self._spec_from_dict(d, seq, today)
+        for repair in range(3):
+            try:
+                d = _extract_json(raw)
+                spec = self._spec_from_dict(d, seq, today)
+                break
+            except (ValueError, TypeError, KeyError) as exc:
+                if repair == 2:
+                    raise
+                if getattr(self.client, 'task', None):
+                    self.client.stage = 'hypothesis_schema_repair'
+                raw = self.client.chat(self._prompt(), ctx + '\n合同校验失败：' + str(exc)
+                    + '\n请修正完整JSON。direction必须位于params.direction，不能放入trading_design。'
+                    + '\n上次输出：\n' + raw)
 
         # P-Live+ 原理闸门: 经济金融/数学原理不合格 → 回喂 issues 修订(最多2轮);
         # 仍不合格 → 抛错(上层记 propose_fail, 诚实计入试验数)。

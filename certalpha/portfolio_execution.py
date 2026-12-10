@@ -301,6 +301,11 @@ def run_portfolio_execution(
     if trading_design is not None:
         from .trading_design import validate_design, apply_design
         design_binding = validate_design(trading_design)
+        if 'selection' in design_binding:
+            strategy_top_n = design_binding['selection']['top_n']
+            if top_n is not None and top_n != strategy_top_n:
+                raise PortfolioExecutionError('Execution top_n differs from trading design')
+            top_n = strategy_top_n
         if rebalance_days is not None and rebalance_days != design_binding['rebalance_days']:
             raise PortfolioExecutionError('Execution rebalance differs from trading design')
         rebalance_days = design_binding['rebalance_days']

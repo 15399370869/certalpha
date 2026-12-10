@@ -1,10 +1,11 @@
 import { Check, Copy, Loader2, RotateCcw, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ChatMessage } from '../lib/api'
+import { answerText } from '../lib/answerText'
 
 export function conversationText(messages: ChatMessage[]): string {
   return messages.filter(m => m.role === 'user' || m.role === 'assistant')
-    .map(m => `${m.role === 'user' ? '我' : 'AI'}：\n${m.text}`).join('\n\n')
+    .map(m => `${m.role === 'user' ? '我' : 'AI'}：\n${m.role === 'assistant' ? answerText(m.text).text : m.text}`).join('\n\n')
 }
 
 export function lastQuestion(messages: ChatMessage[]): string {

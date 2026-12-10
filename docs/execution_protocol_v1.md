@@ -1,6 +1,6 @@
 # 执行与交易成本协议 v1（C0 冻结件）
 
-- 协议 ID：`retired_source_execution_cost_v1` · schema `execution-protocol-v1`
+- 协议 ID：`task5_execution_cost_v1` · schema `execution-protocol-v1`
 - 冻结日期：2026-09-27 · 状态：`EXECUTION-DESIGN-FROZEN`
 - 权威件：`docs/execution_protocol_v1.json`（canonical，自哈希规范序）
 - 本镜像与 JSON 的绑定：`json_sha256 = 32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48`（md 与 JSON 逐节对应，改任一字节该哈希即失配）
@@ -108,4 +108,4 @@ G1 纯核心确定性｜G2 严格输入 fail-closed｜G3 PIT 前缀｜G4 方向�
 
 ---
 
-*本件为设计与预注册协议，不是 outer 执行记录或授权凭证；与 `retired_source_execution_cost_supplement_v1.html`（v1.0 规格）配套。*
+*本件为设计与预注册协议，不是 outer 执行记录或授权凭证；与 `task5_execution_cost_supplement_v1.html`（v1.0 规格）配套。*

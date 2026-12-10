@@ -1,6 +1,6 @@
 {
   "schema_version": "execution-protocol-v1",
-  "protocol_id": "retired_source_execution_cost_v1",
+  "protocol_id": "task5_execution_cost_v1",
   "frozen_date": "2026-09-27",
   "status": "EXECUTION-DESIGN-FROZEN",
   "scope_note": "本文档冻结全部执行/成本参数。每个参数带 src 字段: source=有外部依据(附来源) | scenario=情景假设(明确标注非实测) | derived=由其他冻结值推导。禁止任何'运行后再决定'的参数。",

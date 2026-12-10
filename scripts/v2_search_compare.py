@@ -350,7 +350,7 @@ def main() -> None:
         prior = load_prior_canonicals(FEv)
         fc = FEv.FoldContext(fold, close, lim, y5, valid, tradable, panel,
                              vol_ter, FEv.RUNS / "pku_oof_v1")
-        # Do not invent a benchmark name: this path uses the versioned retired_source
+        # Do not invent a benchmark name: this path uses the versioned Task-5
         # training mask.  The exact membership is bound by data_hash.
         scope_universe = "pku_csmar_training_mask"
         scope_date_range = [str(fc.s0.date()), str(fc.s1.date())]

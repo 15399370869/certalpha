@@ -13,13 +13,15 @@ from certalpha.forward_financial_snapshots import sha,save
 from certalpha.forward_mcp_priority import read,action_observation,verified_receipt
 from certalpha.forward_state_evidence import select_fallback
 from certalpha.hithink_increment import envelope,normalize_raw
+from certalpha.forward_signal_timing import collection_allowed,collection_contract
 
 
 def collect(a):
     import pandas as pd
     a.out=a.out.resolve();a.roster=a.roster.resolve();a.campaign=a.campaign.resolve()
     day=a.day
-    if datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat()!=day:raise ValueError('no backdated capture')
+    timing=collection_contract(getattr(a,'active',None),day,a.campaign)
+    if not collection_allowed(day,datetime.now(timezone.utc),timing):raise ValueError('outside registered capture window')
     roster=read(a.roster)
     if roster['day']!=day:raise ValueError('roster day mismatch')
     fallback,_=select_fallback(a.campaign/'fallback_sources'/day,a.roster)
@@ -78,7 +80,7 @@ def collect(a):
                     if body['data']['thscode']!=symbol:raise ValueError('response exchange mismatch')
                     frame=normalize_raw(body,code,plan['start'],day);frame.to_parquet(dest/'raw.parquet',index=False)
                     normalized=dict(status='DATED_RAW_BARS_OBSERVED',rows=len(frame))
-                if datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat()!=day:raise ValueError('capture crossed day')
+                if not collection_allowed(day,datetime.now(timezone.utc),timing):raise ValueError('capture crossed deadline')
                 save(dest/'normalized.json',normalized)
                 save(dest/'success.json',dict(day=day,start=plan['start'],symbol=symbol,kind=kind,
                     response_file='response_'+str(retry)+'.json',files={p.name:sha(p) for p in dest.iterdir() if p.is_file()}))
@@ -124,7 +126,7 @@ def collect(a):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--roster',type=Path,required=True);p.add_argument('--campaign',type=Path,required=True)
     p.add_argument('--day',required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--budget-seconds',type=int,default=900)
-    a=p.parse_args()
+    p.add_argument('--active',type=Path);a=p.parse_args()
     if a.budget_seconds<=0:p.error('positive budget required')
     with exclusive(a.out/'collector.lock') as acquired:
         if not acquired:print('ANOTHER_MCP_REQUIRED_COLLECTOR_RUNNING');return 2

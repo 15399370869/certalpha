@@ -1,4 +1,4 @@
-export const PAGES = ['home', 'chat', 'lab', 'runs', 'history', 'rag', 'task', 'evidence', 'paper', 'shadow'] as const
+export const PAGES = ['multifactor', 'market', 'home', 'chat', 'lab', 'runs', 'history', 'rag', 'task', 'evidence', 'paper', 'usage'] as const
 export type PageId = typeof PAGES[number]
 export type WorkspaceRoute = { page: PageId; runId: string | null }
 
@@ -6,7 +6,7 @@ const DEFAULT_ROUTE: WorkspaceRoute = { page: 'chat', runId: null }
 export function readRoute(href: string): WorkspaceRoute {
   const params = new URL(href).searchParams
   const page = params.get('page') as PageId | null
-  if (!page || !PAGES.includes(page)) return { ...DEFAULT_ROUTE }
+  if (!page || !PAGES.includes(page) || ['home', 'lab', 'evidence', 'usage'].includes(page)) return { ...DEFAULT_ROUTE }
   const candidate = params.get('runId')
   const runId = candidate && /^[A-Za-z0-9_.-]{1,160}$/.test(candidate) ? candidate : null
   if (page === 'task' && !runId) return { ...DEFAULT_ROUTE }

@@ -83,6 +83,18 @@ def static_check(expression: str) -> dict:
                 elif not (lo <= v <= hi):
                     return {"ok": False,
                             "reason": f"{fn} 窗口 {last.value} ∉ [{lo},{hi}]"}
+                # ts_quantile(x, q, w): 检查中间分位数参数 q ∈ (0, 1)
+                if fn == "ts_quantile" and len(n.args) >= 2:
+                    q_arg = n.args[1]
+                    if not (isinstance(q_arg, ast.Constant)
+                            and isinstance(q_arg.value, (int, float))
+                            and not isinstance(q_arg.value, bool)):
+                        return {"ok": False,
+                                "reason": "ts_quantile 分位数参数必须为数字字面量"}
+                    qv = float(q_arg.value)
+                    if not (0.0 < qv < 1.0):
+                        return {"ok": False,
+                                "reason": f"ts_quantile 分位数 {q_arg.value} ∉ (0,1)"}
         if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div):
             if not _right_of_div_has_guard(n.right):
                 return {"ok": False, "reason": "分母含可零项且无 +1e-9 保护"}

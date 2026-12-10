@@ -45,6 +45,8 @@ def test_exact_offsets_and_bounded_chunks():
 def write_doc(root, text=None, name='ht_kb/example.md'):
     p = root / name
     p.parent.mkdir(parents=True, exist_ok=True)
+    if not (root / "kb_corpus.json").exists():
+        (root / "kb_corpus.json").write_text('{"dirs":[{"dir":"."}]}', encoding="utf-8")
     p.write_text(text or '# 流动性研究\n流动性换手特征与交易冲击。\n' * 5, encoding='utf-8')
     return p
 
@@ -78,7 +80,8 @@ def test_cache_refreshes_backfill_registry_and_deletion(tmp_path):
     assert get_index(str(tmp_path)).chunks == []
     (tmp_path / 'kb_corpus.json').unlink()
     p.unlink()
-    assert get_index(str(tmp_path)).chunks == []
+    with pytest.raises(FileNotFoundError):
+        get_index(str(tmp_path))
 
 
 @pytest.mark.parametrize('control,value', [('kb_corpus.json','bad'),

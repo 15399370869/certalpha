@@ -60,19 +60,32 @@ check(f"R2d 相对阈值兜底: 虚字垃圾查询被截断({len(hit_g)}个命�
 scripted = ScriptedClient([json.dumps({
     "factor_id": "f_rag_001", "hypothesis": "SLP拐点反转",
     "economic_rationale": "下跌末端动能衰竭, MDD更浅",
-    "expression": "rank(ts_delta(close,5))", "params": {"family": "reversal"},
+    "expression": "rank(ts_delta(close,5))",
+    "params": {"family": "reversal", "direction": 1, "trading_design": {
+        "schema": "trading-design/v2", "label_horizon_days": 5,
+        "expected_holding_days": 5, "rebalance_days": 5, "signal_update_days": 1,
+        "smoothing": {"method": "none", "window": 1}, "buffer": {"method": "none"},
+        "selection": {"method": "top_k", "top_n": 20, "weighting": "equal"},
+        "cost_assumption_ref": "registered_execution_costs; unverified_until_ledger"}},
 })])
 agent = HypothesisAgent(client=scripted,
                         notes_dir=NOTES_DIR)
 ctx = agent.build_context([{"factor_id": "x", "family": "m", "reason_code": "prescreen"}],
                           query="拐点反转 动能衰竭")
-check("R4 build_context注入KB证据块", "[研报知识库实证锚点" in ctx and "[KB1]" in ctx)
+check("R4 build_context注入KB证据块",
+      "[本地文献检索：仅供探索" in ctx and "[KB1]" in ctx)
 
 # R1 引用不回填: 显式给出则保留, 缺失则不编造(诚实溯源)
 scripted_kb = ScriptedClient([json.dumps({
     "factor_id": "f_rag_002", "hypothesis": "SLP拐点反转",
     "economic_rationale": "下跌末端动能衰竭, MDD更浅",
-    "expression": "rank(ts_delta(close,5))", "params": {"family": "reversal"},
+    "expression": "rank(ts_delta(close,5))",
+    "params": {"family": "reversal", "direction": 1, "trading_design": {
+        "schema": "trading-design/v2", "label_horizon_days": 5,
+        "expected_holding_days": 5, "rebalance_days": 5, "signal_update_days": 1,
+        "smoothing": {"method": "none", "window": 1}, "buffer": {"method": "none"},
+        "selection": {"method": "top_k", "top_n": 20, "weighting": "equal"},
+        "cost_assumption_ref": "registered_execution_costs; unverified_until_ledger"}},
     "kb_docs": ["reading_notes_20260826_round9_gf.md"]})])
 agent_kb = HypothesisAgent(client=scripted_kb, notes_dir=NOTES_DIR)
 spec_ok = agent_kb.propose([{"factor_id": "x", "family": "m", "reason_code": "prescreen"}],
@@ -102,7 +115,12 @@ except Exception as e:
 # ---- R6 回归 ----
 bad_agent = HypothesisAgent(client=ScriptedClient([json.dumps({
     "factor_id": "f_bad", "hypothesis": "h", "economic_rationale": "",
-    "expression": "rank(close)"})]))
+    "expression": "rank(close)", "params": {"direction": 1, "trading_design": {
+        "schema": "trading-design/v2", "label_horizon_days": 5,
+        "expected_holding_days": 5, "rebalance_days": 5, "signal_update_days": 1,
+        "smoothing": {"method": "none", "window": 1}, "buffer": {"method": "none"},
+        "selection": {"method": "top_k", "top_n": 20, "weighting": "equal"},
+        "cost_assumption_ref": "registered_execution_costs; unverified_until_ledger"}}})]))
 try:
     bad_agent.propose([], seq=2)
     check("R6 空rationale合同拦截仍生效", False)

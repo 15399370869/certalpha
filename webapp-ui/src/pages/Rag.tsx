@@ -8,6 +8,7 @@ import { Empty, MetricCard, Panel, PanelHead } from '../components/ui'
 import { LoadingBlock } from '../components/LoadingBlock'
 import { PaperReader } from '../components/PaperReader'
 import { DeleteLibraryButton, LibraryTrashButton } from '../components/RagLibraryActions'
+import { NoteView } from '../components/NoteView'
 
 type KindFilter = 'all' | 'crawled' | 'deep_read' | 'kb_note'
 
@@ -479,6 +480,9 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
   const url = article?.url || d.meta?.url || ''
   const group = article?.group ?? d.meta?.group ?? ''
   const pdfOk = Boolean(d.meta?.pdfHashMatches)
+  // 笔记类文档的正文就是笔记本身: 左栏会与右侧重复, 改为单栏整宽阅读。
+  const noteDoc = d.meta?.documentRole === 'MACHINE_DRAFT'
+    || /^(reading_notes_|learning_|kb_)/.test(doc)
   const effectiveMethodReview: PaperMethodReviewStatus = d.meta?.methodSpecReviewStatus
     ?? (d.meta?.methodSpecReviewed ? 'HUMAN_APPROVED' : 'PENDING')
   const methodApproved = effectiveMethodReview === 'HUMAN_APPROVED'
@@ -568,9 +572,9 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
         )}
       </div>
 
-      <div className={`grid gap-4 ${tab === 'reader' ? '' : 'grid-cols-2'}`}>
-        {/* 左栏: PDF 原件(保版式) 或 原文文本 */}
-        <Panel className={`min-h-[60vh] ${tab === 'reader' ? 'hidden' : ''}`}>
+      <div className={`grid gap-4 ${tab === 'reader' || noteDoc ? '' : 'grid-cols-2'}`}>
+        {/* 左栏: PDF 原件(保版式) 或 原文文本; 笔记类文档左栏与右栏同源, 不重复渲染 */}
+        <Panel className={`min-h-[60vh] ${tab === 'reader' || noteDoc ? 'hidden' : ''}`}>
           <PanelHead
             title={pdf ? 'PDF 原件' : '文章原文'}
             sub={pdf ? '原版式渲染, 未破坏文章结构' : '知识库摄入底稿(逐字保留)'}
@@ -632,9 +636,8 @@ function RagDetail({ doc, article, fav, groups, onFav, onAssign, onBack }: {
               ) : <p className="py-6 text-center text-muted">当前文章没有通过完整性校验的方法规格</p>
             )}
             {tab === 'source' && (
-              <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-ink/80">
-                {d.text}
-              </pre>
+              /* 摄入笔记: 结构化阅读 + 合同自检/标签/定位, 原文模式可切回逐字底稿 */
+              <NoteView key={doc} text={d.text} doc={doc} role={d.meta?.documentRole} />
             )}
           </div>
         </Panel>

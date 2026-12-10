@@ -15,8 +15,11 @@ def now(): return datetime.now(ZoneInfo('Asia/Shanghai'))
 def pack(panel):
     b=io.BytesIO(); panel.to_parquet(b); return b.getvalue()
 def unpack(raw): return pd.read_parquet(io.BytesIO(raw))
+CODE_FILES=('paper_trading.py','orchestrator.py','spec.py','portfolio_execution.py')
 def fingerprint():
-    return content_hash({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((ROOT/'certalpha').glob('*.py'))})
+    # 只摘要会改变账户每日结果的代码（信号与执行）；改页面/存储/调度不应冻结账户。
+    root=ROOT/'certalpha'
+    return content_hash({n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in CODE_FILES if (root/n).is_file()})
 
 def signal(panel, factors):
     from .orchestrator import compile_expression
@@ -67,6 +70,30 @@ class PaperTrading:
         for f in factors: f['weight']/=denom
         hold=int(config.get('rebalance_days',5)); top=int(config.get('top_n',30)); capital=float(config.get('capital_cny',1000000)); participation=float(config.get('participation_rate',.01))
         if not 1<=hold<=60 or not 1<=top<=100 or not np.isfinite(capital) or capital<10000 or not 0<participation<=.1: raise ValueError('交易参数超出范围')
+        # 研究来源快照：只保存创建时点可核对的字段，不随历史记录续改。
+        sources=[]
+        raw_sources=config.get('sources') or []
+        if not isinstance(raw_sources,list): raise ValueError('sources 必须是列表')
+        for s in raw_sources[:10]:
+            if not isinstance(s,dict): continue
+            m=s.get('metrics') if isinstance(s.get('metrics'),dict) else {}
+            expr=str(s.get('expression') or '')
+            sources.append({
+                'runId':str(s.get('runId') or '')[:80],
+                'name':str(s.get('name') or '')[:120],
+                'verdict':str(s.get('verdict') or '')[:40],
+                'verdict_zh':str(s.get('verdict_zh') or '')[:40],
+                'expression_sha256':hashlib.sha256(expr.encode('utf-8')).hexdigest()[:16] if expr else '',
+                'metrics':{k:m.get(k) for k in ('rankic','icir','coverage') if isinstance(m.get(k),(int,float))},
+            })
+        alloc=config.get('allocation') or {}
+        allocation=None
+        if alloc:
+            if not isinstance(alloc,dict) or alloc.get('mode')!='constrained':
+                raise ValueError('allocation.mode 仅支持 constrained')
+            mw=float(alloc.get('max_weight',.05)); idv=float(alloc.get('industry_deviation',.05))
+            if not (.005<=mw<=.2 and 0<=idv<=.2): raise ValueError('约束参数超出范围')
+            allocation={'mode':'constrained','max_weight':mw,'industry_deviation':idv}
         if panel.empty or panel.index.has_duplicates or not panel.index.is_monotonic_increasing or panel.columns.has_duplicates: raise ValueError('日期或证券重复/乱序')
         warmup=((60+hold-1)//hold)*hold
         if len(panel)<warmup+2: raise ValueError('至少需要预热60会话及额外截断检查数据')
@@ -81,6 +108,7 @@ class PaperTrading:
             'anchor':str(panel.index[-1].date()),'history_start':str(panel.index[0].date()),'warmup_sessions':warmup,
             'rights_events':config.get('rights_events', []),
             'factors':factors,'universe':config.get('universe','hs300'),'data_source':'CSMAR','frozen_codes':list(panel['close'].columns),
+            'research_sources':sources,'allocation':allocation,
             'protocol_ref':ref,'protocol':protocol,'registry':load_registry(),'code_sha256':fingerprint(),
             'execution':{'top_n':top,'rebalance_days':hold,'capital_cny':capital,'participation_rate':participation},
             'independent_evaluation':False,'claim_boundary':'冻结后逐日观察；非确证合同、非全链无前视认证，日线模拟非实盘成交。',
@@ -108,9 +136,20 @@ class PaperTrading:
             prev=e['hash']
         matches=fingerprint()==c['code_sha256']
         return {'contract':c,'status':a['status'] if matches else 'BLOCKED_CODE_DRIFT','code_binding_matches':matches,'events':events,'forward_days':sum(e['mode']=='FORWARD_OBSERVATION' for e in events),'last':events[-1]}
+    def last_attempt(self,ident):
+        """最近一条审计（推进/拒绝/无新增），供页面展示“为什么没动”。"""
+        with self.db() as db:
+            r=db.execute('SELECT at,action,detail FROM audit WHERE account=? ORDER BY id DESC LIMIT 1',(ident,)).fetchone()
+        return dict(r) if r else None
     def listing(self):
         with self.db() as db: ids=[r[0] for r in db.execute('SELECT id FROM accounts ORDER BY rowid DESC')]
-        return [{'id':i,'name':(d:=self.detail(i))['contract']['name'],'status':d['status'],'last_day':d['last']['day'],'equity_cny':d['last']['equity_cny'],'forward_days':d['forward_days']} for i in ids]
+        out=[]
+        for i in ids:
+            d=self.detail(i)
+            out.append({'id':i,'name':d['contract']['name'],'status':d['status'],'last_day':d['last']['day'],
+                        'equity_cny':d['last']['equity_cny'],'forward_days':d['forward_days'],
+                        'last_attempt':self.last_attempt(i)})
+        return out
     def advance(self,ident,panel,actions):
         try:
             return self._advance(ident,panel,actions)
@@ -154,7 +193,18 @@ class PaperTrading:
                 start=prefix.index.get_loc(pd.Timestamp(c['anchor']))-c['warmup_sessions']
                 run_panel=prefix.iloc[start:]; run_scores=saved.reindex(run_panel.index)
                 relevant=[x for x in actions if (x.get('record_date','') if x.get('kind') == 'RIGHTS_ISSUE' else x.get('ex_date',''))<=str(day.date())]
-                result=run_portfolio_execution(run_scores,run_panel,corporate_actions=relevant,protocol_ref=c['protocol_ref'],protocol_registry_path=str(registry),**c['execution'])
+                alloc_kwargs={}
+                alloc=c.get('allocation') or {}
+                if alloc.get('mode')=='constrained':
+                    if 'industry' not in run_panel:
+                        raise ValueError('约束账户缺少行业分类，不能启用 target_allocator')
+                    from .factor_exposure import make_panel_allocator
+                    alloc_kwargs['target_allocator']=make_panel_allocator(
+                        run_panel['industry'],top_n=c['execution']['top_n'],
+                        max_weight=float(alloc['max_weight']),industry_deviation=float(alloc['industry_deviation']))
+                    alloc_kwargs['allocation_identity']={'protocol':'constrained_industry_cap',
+                        'max_weight':float(alloc['max_weight']),'industry_deviation':float(alloc['industry_deviation'])}
+                result=run_portfolio_execution(run_scores,run_panel,corporate_actions=relevant,protocol_ref=c['protocol_ref'],protocol_registry_path=str(registry),**c['execution'],**alloc_kwargs)
                 j=result['trade_journal']
                 if prev['journal']:
                     for table in ['daily','positions','trades','orders','actions']:
@@ -178,7 +228,7 @@ class PaperTrading:
 
 def query(config,end):
     from .pit_data import get_panel, get_corporate_actions
-    p=get_panel(fields=sorted(REQUIRED_FIELDS|{'limit_status_known'}),universe=config.get('universe','hs300'),start=config['history_start'],end=end,
+    p=get_panel(fields=sorted(REQUIRED_FIELDS|{'limit_status_known'}|({'industry'} if (config.get('allocation') or {}).get('mode')=='constrained' else set())),universe=config.get('universe','hs300'),start=config['history_start'],end=end,
         asof_rule='after_close',adjustment='csmar_total_return',availability_lag=0)
     actions=get_corporate_actions(codes=p.data['close'].columns,start=config['history_start'],end=end)
     rights = config.get('rights_events', [])
@@ -190,9 +240,12 @@ def query(config,end):
 
 def api_request(method,ident,body=None):
     store=PaperTrading(); body=body or {}
-    if method=='list': return {'accounts':store.listing()}
+    if method=='list':
+        from .paper_auto_advance import state as auto_state
+        return {'accounts':store.listing(), 'auto':auto_state()}
     if method=='detail':
         result=store.detail(ident)
+        result['last_attempt']=store.last_attempt(ident)
         # API sends daily summaries, not all cumulative journals N times.
         last=result['last'].copy(); journal=last.get('journal')
         if journal:

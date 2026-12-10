@@ -4,7 +4,7 @@
 ```json
 {"schema": "replay-return-v6",
  "fold": 1,
- "batch_dir": "/gemini/code/retired_source_data/nested/batches/<64hex>",
+ "batch_dir": "/gemini/code/task5_data/nested/batches/<64hex>",
  "zip": "replay_fold1_return_v6.zip",
  "n": 43,
  "files": [{"rel": "nested/batches/<64hex>/fold1/outer_result.json",

@@ -21,7 +21,7 @@
  "production": {
   "rc": 1,
   "command": [
-   "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\scripts\\retired_source_execution_audit.py",
+   "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\scripts\\task5_execution_audit.py",
    "preflight",
    "--scope",
    "outer",
@@ -272,7 +272,7 @@
   "pass": true
  },
  "engineering_state": {
-  "path": "retired_source_data\\execution\\EXECUTION_ENGINEERING_STATE_v1_1.json",
+  "path": "task5_data\\execution\\EXECUTION_ENGINEERING_STATE_v1_1.json",
   "exists": true,
   "sha256": "9dc51eb5a2a9b65e12b8a23147d3134c497b64815caa2c6affb49682ae587182",
   "schema": "execution-engineering-state-v1.1"

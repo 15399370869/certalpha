@@ -44,6 +44,52 @@ def fmt_series(pts: list[dict]) -> pd.DataFrame:
     return df.sort_values("d")
 
 
+def cumulative_return(df: pd.DataFrame) -> pd.DataFrame:
+    """Convert a net-value series to cumulative return from its first point."""
+    if df.empty:
+        return df.assign(v=pd.Series(dtype=float))
+    base = float(df["v"].iloc[0])
+    if not base or not pd.notna(base):
+        return df.iloc[0:0].copy()
+    out = df.copy()
+    out["v"] = out["v"].astype(float) / base - 1.0
+    return out
+
+
+def return_figure(nav: pd.DataFrame, bench: pd.DataFrame, *, height: int = 430):
+    """A clean, shared cumulative-return chart for live and replay views."""
+    nav = cumulative_return(nav)
+    bench = cumulative_return(bench)
+    fig = go.Figure()
+    if not nav.empty:
+        fig.add_trace(go.Scatter(
+            x=nav["d"], y=nav["v"], name="策略累计收益",
+            mode="lines", line=dict(color="#2563eb", width=3, shape="linear"),
+            fill="tozeroy", fillcolor="rgba(37,99,235,0.08)",
+            hovertemplate="%{x|%Y-%m-%d}<br>策略累计收益 %{y:.2%}<extra></extra>",
+        ))
+    if len(bench) > 1:
+        fig.add_trace(go.Scatter(
+            x=bench["d"], y=bench["v"], name="等权基准",
+            mode="lines", line=dict(color="#f97316", width=2, dash="dot"),
+            hovertemplate="%{x|%Y-%m-%d}<br>基准累计收益 %{y:.2%}<extra></extra>",
+        ))
+    fig.add_hline(y=0, line_color="#94a3b8", line_width=1)
+    fig.update_layout(
+        height=height, template="plotly_white", paper_bgcolor="white",
+        plot_bgcolor="white", margin=dict(l=16, r=20, t=26, b=12),
+        hovermode="x unified", showlegend=True,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02,
+                    xanchor="left", x=0),
+        xaxis=dict(title=None, showgrid=False, tickformat="%Y-%m",
+                   linecolor="#e2e8f0", tickfont=dict(color="#64748b")),
+        yaxis=dict(title="累计收益率", tickformat=".0%", zeroline=False,
+                   gridcolor="#edf2f7", tickfont=dict(color="#64748b")),
+        font=dict(family="Segoe UI, Microsoft YaHei, sans-serif", color="#1e293b"),
+    )
+    return fig
+
+
 # ── 侧边栏: 任务选择 ─────────────────────────────────────────────
 st.sidebar.title("📈 CertAlpha 监控")
 
@@ -143,7 +189,7 @@ def live_panel():
             st.caption(f"结论: {result['reason']}")
 
     # ── 图表区 ────────────────────────────────────────────────────
-    tab1, tab2, tab3, tab4 = st.tabs(["📈 净值曲线 (策略 vs 基准)",
+    tab1, tab2, tab3, tab4 = st.tabs(["📈 累计收益 (策略 vs 基准)",
                                       "📉 回撤", "🎯 滚动 RankIC",
                                       "🎬 逐帧回放"])
 
@@ -151,20 +197,20 @@ def live_panel():
         nav = fmt_series(partial.get("nav", []))
         bench = fmt_series(partial.get("bench", []))
         if len(nav) > 1:
-            fig = go.Figure()
-            fig.add_trace(go.Scatter(x=nav["d"], y=nav["v"], name="策略净值",
-                                     line=dict(color="#e4572e", width=2)))
-            if len(bench) > 1:
-                fig.add_trace(go.Scatter(x=bench["d"], y=bench["v"],
-                                         name="等权基准",
-                                         line=dict(color="#4c72b0", width=1.5,
-                                                   dash="dot")))
-            fig.update_layout(height=380, margin=dict(l=10, r=10, t=30, b=10),
-                              legend=dict(orientation="h", y=1.1),
-                              template="plotly_white")
-            st.plotly_chart(fig, width="stretch")
+            nav_return = cumulative_return(nav)
+            bench_return = cumulative_return(bench)
+            latest_strategy = nav_return["v"].iloc[-1] if not nav_return.empty else float("nan")
+            latest_bench = bench_return["v"].iloc[-1] if not bench_return.empty else float("nan")
+            k1, k2, k3 = st.columns(3)
+            k1.metric("策略累计收益", f"{latest_strategy:.2%}" if pd.notna(latest_strategy) else "—")
+            k2.metric("等权基准累计收益", f"{latest_bench:.2%}" if pd.notna(latest_bench) else "—")
+            if pd.notna(latest_strategy) and pd.notna(latest_bench):
+                k3.metric("收益差", f"{latest_strategy-latest_bench:+.2%}")
+            else:
+                k3.metric("收益差", "—")
+            st.plotly_chart(return_figure(nav, bench), width="stretch")
             if status == "running":
-                st.caption(f"已计算 {len(nav)} 期 · 随回测推进自动增长")
+                st.caption(f"累计收益以当前任务首个净值观测点为 0% · 已计算 {len(nav)} 期，图表随回测推进更新")
         else:
             st.info("净值序列尚未产生 (等待进入组合计算阶段)")
 
@@ -220,19 +266,7 @@ def live_panel():
             bench_full = fmt_series(partial.get("bench", []))
             bench_view = bench_full.iloc[:len(nav_view)] \
                 if len(bench_full) >= len(nav_view) else bench_full
-            fig = go.Figure()
-            fig.add_trace(go.Scatter(x=nav_view["d"], y=nav_view["v"],
-                                     name="策略净值",
-                                     line=dict(color="#e4572e", width=2)))
-            if len(bench_view) > 1:
-                fig.add_trace(go.Scatter(x=bench_view["d"], y=bench_view["v"],
-                                         name="等权基准",
-                                         line=dict(color="#4c72b0", width=1.5,
-                                                   dash="dot")))
-            fig.update_layout(height=360, margin=dict(l=10, r=10, t=30, b=10),
-                              legend=dict(orientation="h", y=1.1),
-                              template="plotly_white")
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(return_figure(nav_view, bench_view, height=410), width="stretch")
             st.progress(frame / max(full_n, 1),
                         text=f"回放进度 {frame}/{full_n} 期")
             if frame >= full_n and not play:

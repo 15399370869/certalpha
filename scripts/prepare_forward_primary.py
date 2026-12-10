@@ -13,12 +13,13 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from certalpha.forward_daily_service import checked_active,now,session_state,exclusive,restore_retryable_roster
 from certalpha.forward_financial_snapshots import save,sha
 from certalpha.current_shsz_universe import assemble_roster
+from certalpha.forward_signal_timing import market_day
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--active',type=Path,required=True)
     p.add_argument('--budget-seconds',type=int,default=600);p.add_argument('--roster-only',action='store_true');a=p.parse_args()
-    active,runtime,campaign,contract=checked_active(a.active);day=now().date().isoformat()
+    active,runtime,campaign,contract=checked_active(a.active);day=market_day(contract,now())
     state=session_state(contract,now())
     if state!='READY':print(json.dumps({'status':state}));return 2
     with exclusive(campaign/'daily.lock') as idle:
@@ -26,7 +27,9 @@ def main():
         restore_retryable_roster(campaign,day)
         dest=campaign/'daily_sources'/day;dest.mkdir(parents=True,exist_ok=True)
         cmd=[sys.executable,'-u',str(runtime/'scripts/collect_shsz_current_states.py'),'--out',str(dest),'--day',day,'--resume','--deps',active['baostock_dependencies']]
-        required=('sh_main','sh_star','sz','st','suspension','limit_up','limit_down')
+        # The frozen collector may also collect AKShare's risk board in st/.
+        # That board is supplementary; it cannot establish ST membership.
+        required=('sh_main','sh_star','sz','suspension','limit_up','limit_down')
         if not all((dest/name/'success.json').exists() for name in required):
             subprocess.run(cmd,check=False,timeout=1300,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         sources={}
@@ -42,6 +45,10 @@ def main():
                   sources={n:sha(dest/n/'data.json') for n in sources})
         if not roster_path.exists():save(roster_path,body)
         elif json.loads(roster_path.read_text(encoding='utf-8'))['roster']!=roster:raise ValueError('same-day roster revised')
+        from certalpha.st_sources import auxiliary_board,capture_catalog
+        members=capture_catalog(dest/'st_hithink_catalog.json',roster,day)
+        print(json.dumps(dict(status='ST_ROSTER_VERIFIED',universe=len(roster),st=len(members),
+                              auxiliary=auxiliary_board(dest/'st',roster,day,members))),flush=True)
         if a.roster_only:
             seed=campaign/'market_sources'/day/'attempt_calendar_seed'
             for year in (int(day[:4])-1,int(day[:4])):
@@ -63,6 +70,8 @@ def main():
         out=campaign/'price_candidates'/day/('attempt_'+str(time.time_ns()));out.parent.mkdir(parents=True,exist_ok=True)
         cmd=[sys.executable,'-u',str(runtime/'scripts/assemble_forward_market.py'),'--report',str(market/'latest.json'),
              '--roster',str(roster_path),'--csmar',str(ROOT/'data_csmar'),'--out',str(out)]
+        if 'warmup_basis' in contract:
+            cmd+=['--warmup-sessions',str(contract['warmup_sessions'])]
         assembled=subprocess.run(cmd,timeout=600,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         report=dict(day=day,status='PRICE_CANDIDATE_READY' if assembled.returncode==0 else 'BLOCKED',
                     admission=str(out/'admission.json'),bundle=str(out/'bundle.json') if (out/'bundle.json').exists() else None)

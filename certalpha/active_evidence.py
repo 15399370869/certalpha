@@ -220,7 +220,7 @@ def registry_summary(
             "level": "critical",
             "code": "CSMAR_D2_D3_NOT_REBUILT",
             "message": (
-                "旧 retired_source 版本已撤销；CSMAR 新链尚未重新形成教师模型与"
+                "旧 Task5 版本已撤销；CSMAR 新链尚未重新形成教师模型与"
                 "解释蒸馏证据。"
             ),
         })

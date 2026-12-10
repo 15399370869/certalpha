@@ -9,7 +9,7 @@
 `execution_candidate_rollback_plan_v1.md`、runbook v1 (§3 已有细目)。
 
 活动候选包: `docs/evidence/execution-outer-candidate-v3` (P11 输出路径归一化
-换代; 由 `scripts/retired_source_execution_candidate_pack_v3.py` 构建)。v2 候选包与 v2
+换代; 由 `scripts/task5_execution_candidate_pack_v3.py` 构建)。v2 候选包与 v2
 构建器**字节冻结为历史证据**, 由 v3 包内 `candidate_manifest.json` 的
 `supersedes` 字段显式绑定 (三枚冻结 predecessor SHA 见 v3 构建器 `V2_EXPECTED`
 与该 supersedes 字段; 本计划不抄钉值, 防 CP-7 裸 token 门); v2 不用于未来授权。
@@ -21,16 +21,16 @@
 # --out 须写绝对路径, 且文档不得写死本机盘路径 (包门 CP-7) ⇒ 用运行期求值形态。
 # Git-Bash 下必须 `pwd -W` (原生 D:/ 形态): 裸 `pwd` 得 MSYS 形态 /d/…, 原生 Python
 # 视其非绝对并继承盘符 ⇒ planned_root 静默改址为 D:\d\… (P11 仍放行, 落点错位; 复核 3)。
-python scripts/retired_source_execution_audit.py preflight --scope outer --phase check \
+python scripts/task5_execution_audit.py preflight --scope outer --phase check \
   --out "$(cd .. && pwd -W)/execution_outer_v1" --scope-token <钉值>
 
 # 三合一视图 (synthetic G1-G13 + 生产 P1-P12 + fusion 只读 sidecar;
 # 生产段自带 --planned-root 默认 = 同一隔离根的绝对形态, 与本计划同源)
-python scripts/retired_source_execution_joint_preflight.py --synthetic bind
+python scripts/task5_execution_joint_preflight.py --synthetic bind
 ```
 
 - `--out` = 外层执行输出根 (P11 前置: 须隔离于仓库与
-  `retired_source_data` 输入区, 且缺席/空)。**须绝对路径**——相对 `..` 不归一会把隔离根
+  `task5_data` 输入区, 且缺席/空)。**须绝对路径**——相对 `..` 不归一会把隔离根
   误判为仓内 (P11 恒 FAIL), 逐项实测见复核 3。check 阶段只验不建; reserve 才创建并落
   `.output_isolation` 标记。runbook v1 内 `--out evidence_execution/` 一行属
   check/reserve 分离前的旧写法, 以本计划为准 (差异登记, E6 复核)。
@@ -56,7 +56,7 @@ print(len(validate_manifest(json.loads(Path('docs/execution_input_manifest_templ
 ## 步骤 2 — 单次 outer 运行 (授权后; 三道闸: G13 → E020 → P5/P6 输入)
 
 ```bash
-python scripts/retired_source_execution_audit.py run --scenario outer \
+python scripts/task5_execution_audit.py run --scenario outer \
   --scope-token <钉值> --out evidence_execution
 ```
 
@@ -77,7 +77,7 @@ python scripts/retired_source_execution_audit.py run --scenario outer \
 ## 步骤 3 — 证据包校验 (G11)
 
 ```bash
-python scripts/retired_source_execution_audit.py verify --root evidence_execution --name exec-outer
+python scripts/task5_execution_audit.py verify --root evidence_execution --name exec-outer
 ```
 
 - 产物哈希 + 现场 code/policy/inputs 绑定, 任一不符 rc=1。
@@ -130,12 +130,12 @@ python scripts/retired_source_execution_audit.py verify --root evidence_executio
 `P11(output_isolation)` = **FAIL**（`precondition.isolated=false`）⇒ 该形态**永不** all_green，
 授权后照文档执行 preflight 将 rc 恒 1，A4 判据（rc=0 且 `scope_gate.detail.outer=="allowed"`）无法达成。
 
-**机制（代码级）**：`scripts/retired_source_execution_audit.py`（`_gate_output_isolation`）取
+**机制（代码级）**：`scripts/task5_execution_audit.py`（`_gate_output_isolation`）取
 
 ```text
 out_name = getattr(args, "out", None) or "evidence_execution"
 root_abs = root if root.is_absolute() else (REPO / root)
-deny     = [REPO, REPO/"data", …, REPO/".runtime", REPO.parent/"retired_source_data"]
+deny     = [REPO, REPO/"data", …, REPO/".runtime", REPO.parent/"task5_data"]
 isolated = root_abs != REPO and all(not root_abs.is_relative_to(d) for d in deny)
 ```
 
@@ -159,7 +159,7 @@ isolated = root_abs != REPO and all(not root_abs.is_relative_to(d) for d in deny
 
 **旁证（仓库权威）**：测试与 joint 实现均以**绝对形态**为准 —
 `tests/test_execution_joint_preflight_gates.py:47` `PLANNED_ROOT = REPO.parent/"execution_outer_v1"`，
-其 JP-9 要求 joint 生产段命令的 `--out` 与直连 CLI **逐项同源**；`scripts/retired_source_execution_joint_preflight.py:54` 默认同根。
+其 JP-9 要求 joint 生产段命令的 `--out` 与直连 CLI **逐项同源**；`scripts/task5_execution_joint_preflight.py:54` 默认同根。
 即：相对写法**仅存在于文档**，是唯一脱队处。
 
 **处置**：
@@ -170,11 +170,11 @@ isolated = root_abs != REPO and all(not root_abs.is_relative_to(d) for d in deny
    Git-Bash 语义一处必须记下：裸 `pwd` 得 MSYS 形态 `/d/…`，原生 Python 视其非绝对并继承当前盘符 ⇒
    `planned_root` 静默变为 `D:\d\…`（P11 仍放行而落点错位）；**故文档统一钉 `pwd -W`**（三形态实测见上表）。
 2. 代码归一化（比较前 `Path.resolve()`）**已获裁定批准并落地**（裁定分类：授权前的执行预检
-   可用性修复 / fail-closed 语义保持修复，五项授权边界不变）：`scripts/retired_source_execution_audit.py`
+   可用性修复 / fail-closed 语义保持修复，五项授权边界不变）：`scripts/task5_execution_audit.py`
    的 P11 输出根与 deny roots 在比较前做真实路径归一化（check/reserve 同源重算，MSYS 形态
    fail-closed 拒绝），随行新增 `tests/test_execution_output_path_gates.py`（T1-T10），并按裁定
    顺序触发 code manifest 换代、clean exact-head 全量、合成验收重签与候选包 v3 重封。
-3. 旁项：`scripts/retired_source_execution_joint_preflight.py` 模块 docstring 的过时
+3. 旁项：`scripts/task5_execution_joint_preflight.py` 模块 docstring 的过时
    「默认 `../execution_outer_v1`」描述已随第 2 项裁定同批订正（描述性措辞，
    实际默认值本为绝对路径 L54）。
 

@@ -1,7 +1,7 @@
 # 执行与交易成本协议 v1.1（C0 冻结件 · P0 印花税单位修正）
 
-- 协议 ID：`retired_source_execution_cost_v1_1` · schema `execution-protocol-v1`（schema 兼容）
-- 冻结日期：2026-09-27 · 状态：`EXECUTION-DESIGN-FROZEN` · 取代 `retired_source_execution_cost_v1`（印花税单位错误 → `EXECUTION-PROTOCOL-V1-SUPERSEDED-UNIT-ERROR`，见 `execution_protocol_v1_erratum.md`；v1 旧件字节不变、零真实 outer 运行）
+- 协议 ID：`task5_execution_cost_v1_1` · schema `execution-protocol-v1`（schema 兼容）
+- 冻结日期：2026-09-27 · 状态：`EXECUTION-DESIGN-FROZEN` · 取代 `task5_execution_cost_v1`（印花税单位错误 → `EXECUTION-PROTOCOL-V1-SUPERSEDED-UNIT-ERROR`，见 `execution_protocol_v1_erratum.md`；v1 旧件字节不变、零真实 outer 运行）
 - 权威件：`docs/execution_protocol_v1.1.json`（canonical，自哈希规范序）
 - 本镜像与 JSON 的绑定：`json_sha256 = d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4`（md 与 JSON 逐节对应，改任一字节该哈希即失配）
 - 参数标注：`source`=有外部依据（附来源）｜`scenario`=情景假设（明确非实测）｜`derived`=由其他冻结值推导。**零"运行后再决定"参数**（C0 退出判据）。
@@ -109,4 +109,4 @@ G1 纯核心确定性｜G2 严格输入 fail-closed｜G3 PIT 前缀｜G4 方向�
 
 ---
 
-*本件为设计与预注册协议，不是 outer 执行记录或授权凭证；与 `retired_source_execution_cost_supplement_v1.html`（v1.0 规格）配套。 本 v1.1 取代 `retired_source_execution_cost_v1`（单位错误 superseded，勘误见 `execution_protocol_v1_erratum.md`）。*
+*本件为设计与预注册协议，不是 outer 执行记录或授权凭证；与 `task5_execution_cost_supplement_v1.html`（v1.0 规格）配套。 本 v1.1 取代 `task5_execution_cost_v1`（单位错误 superseded，勘误见 `execution_protocol_v1_erratum.md`）。*

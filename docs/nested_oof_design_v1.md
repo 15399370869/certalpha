@@ -1,6 +1,6 @@
 # 嵌套扩展窗口验证设计 v1.0（2026-09-18，待用户签核后开工）
 
-裁定依据：用户 2026-09-18 三项裁定之第 3 项——"批准方向，但先出方案细化文档＋时间预算再开工"（原文落档 `retired_source_data/USER_RULINGS.md` R 轮）。
+裁定依据：用户 2026-09-18 三项裁定之第 3 项——"批准方向，但先出方案细化文档＋时间预算再开工"（原文落档 `task5_data/USER_RULINGS.md` R 轮）。
 
 ## 0. 问题陈述
 
@@ -26,7 +26,7 @@
 | OF2 | 2018-01-02 ~ 2021-12-31 | 2022 全年 |
 | OF3 | 2018-01-02 ~ 2022-12-31 | 2023-01-01 ~ 2023-08-07 |
 
-内层：每个外折训练段按 60/40 切 mine/select（与 split_manifest 同精神，边界由外折决定），emb=2 交易日沿用 `retired_source_folds.EMB`。
+内层：每个外折训练段按 60/40 切 mine/select（与 split_manifest 同精神，边界由外折决定），emb=2 交易日沿用 `task5_folds.EMB`。
 备选（否决）：留出 2021 后训练数据 −25%，样本饥饿对 cat_RA（400 迭代）伤害大于嵌套收益 → 采用扩展窗口而非滑窗。
 
 **D2 因子方向与剪枝只看外折训练段**。当前 Top30 用了全 dev 段（含 2022-03~2023-08）选出来的，直接进 OF1/OF2 打分＝把未来信息塞进"验证"。嵌套内 factory 的 IC 评估窗与 select 窗必须各自截止于外折训练段末。
@@ -47,11 +47,11 @@
 
 ## 2. 接口（最小改动集）
 
-- `scripts/retired_source_factory.py`：`+--mine-end YYYY-MM-DD`（默认=manifest）。checkpoint header 的 data_hash 已含面板，边界变化自动作废断点——正确行为。
-- `scripts/retired_source_select.py`：`+--select-end`（剪枝相关矩阵计算窗同步截止）。
-- `scripts/retired_source_folds.py`：`fold_bounds(idx, nested_k=None)` → 给出第 k 外折的 (inner_mine_end, inner_select_end, val 边界)；现有三折行为不变（nested_k=None 默认路径）。
-- `retired_source_ml/ensemble/turnover`：零改动，边界经 folds 自动继承。
-- 新增 `scripts/retired_source_nested.py` 编排器：`--stage pool|fold --fold k|freeze|report`，产物 → `retired_source_data/nested/fold{k}/` + `nested_ledger.json` + `nested_freeze.json`。
+- `scripts/task5_factory.py`：`+--mine-end YYYY-MM-DD`（默认=manifest）。checkpoint header 的 data_hash 已含面板，边界变化自动作废断点——正确行为。
+- `scripts/task5_select.py`：`+--select-end`（剪枝相关矩阵计算窗同步截止）。
+- `scripts/task5_folds.py`：`fold_bounds(idx, nested_k=None)` → 给出第 k 外折的 (inner_mine_end, inner_select_end, val 边界)；现有三折行为不变（nested_k=None 默认路径）。
+- `task5_ml/ensemble/turnover`：零改动，边界经 folds 自动继承。
+- 新增 `scripts/task5_nested.py` 编排器：`--stage pool|fold --fold k|freeze|report`，产物 → `task5_data/nested/fold{k}/` + `nested_ledger.json` + `nested_freeze.json`。
 - 台账每外折独立 64 位 protocol_hash（含 nested_k 与边界日期）。
 
 ## 3. 数学口径

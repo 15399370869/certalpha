@@ -29,3 +29,5 @@ certalpha_runs/**/*.npz
 certalpha_runs/**/*.pkl
 certalpha_runs/**/*.bin
 certalpha_runs/**/*.h5
+# Local cross-encoder weights are a runtime cache, not corpus or source.
+certalpha_runs/rag_nli_model/

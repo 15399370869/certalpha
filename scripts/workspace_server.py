@@ -17,14 +17,18 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import threading
 import time
 import uuid
+import urllib.error
+import urllib.request
 from functools import wraps
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -69,6 +73,9 @@ def _decode_stream(data: bytes | None) -> str:
 PROVIDERS_FILE = WORKDIR / "providers.json"
 FAVORITES_FILE = WORKDIR / "favorites.json"   # 用户收藏(策略名/历史 runId 两类)
 CHAT_SESSIONS_FILE = WORKDIR / "chat_sessions.json"  # 会话历史(不含 API Key/线程对象)
+# 长期记忆与对话摘要独立存放: 删除会话时可分别选择保留/删除, 不混进原文记录。
+CHAT_MEMORY_FILE = WORKDIR / "chat_memory.json"
+CHAT_SUMMARIES_FILE = WORKDIR / "chat_summaries.json"
 # §6.3 请求编号幂等缓存: 网络重试携带同 requestId 时回放缓存, 不重复执行
 # (只存最近 N 条响应; 服务重启即清 —— 缓存未命中时按新请求执行, 不恢复旧执行权)
 _CHAT_REQ_CACHE: dict = {}
@@ -480,7 +487,7 @@ class ResearchRunner:
 
     # ------------------------------------------------------------------
     def start(self, kind: str, factor: dict, llm: dict | None = None,
-              lineage: dict | None = None, *, secret: str = "") -> dict:
+              lineage: dict | None = None, *, secret: str = "", subagent: dict | None = None) -> dict:
         from certalpha import dual_track as _dt
         from certalpha.confirmation_runtime import (
             verify_contract_fingerprints, write_job_exclusive,
@@ -489,6 +496,12 @@ class ResearchRunner:
                                              "hyp_registry.jsonl"))
         from certalpha.prescreen_options import resolve_options
         selection = None
+        carried=(factor.get('params') or {}).get('observationRefs')
+        if carried is not None:
+            from certalpha.observation_refs import summaries
+            if not isinstance(carried,list) or not 1<=len(carried)<=8 or any(not isinstance(r,dict) for r in carried):
+                raise ValueError("无效的回测观察引用")
+            summaries(WORKDIR,carried)  # Verify frozen receipts before allocating a trial.
         if kind == "prescreen":
             from certalpha.paper_data_gate import require_paper_data
             require_paper_data(factor, repo_root=PKG_ROOT, demo=self.mode != "python_script")
@@ -591,6 +604,10 @@ class ResearchRunner:
                        "universe": factor.get("universe") or "",
                        "target_family": factor.get("target_family") or "",
                        "subfamily": factor.get("subfamily") or "",
+                       "params": factor.get("params") or {},
+                       "reference_version": factor.get("reference_version"),
+                       "selected_parent": factor.get("selected_parent"),
+                       "memory_mode": factor.get("memory_mode") or "retrieve",
                        "generation_query": factor.get("generation_query") or "",
                        "kb_docs": factor.get("kb_docs") or factor.get("kbDocs") or [],
                        "knowledge_model": factor.get("knowledge_model") or {},
@@ -617,6 +634,8 @@ class ResearchRunner:
                 "warnings": _exp_warnings,
             },
         }
+        if subagent:
+            rec["subagent"] = dict(subagent)
         if kind == "confirm":
             rec["track"] = "confirm"
             rec["hyp_id"] = factor["hyp_id"]
@@ -675,6 +694,7 @@ class ResearchRunner:
                "--family", rec["factor"]["family"] or "price_volume",
                "--hypothesis", rec["factor"]["hypothesis"],
                "--mechanism", rec["factor"]["mechanism"],
+               "--factor-params-json", json.dumps(rec['factor'].get('params') or {}, ensure_ascii=False),
                "--workdir", str(run_dir)]
             cmd += ["--paper-context-json", json.dumps({
                 k: factor.get(k) for k in ("paper_sources", "paper_id", "paper_data_required",
@@ -732,15 +752,43 @@ class ResearchRunner:
             # Use the existing classified-memory eligibility gate; never infer
             # exploration permission merely from a run's kind/status.
             from certalpha.research_feedback import ResearchFeedback
-            from certalpha.kb_indexer import build_profile
-            _profile = build_profile(history_path=str(HISTORY_FILE))
+            from certalpha.branch_memory import iteration_references, bind_branch
+            cases, parents, preview = iteration_references(HISTORY_FILE, _ds, _src.get("universe") or "zz1000",
+                _target, (rec.get("dateRange") or {}).get("end"))
+            if _src.get("reference_version") and _src["reference_version"] != preview["version"]:
+                raise ValueError("历史参考记录已变化，请刷新参考列表后再生成。")
+            chosen = _src.get("selected_parent")
+            agent.branch_cases = [r for r in parents if not chosen or r["run_id"] == chosen]
+            if _src.get('memory_mode')!='branch':
+                agent.branch_cases=[]
+            elif not agent.branch_cases:
+                raise ValueError('当前范围没有方向、交易设计完整且可修订的父实验。可选择使用同范围反馈生成新假设。')
+            agent.scoped_memory = True
             agent.research_feedback = [ResearchFeedback(
                 candidate_id=o["run_id"], expression=o.get("expression", ""),
                 stage="prescreen", partition="exploration", reason=o.get("reason", ""),
                 metrics=o.get("metrics", {}), scope=o.get("context", {}),
                 evidence_ids=[o["run_id"]])
-                for o in _profile.get("experiment_observations", [])[:8]]
+                for o in cases]
+            agent.costeer_enabled = (rec.get('subagent') or {}).get('role') == 'factor-iteration'
+            agent.costeer_cancelled = lambda: bool(_ev and _ev.is_set())
+            from certalpha.observation_refs import summaries
+            agent.costeer_context = json.dumps({'observations':summaries(WORKDIR,(rec.get('subagent') or {}).get('observationRefs',[])),
+                'exploratory_cases':[{'run_id':c['run_id'],'expression':c.get('expression',''),'reason':c.get('reason','')} for c in cases[:4]]},ensure_ascii=False)
+            selection_id = (rec.get("subagent") or {}).get("parentSelectionId")
+            if selection_id:
+                from certalpha.parent_selection import verify_receipt
+                choice = verify_receipt(WORKDIR, selection_id, preview["version"], chosen)
+                agent.costeer_context = json.dumps({"goal":choice["goal"],"parent":chosen,"proposed_test":choice["next_test"],"verified_protocol":choice.get("verified_note","采用当前预筛协议，ICIR 保留符号")},ensure_ascii=False) + "\n" + agent.costeer_context
             spec = agent.propose([], seq=1, data_source=_ds, target_family=_target)
+            if (rec.get('subagent') or {}).get('observationRefs'):
+                spec.params['observationRefs']=rec['subagent']['observationRefs']
+            rec['iteration_references'] = preview
+            spec.params['memory_mode']=_src.get("memory_mode","retrieve")
+            spec.params['feedback_evidence_ids']=[c['run_id'] for c in cases]
+            if agent.branch_cases:
+                spec.params['branch']=bind_branch(agent.branch_cases,spec.expression,spec.params)
+                rec['lineage']={'parent_run_id':spec.params['branch']['parent_run_id'],'stage':'research_branch','branch':spec.params['branch']}
             # 两步预检 (贴文): ①能力合同(无需面板) ②编译期 AST/语法/白名单
             compile_error = ""
             try:
@@ -765,6 +813,8 @@ class ResearchRunner:
                 "expression": spec.expression, "family": str(spec.params.get("family", "")),
                 "hypothesis": spec.hypothesis, "mechanism": str(spec.params.get("mechanism", "")),
                 "economic_rationale": spec.economic_rationale,
+                "params": spec.params,
+                "direction": spec.params.get('direction'),
                 "kb_docs": list(spec.source.kb_docs),
                 "principle": principle, "explain": explain,
                 "model": f"{getattr(agent, 'last_provider', '?')}/{getattr(agent, 'last_model', '?')}",
@@ -1016,6 +1066,7 @@ class ResearchRunner:
         # certalpha.evidence_grading.INDEPENDENT_REQUIREMENTS.
         snap = {
             "runId": rec["runId"], "kind": rec["kind"], "status": rec["status"],
+            **({"subagent": rec["subagent"]} if rec.get("subagent") else {}),
             "track": rec.get("track") or ("exploratory" if rec.get("kind") != "confirm"
                                             else "confirm_incomplete"),
             "hyp_id": rec.get("hyp_id", ""),
@@ -1033,6 +1084,7 @@ class ResearchRunner:
             "state_model_version": rec.get("state_model_version", ""),
             "state_history": list(rec.get("state_history") or []),
             "llm_task": rec.get("llm_task") or rec["factor"].get("llm_task"),
+            **({"iteration_references": rec["iteration_references"]} if "iteration_references" in rec else {}),
             "factor": rec["factor"], "metrics": r.get("metrics", {}),
             "dateRange": rec.get("dateRange"),
             "prescreen_selection": rec.get("prescreen_selection"),
@@ -1069,6 +1121,8 @@ class ResearchRunner:
             pass  # 身份指纹计算失败不阻塞快照
         if rec.get("lineage"):
             snap["lineage"] = rec["lineage"]
+        if rec["kind"]=="prescreen" and r.get("research_memory"):
+            snap["research_memory"]=r["research_memory"]
         if r.get("proposal"):
             snap["proposal"] = r["proposal"]
         from certalpha.task_control import atomic_write_text
@@ -1120,7 +1174,11 @@ class ResearchRunner:
                   "error_class", "evaluated", "state_model_version",
                   "state_history", "track", "hyp_id", "contract_sha256",
                   "prescreen_selection", "dateRange")}
+        if rec.get("subagent"):
+            entry["subagent"] = rec["subagent"]
         _rr = rec.get("result") or {}
+        if rec["kind"]=="prescreen" and _rr.get("research_memory"):
+            entry["research_memory"]=_rr["research_memory"]
         entry["evidence_state"] = (_rr.get("evidence_state") or
                                    ("exploratory" if rec.get("kind") != "confirm"
                                     else "confirm_incomplete"))
@@ -1638,6 +1696,66 @@ def _confirm_pending(runner: "ResearchRunner", body: dict | None = None) -> dict
 # AI 对话(Hermes 风格): 会话管理 + 事件流(展示层)与消息历史(持久层)分离
 # ---------------------------------------------------------------------------
 
+def _chat_as_of(body: dict) -> tuple:
+    """规范化 /api/workspace/chat 的时点字段。
+
+    以 snake_case ``as_of`` 为权威名，驮峰 ``asOf`` 仅兼容旧客户端。
+    两者同时出现且取值不同时返回错误，避免同一请求出现两种时点解释。
+    返回 (as_of|None, error|None)。
+    """
+    raw = body.get("as_of")
+    legacy = body.get("asOf")
+    if raw is not None and legacy is not None \
+            and str(raw).strip() != str(legacy).strip():
+        return None, {"error": "as_of 与 asOf 同时提供且不一致，请只使用 as_of",
+                      "code": "AS_OF_CONFLICT"}
+    if raw is None:
+        raw = legacy
+    return (str(raw).strip() if raw is not None else "") or None, None
+
+
+def _message_id(sid: str, index: int, message: dict) -> str:
+    """确定生成消息ID: 同一会话同一位置重算仍稳定, 旧会话补齐时不漂移。"""
+    digest = hashlib.sha1()
+    digest.update(str(sid).encode("utf-8"))
+    digest.update(b"|")
+    digest.update(str(index).encode("ascii"))
+    digest.update(b"|")
+    digest.update(str(message.get("ts") or "").encode("utf-8"))
+    digest.update(b"|")
+    digest.update(str(message.get("role") or "").encode("utf-8"))
+    digest.update(b"|")
+    digest.update(str(message.get("text") or "").encode("utf-8"))
+    return "m_" + digest.hexdigest()[:12]
+
+
+def _ensure_message_ids(messages: list, sid: str) -> list:
+    """旧会话没有ID时补齐; 已有ID不动, 保证摘要引用指向同一原文。"""
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict):
+            continue
+        if not message.get("id"):
+            message["id"] = _message_id(sid, index, message)
+    return messages
+
+
+def _receipts(events: list, limit: int = 20) -> list[dict]:
+    """把本轮工具事件压缩成可持久保存的回执索引(不存完整事件流)。"""
+    out = []
+    for ev in events:
+        if not isinstance(ev, dict) or ev.get("type") not in ("tool", "tool_start"):
+            continue
+        if ev.get("type") == "tool_start":
+            continue
+        preview = str(ev.get("preview") or ev.get("text") or "")[:300]
+        out.append({"eid": str(ev.get("eid") or ""),
+                    "action": str(ev.get("action") or ""),
+                    "ok": bool(ev.get("ok", True)),
+                    "dur_ms": ev.get("dur_ms"),
+                    "preview": preview})
+    return out[-limit:]
+
+
 class ChatManager:
     """每会话: messages(历史, 含 user/assistant) + events(当前轮展示事件流)。
 
@@ -1652,6 +1770,11 @@ class ChatManager:
         self.sessions: dict[str, dict] = {}
         self.groups: list[str] = []
         self.lock = threading.Lock()
+        from certalpha.chat_memory import MemoryStore, SummaryStore
+        # 与会话文件同目录: 测试改 CHAT_SESSIONS_FILE 时自动隔离, 不写生产记忆。
+        base = Path(CHAT_SESSIONS_FILE).parent
+        self.memory = MemoryStore(base / "chat_memory.json")
+        self.summaries = SummaryStore(base / "chat_summaries.json")
         self._load_sessions()
 
     # ------------------------------------------------------------------
@@ -1679,7 +1802,7 @@ class ChatManager:
             if body.get('action') == 'new_task':
                 sess['chat_session'] = None
                 sess['research_sources'] = []
-            sess['messages'].append({'role': 'assistant', 'model': 'workflow', 'ts': _now_ms(),
+            self._append_message(sess, {'role': 'assistant', 'model': 'workflow', 'ts': _now_ms(),
                 'text': '[工作流] ' + {'approve': '当前计划已由用户批准，可执行冻结步骤。',
                     'revise': '旧批准已撤销，请生成新版计划。', 'commit': '成果已提交，详见回执。',
                     'finish': '验证步骤已完成，等待提交。', 'new_task': '新任务已开始，当前为 Explore。'
@@ -1689,20 +1812,34 @@ class ChatManager:
 
     def _persistable(self, sess: dict) -> dict:
         messages = []
+        _ensure_message_ids(sess.get("messages", []), str(sess.get("id", "")))
         for m in sess.get("messages", []):
             if not isinstance(m, dict) or m.get("role") not in ("user", "assistant"):
                 continue
-            row = {"role": m.get("role", ""), "text": str(m.get("text", "")),
+            row = {"id": str(m.get("id") or ""),
+                   "role": m.get("role", ""), "text": str(m.get("text", "")),
                    "ts": m.get("ts", "")}
             if m.get("model"):
                 row["model"] = str(m["model"])
+            refs = m.get("refs")
+            if isinstance(refs, list) and refs:
+                row["refs"] = [r for r in refs if isinstance(r, dict)][-20:]
+            if m.get("childRole"):
+                row["childRole"] = m["childRole"]
+            if m.get("costeer"):
+                row["costeer"]=m["costeer"]
+            if m.get("observationRefs"):
+                row["observationRefs"] = m["observationRefs"]
             messages.append(row)
         return {
+            "observation_draft":sess.get("observation_draft"), "pit_as_of":sess.get("pit_as_of"),
             "id": str(sess.get("id", "")),
             "status": str(sess.get("status", "idle")),
             "created": str(sess.get("created", "")),
             "model": str(sess.get("model", "")),
             "llm_task": sess.get("llm_task"),
+            "strategy_task": sess.get("strategy_task"),
+            "strategy_evidence_identity": sess.get("strategy_evidence_identity"),
             "model_override": str(sess.get("model_override", "")),
             "title": str(sess.get("title", "")),
             "group": str(sess.get("group", "")),
@@ -1717,7 +1854,7 @@ class ChatManager:
         try:
             CHAT_SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
             payload = {
-                "schema_version": 2,
+                "schema_version": 3,
                 "saved_at": _now(),
                 "groups": list(self.groups),
                 "sessions": [self._persistable(s) for s in self.sessions.values()],
@@ -1753,7 +1890,19 @@ class ChatManager:
                             "ts": m.get("ts", "")}
                     if m.get("model"):
                         item["model"] = str(m["model"])
+                    if m.get("id"):
+                        item["id"] = str(m["id"])
+                    refs = m.get("refs")
+                    if isinstance(refs, list) and refs:
+                        item["refs"] = [r for r in refs if isinstance(r, dict)][-20:]
+                    if m.get("childRole"):
+                        item["childRole"] = m["childRole"]
+                    if m.get("costeer"):
+                        item["costeer"]=m["costeer"]
+                    if m.get("observationRefs"):
+                        item["observationRefs"] = m["observationRefs"]
                     messages.append(item)
+                _ensure_message_ids(messages, str(row["id"]))
                 status = str(row.get("status", "idle"))
                 if status == "running":
                     status = "stopped"
@@ -1762,6 +1911,7 @@ class ChatManager:
                     self.groups.append(group)
                 self.sessions[str(row["id"])] = {
                     "id": str(row["id"]), "status": status,
+                    "observation_draft":row.get("observation_draft"), "pit_as_of":row.get("pit_as_of"),
                     "created": str(row.get("created", _now())),
                     "messages": messages, "events": [],
                     "progress": [{**p, "status": "stopped" if p.get("status") == "running" else p.get("status")}
@@ -1769,6 +1919,8 @@ class ChatManager:
                     "research_sources": row.get('research_sources', []),
                     "chat_session": None, "model": str(row.get("model", "")),
                     "llm_task": row.get("llm_task"),
+                    "strategy_task": row.get("strategy_task"),
+                    "strategy_evidence_identity": row.get("strategy_evidence_identity"),
                     "model_override": str(row.get("model_override", "")),
                     "title": str(row.get("title", "")),
                     "group": group,
@@ -1795,14 +1947,28 @@ class ChatManager:
             return self.sessions[sid]
 
     def _append_event(self, sess: dict, ev: dict):
-        ev = {"ts": _now_ms(), **ev}
+        from certalpha.rag_public import public_event
+        ev = public_event({"ts": _now_ms(), "eid": "ev_" + uuid.uuid4().hex[:10], **ev})
         with self.lock:
             sess["events"].append(ev)
+            if ev.get('type') == 'strategy_observation' and not sess.get('strategy_evidence_identity'):
+                sess['strategy_evidence_identity'] = ev['result'].get('evidence') or None
             record_progress(sess, ev)
             if len(sess["events"]) > 200:
                 del sess["events"][:100]
-            if ev.get('type') in ('sources', 'tool_start', 'tool'):
+            if ev.get('type') in ('sources', 'tool_start', 'tool', 'strategy_observation'):
                 self._persist_locked()
+
+    def _append_message(self, sess: dict, message: dict, *, refs=None) -> dict:
+        """调用方已持锁时追加消息: 统一分配稳定ID与本轮工具回执索引。"""
+        msg = dict(message)
+        _ensure_message_ids(sess.setdefault("messages", []), str(sess.get("id", "")))
+        if not msg.get("id"):
+            msg["id"] = _message_id(str(sess.get("id", "")), len(sess["messages"]), msg)
+        if refs:
+            msg["refs"] = [r for r in refs if isinstance(r, dict)][-20:]
+        sess["messages"].append(msg)
+        return msg
 
     # ------------------------------------------------------------------
     def record_code_result(self, sid: str, expression: str, name: str,
@@ -1819,21 +1985,56 @@ class ChatManager:
             text += f'\n策略名称：{name}\n提交表达式：{expression}\n'
             text += ('错误：' + error + '\n未生成策略。下次讨论请先解释错误；不得机械修改公式或自动回测。'
                      if error else '文件：' + path + '\n仅完成代码生成，不表示因子有效或回测已执行。')
-            sess['messages'].append({'role': 'assistant', 'text': text,
+            self._append_message(sess, {'role': 'assistant', 'text': text,
                 'ts': _now_ms(), 'model': 'tool_error' if error else 'tool_result'})
             self._persist_locked()
             return True
 
     def start_turn(self, message: str, llm: dict,
-                   sid: str = "") -> tuple[str, dict | None]:
+                   sid: str = "", strategy_task=None,
+                   as_of: str | None = None,
+                   attachments: list[dict] | None = None, observation_refs=None, observation_parent=None, child_role=None) -> tuple[str, dict | None]:
         """返回 (sid, error_response)。传已有 sid 则续用会话(多轮共享记忆)。"""
         import uuid
+        existing = sid in self.sessions
         sid = sid if sid in self.sessions else \
             f"chat_{time.strftime('%Y%m%d')}_{uuid.uuid4().hex[:6]}"
         sess = self._session(sid)
         with self.lock:
             if sess["status"] == "running":
                 return sid, {"error": "上一轮对话仍在进行中, 请稍候"}
+            from certalpha.strategy_agent import bind_task, guard_question
+            try:
+                if strategy_task is not None and not sess.get('strategy_task') and sess.get('messages'):
+                    raise ValueError('已有研究会话不能改为策略问股，请新建会话')
+                bound_strategy = bind_task(strategy_task, sess.get('strategy_task'))
+                guard_question(bound_strategy, message)
+            except (ValueError, TypeError) as exc:
+                return sid, {'error':str(exc), 'code':'STRATEGY_SCOPE_CONFLICT'}
+            if child_role is not None:
+                from certalpha.chat_subagents import ROLES
+                if child_role not in ROLES or as_of or sess.get("pit_as_of") or bound_strategy or attachments:
+                    return sid, {"code":"CHILD_SCOPE_CONFLICT", "error":"子智能体仅接受普通研究对话中的文本，请检查角色、历史时点、策略范围及附件。"}
+            verified = []
+            if observation_refs is not None:
+                from certalpha.observation_refs import resolve
+                try:
+                    if as_of or sess.get('pit_as_of') or bound_strategy:
+                        raise ValueError('历史时点或策略主线不接受问股观察')
+                    if existing:
+                        if observation_parent != sid:
+                            raise ValueError('观察不属于本会话')
+                    elif (not isinstance(observation_parent,str) or not re.fullmatch(r'draft_[a-zA-Z0-9_-]{1,80}', observation_parent)
+                          or any(s.get('observation_draft')==observation_parent for s in self.sessions.values())):
+                        raise ValueError('无效或已使用的草稿引用')
+                    try:
+                        verified = resolve(WORKDIR, observation_refs, observation_parent)
+                    except ValueError:
+                        if not existing or not sess.get("observation_draft"):
+                            raise
+                        verified = resolve(WORKDIR, observation_refs, sess["observation_draft"])
+                except (ValueError,TypeError,KeyError,OSError) as exc:
+                    return sid, {'code':'OBSERVATION_REF_REJECTED','error':str(exc)}
             if llm.get('api_key'):
                 try:
                     task = freeze_llm_task(llm, previous=sess.get('llm_task'),
@@ -1842,19 +2043,64 @@ class ChatManager:
                     return sid, {'error': str(exc), 'code': 'MODEL_IDENTITY_CONFLICT'}
                 sess['llm_task'] = task
                 llm = {**llm, 'llm_task': task}
-            sess["messages"].append({"role": "user", "text": message, "ts": _now_ms()})
+            sess['strategy_task'] = bound_strategy
+            if verified and not existing:
+                sess["observation_draft"] = observation_parent
+            self._append_message(sess, {"role": "user", "text": message, "ts": _now_ms(), **({"childRole":child_role} if child_role else {}), **({"observationRefs":verified} if verified else {})})
             sess["status"] = "running"
             sess["events"] = []
+            if as_of is not None:
+                sess["pit_as_of"] = as_of
+                sess["events"].append({"ts": _now_ms(), "type": "pit_evidence",
+                                       "status": "pending", "as_of": as_of})
+            else:
+                sess.pop("pit_as_of", None)  # clear stale as_of on new turn without one
+            # 存储结构化附件列表以传递至 _run_turn
+            if attachments:
+                sess["attachments"] = attachments
+            else:
+                sess.pop("attachments", None)
             begin_progress(sess)
             cancel = threading.Event()   # 每轮一个新中断闸
             sess["cancel"] = cancel
             self._persist_locked()
+        self._capture_explicit_memory(sess, message)
+        if child_role:
+            threading.Thread(target=self._run_turn, args=(sess, message, {**llm, "child_role":child_role}, cancel), daemon=True).start()
+            return sid, None
+        from certalpha.chat_experiment_evidence import handle_turn
+        if handle_turn(self, sess, message, llm.get("_evidence_origin", "http://127.0.0.1:8600"), _now_ms()):
+            return sid, None
         if not llm.get("api_key"):
+            if sess.get('strategy_task'):
+                # PIT mode + strategy_task + no api_key: strategy_agent runs unconstrained
+                # with live market data. Block deterministically unless a future signed
+                # contract explicitly validates this combination.
+                if sess.get("pit_as_of"):
+                    msg = ("[PIT 时点约束阻断] 当前为离线模式且指定了 as_of，"
+                           "策略评估可能读取未来市场数据，已自动阻止。请配置 API Key 后重试，"
+                           "或清除 as_of 使用探索模式。")
+                    self._append_event(sess, {"type": "notice", "text": msg})
+                    with self.lock:
+                        self._append_message(sess, {'role':'assistant', 'text':msg,
+                                                 'ts':_now_ms(), 'model':'(PIT 阻断)'})
+                        sess['status'] = 'done'
+                        self._persist_locked()
+                    return sid, None
+                from certalpha.strategy_agent import assess, render_observation
+                result = assess(sess['strategy_task'], expected_evidence=sess.get('strategy_evidence_identity'))
+                self._append_event(sess, {'type':'strategy_observation', 'result':result})
+                with self.lock:
+                    self._append_message(sess, {'role':'assistant', 'text':render_observation(result),
+                                             'ts':_now_ms(), 'model':'数据条件观察（未调用模型）'})
+                    sess['status'] = 'done'
+                    self._persist_locked()
+                return sid, None
             self._append_event(sess, {"type": "notice",
                                       "text": "当前为离线模式，未配置 API Key —— "
                                               "请在「审计与风险」页配置后重试"})
             with self.lock:
-                sess["messages"].append({
+                self._append_message(sess, {
                     "role": "assistant", "text": "当前为离线模式，未配置 API Key，"
                     "无法调用大模型。请到「AI 对话」页右上 ⚙ 配置 Provider/Endpoint/模型"
                     "/API Key 后重试（因子生成与回测的离线功能不受影响）。",
@@ -1865,6 +2111,39 @@ class ChatManager:
         threading.Thread(target=self._run_turn, args=(sess, message, llm, cancel),
                          daemon=True).start()
         return sid, None
+
+    _MEMORY_INTENT_RE = re.compile(
+        r"记住|记下|以后都|以后就|以后按|后续都|别忘了|按这个来|保持这个习惯|每次都要")
+
+    def _capture_explicit_memory(self, sess: dict, message: str) -> dict | None:
+        """用户明确要求记住时才写入长期记忆, 并回显保存内容。
+
+        模型自行推测的偏好不在此处写入; 只能以 candidate 状态通过管理接口添加。
+        """
+        text = str(message or "").strip()
+        if not text or not self._MEMORY_INTENT_RE.search(text):
+            return None
+        kind = "preference" if re.search(r"以后都|每次都要|保持这个习惯|优先", text) else "agreement"
+        scope = "global" if kind == "preference" else f"session:{sess.get('id', '')}"
+        last_user = next((m for m in reversed(sess.get("messages", []))
+                          if m.get("role") == "user"), {})
+        try:
+            item = self.memory.add(
+                text, kind=kind, scope=scope,
+                source={"session_id": str(sess.get("id") or ""),
+                        "message_ids": [str(last_user.get("id") or "")],
+                        "note": "用户显式要求记住"},
+                created_by="user", note="用户显式要求记住")
+        except ValueError as exc:
+            self._append_event(sess, {"type": "notice",
+                                      "text": f"记忆未保存: {exc}"})
+            return None
+        shown = item["text"] if len(item["text"]) <= 160 else item["text"][:160] + "…"
+        self._append_event(sess, {
+            "type": "notice",
+            "text": f"已保存长期记忆（{item['kind']} / {item['scope']}）：{shown}",
+            "memory_id": item["id"]})
+        return item
 
     # ------------------------------------------------------------------
     def set_model(self, sid: str, model: str) -> dict | None:
@@ -1896,8 +2175,57 @@ class ChatManager:
             self._persist_locked()
             return self.snapshot_locked(sess)
 
-    def delete(self, sid: str) -> dict | None:
-        """永久删除一条本地会话。运行中的会话必须先停止，防止后台线程复写幽灵记录。"""
+    def task_state(self, sid: str) -> dict | None:
+        """当前任务状态(只读): 目标、阶段、步骤、批准与待办。
+
+        不创建新工作流文件: 会话尚未开始时返回空壳并注明, 避免 GET 产生副作用。
+        """
+        with self.lock:
+            sess = self.sessions.get(sid)
+            if sess is None:
+                return None
+            wf_obj = sess.get("_workflow")
+        base = {"sessionId": sid, "stage": "explore", "goal": "",
+                "plan_version": 0, "approved": False, "approval": None,
+                "plan_scope": {}, "steps": [], "open_steps": [],
+                "scope_note": "计划范围; 未获批前不是已确认的数据条件",
+                "sources": {"message_ids": [
+                    str(m.get("id") or "") for m in (sess.get("messages") or [])[-3:]
+                    if m.get("role") == "user"]},
+                "note": "会话尚未创建任务记录"}
+        if wf_obj is None:
+            return base
+        try:
+            wf = wf_obj.snapshot()
+        except Exception as exc:  # noqa: BLE001 — 状态不可读时显式说明
+            return {**base, "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+        plan = wf.get("plan") if isinstance(wf.get("plan"), dict) else {}
+        steps = []
+        for index, step in enumerate(wf.get("steps") or []):
+            if not isinstance(step, dict):
+                continue
+            steps.append({"index": index,
+                          "command": str(step.get("command") or ""),
+                          "status": str(step.get("status") or "")})
+        approval = wf.get("approval") if isinstance(wf.get("approval"), dict) else None
+        return {**base, "stage": str(wf.get("stage") or "explore"),
+                "plan_version": int(wf.get("version") or 0),
+                "goal": str(plan.get("goal") or ""),
+                "hypothesis": str(plan.get("hypothesis") or ""),
+                "approved": bool(approval), "approval": approval,
+                "plan_scope": plan.get("scope") if isinstance(plan.get("scope"), dict) else {},
+                "steps": steps,
+                "open_steps": [s for s in steps
+                               if s["status"] not in ("done", "verified", "committed")],
+                "note": ""}
+
+    def delete(self, sid: str, *, drop_summaries: bool = True,
+               drop_memory: bool = True) -> dict | None:
+        """永久删除一条本地会话。运行中的会话必须先停止，防止后台线程复写幽灵记录。
+
+        派生数据可分别保留: 删原文但保留摘要/长期记忆时, 摘要会标为失去原文来源; 
+        默认三者一起删, 避免页面显示已删而后台仍在引用。
+        """
         with self.lock:
             sess = self.sessions.get(sid)
             if sess is None:
@@ -1906,7 +2234,34 @@ class ChatManager:
                 return {"ok": False, "error": "会话仍在运行，请先停止后再删除"}
             del self.sessions[sid]
             self._persist_locked()
-            return {"ok": True, "id": sid}
+        result = {"ok": True, "id": sid}
+        if drop_summaries:
+            result["summaries_deleted"] = self.summaries.delete(sid)
+        if drop_memory:
+            result["memory_deleted"] = self.memory.forget_session(sid)
+        return result
+
+    def delete_message(self, sid: str, message_id: str) -> dict | None:
+        """删除单条原文, 并定位处理它的派生摘要与记忆。"""
+        with self.lock:
+            sess = self.sessions.get(sid)
+            if sess is None:
+                return None
+            if sess.get("status") == "running":
+                return {"ok": False, "error": "会话仍在运行，请先停止后再删除"}
+            keep, removed = [], []
+            for m in sess.get("messages", []):
+                if str(m.get("id") or "") == message_id:
+                    removed.append(m)
+                else:
+                    keep.append(m)
+            if not removed:
+                return {"ok": False, "error": "消息不存在"}
+            sess["messages"] = keep
+            self._persist_locked()
+        return {"ok": True, "id": sid, "message_id": message_id,
+                "summaries_deleted": self.summaries.invalidate_for_messages([message_id]),
+                "memory_disabled": self.memory.mark_sources_missing([message_id])}
 
     @staticmethod
     def _group_name(name: str) -> str:
@@ -2010,13 +2365,17 @@ class ChatManager:
         return snap
 
     def snapshot_locked(self, sess: dict) -> dict:
+        from certalpha.rag_public import public_event
         return {"id": sess["id"], "status": sess["status"],
+                "strategyTask": sess.get('strategy_task'),
                 "created": sess["created"], "model": sess.get("model", ""),
                 "override": sess.get("model_override", ""),
                 "messages": [dict(m) for m in sess["messages"]],
-                "events": [dict(e) for e in sess["events"]],
+                "events": [public_event(e) for e in sess["events"]],
                 "progress": snapshot_progress(sess),
-                "workflow": self.workflow(sess).snapshot()}
+                "workflow": self.workflow(sess).snapshot(),
+                "context_usage": dict(sess.get("context_usage") or {}),
+                "pit_as_of": sess.get("pit_as_of")}
 
     def list_sessions(self, query: str = "") -> list[dict]:
         with self.lock:
@@ -2045,6 +2404,76 @@ class ChatManager:
             return sorted(out, key=lambda x: x["created"], reverse=True)
 
     # ------------------------------------------------------------------
+    def _prepare_context(self, sess: dict, previous: list, message: str,
+                         client) -> list[dict]:
+        """构造本轮发给模型的历史: 记忆 → 摘要 → 最近原文 → 按需取回。
+
+        PIT 会话不进入此路径: 时点约束下的证据边界不得被后来的记忆或摘要污染。
+        """
+        from certalpha import chat_context
+
+        sid = str(sess.get("id", ""))
+        plain = chat_context.to_history(previous)
+        if sess.get("pit_as_of"):
+            sess["context_usage"] = {
+                "mode": "pit", "budget_tokens": chat_context.history_budget(),
+                "original_tokens": sum(chat_context.message_tokens(m) for m in previous),
+                "sent_tokens": sum(chat_context.message_tokens(h) for h in plain),
+                "sent_messages": len(plain), "memory_ids": [],
+                "summary_version": None, "recalled_ids": [],
+                "error": "", "note": "PIT 路径不注入普通记忆与摘要",
+            }
+            return plain
+        try:
+            memory_items = self.memory.relevant(
+                sid, message, task_id=str(sess.get("strategy_task") or ""))
+            memory_text = ""
+            if memory_items:
+                lines = ["[长期记忆 · 参考信息, 不是本轮证据; 与证据冲突时以证据为准]"]
+                for item in memory_items:
+                    lines.append(f"- ({item.get('kind')}/{item.get('scope')})"
+                                 f" {item.get('text')}")
+                memory_text = "\n".join(lines)
+            summarizer = None
+            if client is not None and hasattr(client, "chat"):
+                def summarizer(prompt: str) -> str:   # noqa: E306 — 局部闭包
+                    # 主对话客户端强制 JSON 输出; 摘要需要普通文本。
+                    # 临时关闭 json_object 后恢复, 失败也恢复, 不污染本轮对话。
+                    previous = getattr(client, "response_format", None)
+                    if previous is not None:
+                        try:
+                            client.response_format = None
+                        except (AttributeError, TypeError):
+                            previous = None
+                    try:
+                        return client.chat(chat_context.SUMMARY_SYSTEM, prompt)
+                    finally:
+                        if previous is not None:
+                            try:
+                                client.response_format = previous
+                            except (AttributeError, TypeError):
+                                pass
+            assembled = chat_context.assemble(
+                previous, session_id=sid, budget_tokens=chat_context.history_budget(),
+                memory_items=memory_items, summary=self.summaries.latest(sid),
+                summarizer=summarizer, query=message, memory_text=memory_text)
+            new_summary = assembled.get("new_summary")
+            if new_summary:
+                saved = self.summaries.add(
+                    sid, new_summary,
+                    model=str(getattr(client, "current_model", "") or ""),
+                    task_id=str(sess.get("strategy_task") or ""))
+                assembled["usage"]["summary_version"] = saved["version"]
+                assembled["usage"]["summary_id"] = saved["id"]
+            sess["context_usage"] = assembled["usage"]
+            return assembled["history"]
+        except Exception as exc:  # noqa: BLE001 — 装配失败不得阻断对话
+            sess["context_usage"] = {
+                "mode": "error", "error": f"{type(exc).__name__}: {str(exc)[:160]}",
+                "note": "上下文装配失败, 本轮改用完整历史",
+            }
+            return plain
+
     def _run_turn(self, sess: dict, message: str, llm: dict,
                   cancel: "threading.Event | None" = None):
         from certalpha.hermes_bridge import HermesBridge
@@ -2064,7 +2493,19 @@ class ChatManager:
             return cancel is not None and cancel.is_set()
 
         try:
-            client = task_client(llm, 'research_chat')
+            if llm.get("child_role"):
+                from certalpha.chat_subagents import run
+                role = llm["child_role"]
+                result = run(role, WORKDIR, HISTORY_FILE, sess["id"], message, list(sess["messages"]), llm, stopped)
+                with self.lock:
+                    if stopped():
+                        raise LLMCancelled("子智能体分析已停止")
+                    self._append_message(sess, {"role":"assistant", "ts":_now_ms(), "childRole":role, **result})
+                    sess["status"] = "done"
+                    self._persist_locked()
+                return
+            client = task_client(llm, 'research_chat',
+                                 response_format={"type": "json_object"}, max_tokens=8192)
             cs = sess.get("chat_session")
             if cs is None:
                 cs = ChatSession(client, bridge=HermesBridge().load(),
@@ -2084,6 +2525,8 @@ class ChatManager:
                 cs.tools.demo_fallback = False
                 cs.tools.notes_dir = cs.workflow.notes_dir
                 cs.tools.strategy_dir = cs.workflow.drafts_dir
+            cs.strategy_task = sess.get('strategy_task')
+            cs.strategy_evidence_identity = sess.get('strategy_evidence_identity')
             # The persisted UI transcript is authoritative, including button tool results.
             # start_turn already appended this user message; send() adds it once itself.
             with self.lock:
@@ -2093,19 +2536,33 @@ class ChatManager:
                     if previous[i].get('text') == message:
                         del previous[i]
                     break
-            cs.history = [{'role': m['role'], 'content': str(m.get('text', ''))}
-                          for m in previous if m.get('role') in ('user', 'assistant')]
+            # Preserve research provenance through later plan approval, without entering PIT context.
+            cs.tools.observation_refs = [] if sess.get('pit_as_of') or sess.get('strategy_task') else list(
+                previous[-1].get('observationRefs',[]) if previous else [])
+            cs.tools.last_costeer = None if sess.get('pit_as_of') or sess.get('strategy_task') else next(
+                (m['costeer'] for m in reversed(previous) if m.get('costeer')),None)
+            cs.tools.available_observations = {} if sess.get('pit_as_of') or sess.get('strategy_task') else {
+                r['taskId']:r for m in previous for r in m.get('observationRefs',[])}
+            cs.history = self._prepare_context(sess, previous, message, client)
             # Session messages survive restart; keep paper intent even when tool state was rebuilt.
             from certalpha.research_chat import _PAPER_INTENT_RE
             if any(_PAPER_INTENT_RE.search(str(m.get("text") or ""))
                    for m in sess.get("messages", [])):
                 cs.tools.paper_context_required = True
             cs.cancel_check = stopped   # 每轮刷新中断闸(2026-10-06)
-            reply = cs.send(message)
+            # PIT 时点约束: 每轮无条件赋值（含 None），确保 PIT→非PIT 切换时
+            # 能清除上一轮的 as_of；避免同一 ChatSession 对象跨轮残留旧时点。
+            cs._pit_as_of = sess.get("pit_as_of")
+            event_start = len(sess.get("events") or [])
+            reply = cs.send(message, attachments=sess.get("attachments"))
             with self.lock:
-                sess["messages"].append({
+                # 清除本轮附件，防止跨轮残留
+                sess.pop("attachments", None)
+                self._append_message(sess, {
                     "role": "assistant", "text": reply, "ts": _now_ms(),
-                    "model": getattr(client, "current_model", "") or "unknown"})
+                    **next(({"costeer":e["result"]} for e in reversed((sess.get("events") or [])[event_start:]) if e.get("type")=="costeer_development"),{}),
+                    "model": getattr(client, "current_model", "") or "unknown"},
+                    refs=_receipts((sess.get("events") or [])[event_start:]))
                 sess["status"] = "stopped" if stopped() else "done"
                 sess["model"] = getattr(client, "current_model", "")
                 self._persist_locked()
@@ -2113,8 +2570,9 @@ class ChatManager:
             # 用户主动中断: 不是错误 —— 中断前的 messages/events 全部原样保留,
             # 只补一条说明让面板知道这轮是被停掉的。
             with self.lock:
-                sess["messages"].append({
+                self._append_message(sess, {
                     "role": "assistant",
+                    **({"childRole":llm["child_role"]} if llm.get("child_role") else {}),
                     "text": "(已中断——本轮回复被手动停止，中断前的对话内容已保留)",
                     "ts": _now_ms(), "model": "interrupted"})
                 sess["status"] = "stopped"
@@ -2125,7 +2583,8 @@ class ChatManager:
                 msg += ("\n\n当前 API Key 无效或已过期 —— 请到「审计与风险」页重新"
                         "填入真实 Key 并保存(立即生效, 无需重启); 模型链与离线功能不受影响。")
             with self.lock:
-                sess["messages"].append({
+                self._append_message(sess, {
+                    **({"childRole":llm["child_role"]} if llm.get("child_role") else {}),
                     "role": "assistant", "text": f"本轮调用失败: {msg}",
                     "ts": _now(), "model": "error"})
                 sess["status"] = "error"
@@ -2137,13 +2596,7 @@ class ChatManager:
             sess = self.sessions.get(sid)
             if sess is None:
                 return None
-            return {"id": sid, "status": sess["status"], "created": sess["created"],
-                    "model": sess.get("model", ""),
-                    "override": sess.get("model_override", ""),
-                    "messages": [dict(m) for m in sess["messages"]],
-                    "events": [dict(e) for e in sess["events"]],
-                    "progress": snapshot_progress(sess),
-                    "workflow": self.workflow(sess).snapshot()}
+            return self.snapshot_locked(sess)
 
 
 def AutoModelClientFactory():
@@ -2203,6 +2656,7 @@ class _BodyTooLarge(Exception):
 class Handler(BaseHTTPRequestHandler):
     server_version = "CertAlphaWorkspace/1.0"
     runner: ResearchRunner = None      # type: ignore[assignment]
+    close_scheduler = None
     chats = ChatManager()              # AI 对话会话管理器
     llm_settings: dict = {"provider": "bai", "endpoint": "https://api.b.ai/v1", "model": "deepseek-v4-flash",
                           "temperature": None, "has_key": False, "models": [],
@@ -2296,24 +2750,75 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "CSRF: 拒绝跨域请求"}, 403)
             return
         path = self.path.split("?")[0]
-        if re.fullmatch(r'/api/workspace/online-shadow/[a-z0-9_-]{1,64}/advance', path):
-            from certalpha.online_shadow_web import enqueue
+        if path == '/api/workspace/market-tools/annual-review':
+            from certalpha.annual_chart import review
+            from certalpha.llm_adapter import OpenAICompatClient
             try:
-                body=self._body()
-                if body:raise ValueError('此接口不接受路径、参数或模型替换；使用已登记任务')
-                self._json(enqueue(path.split('/')[-2]),202)
-            except Exception as exc:self._json({'error':str(exc)},400)
+                config = _llm_snapshot()
+                if not config.get('api_key'):
+                    self._json({'error': '工作台尚未配置模型，已保留可复算的区间说明'}, 503)
+                    return
+                model = OpenAICompatClient(api_key=config['api_key'], base_url=config['endpoint'],
+                    model=config['model'], max_retries=1, timeout_s=90, temperature=0)
+                self._json(review(PKG_ROOT, self._body(), model))
+            except (KeyError, ValueError, TypeError):
+                self._json({'error':'证据不完整、选区已变化或模型结果未通过核验'}, 422)
+            except Exception as exc:
+                problem = str(exc).lower()
+                reason = ('响应超时' if any(w in problem for w in ('timeout', 'timed out', '超时', '超过')) else
+                          '认证失败' if any(w in problem for w in ('401','403','auth')) else '请求失败')
+                self._json({'error':'模型服务'+reason+'，已保留原始证据'}, 503)
+            return
+        if path == '/api/workspace/market-tools/update':
+            from certalpha.market_tools import launch
+            if self._body() != {}:
+                self._json({'error':'更新使用登记的数据范围，不接受任意命令或路径'},400)
+            else: self._json(launch(PKG_ROOT),202)
+            return
+        if path.startswith('/api/workspace/close-automation/'):
+            from certalpha.close_automation import configure
+            try:
+                body = self._body()
+                if path == '/api/workspace/close-automation/settings':
+                    self._json(configure(PKG_ROOT, body))
+                elif path == '/api/workspace/close-automation/run' and body == {}:
+                    self._json(self.close_scheduler.submit(), 202)
+                else:
+                    self._json({'error': '不接受自定义命令、路径或模型参数'}, 400)
+            except (ValueError, TypeError) as exc:
+                self._json({'error': str(exc)}, 400)
             return
         if path.startswith('/api/workspace/index-backtest/'):
             from certalpha.index_backtest_package import request as api
             try: self._json(api(path.rsplit('/',1)[-1], self._body()))
             except Exception as exc: self._json({'error':str(exc)},400)
             return
-        if path == '/api/workspace/paper-trading' or re.fullmatch(r'/api/workspace/paper-trading/paper_[a-f0-9]{16}/advance', path):
-            from certalpha.paper_trading import api_request
+        if path == '/api/workspace/multifactor/diagnostics':
+            from certalpha import multifactor_diagnostics as diag
             try:
-                ident = path.split('/')[-2] if path.endswith('/advance') else None
-                self._json(api_request('advance' if ident else 'create', ident, self._body()))
+                self._json(diag.start_job(self._body()), 202)
+            except Exception as exc:  # noqa: BLE001
+                self._json({'error': str(exc)}, 400)
+            return
+        if re.fullmatch(r'/api/workspace/multifactor/diagnostics/[a-f0-9]{16}/cancel', path):
+            from certalpha import multifactor_diagnostics as diag
+            try:
+                self._json(diag.cancel_job(path.split('/')[-2]))
+            except ValueError as exc:
+                self._json({'error': str(exc)}, 404)
+            return
+        if path == '/api/workspace/backtest/run':
+            from certalpha import expression_backtest as bt
+            try:
+                self._json(bt.start_job(self._body()), 202)
+            except Exception as exc:  # noqa: BLE001
+                self._json({'error': str(exc)}, 400)
+            return
+        if path == '/api/workspace/paper-trading' or re.fullmatch(r'/api/workspace/paper-trading/paper_[a-f0-9]{16}/(?:advance|remove)', path):
+            from certalpha.paper_account_management import api_request
+            try:
+                ident = path.split('/')[-2] if path.endswith(('/advance', '/remove')) else None
+                self._json(api_request(path.rsplit('/', 1)[-1] if ident else 'create', ident, self._body(), history_file=HISTORY_FILE))
             except Exception as exc:
                 self._json({'error': str(exc)}, 400)
             return
@@ -2332,10 +2837,59 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._json({'error': str(exc)}, 400)
             return
-        if path == "/api/workspace/runs":
+        if path == "/api/workspace/parent-selection":
+            from certalpha.parent_selection import choose
+            try:
+                self._json(choose(HISTORY_FILE, WORKDIR, self._body(), _llm_snapshot()))
+            except (ValueError, TypeError, KeyError) as exc:
+                self._json({"error":str(exc)},400)
+            except Exception as exc:
+                self._json({"error":"Co-STEER 选择未完成："+str(exc)[:600]},502)
+            return
+        if path == "/api/workspace/subagents/stock-analysis":
+            from certalpha.stock_ai_review import interpret
+            try:
+                body = self._body()
+                if not isinstance(body, dict) or set(body) != {"parentRef","observation"}:
+                    raise ValueError("请提交已归档的个股观察")
+                self._json(interpret(WORKDIR, body, _llm_snapshot()), 200)
+            except (ValueError, TypeError, OSError, KeyError) as exc:
+                self._json({"error": str(exc)}, 400)
+            return
+        stock_path = "/api/workspace/subagents/stock-inquiry"
+        iteration_path = "/api/workspace/subagents/factor-iteration"
+        if path in (stock_path, iteration_path, "/api/workspace/runs"):
             body = self._body()
-            kind = body.get("kind", "")
-            factor = body.get("factor") or {}
+            child = None
+            if path in (stock_path, iteration_path):
+                from certalpha.research_subagents import unpack, observe_stock
+                try:
+                    role = path.rsplit("/", 1)[-1]
+                    child, payload = unpack(role, body)
+                    if role == "stock-inquiry":
+                        from certalpha.observation_refs import archive
+                        self._json(archive(WORKDIR, observe_stock(child, payload), payload[1], payload[0]), 200)
+                        return
+                    if "observationRefs" in body:
+                        from certalpha.observation_refs import resolve
+                        parent_session=self.chats.sessions.get(child["parentRef"],{})
+                        if parent_session.get("pit_as_of") or parent_session.get("strategy_task"):
+                            raise ValueError("当前主线不接受观察")
+                        child["observationRefs"]=resolve(WORKDIR,body["observationRefs"],child["parentRef"])
+                    receipt_id = payload.get("selection_receipt")
+                    if receipt_id:
+                        from certalpha.parent_selection import verify_receipt
+                        if payload.get("memory_mode") != "branch":
+                            raise ValueError("选择回执仅用于父分支")
+                        verify_receipt(WORKDIR, receipt_id, payload.get("reference_version"), payload.get("selected_parent"))
+                        child["parentSelectionId"] = receipt_id
+                    kind, factor = "ai_generate", payload
+                except (TypeError, ValueError, OSError, KeyError) as exc:
+                    self._json({"error": str(exc)}, 400)
+                    return
+            else:
+                kind = body.get("kind", "")
+                factor = body.get("factor") or {}
             if kind == "ai_generate":
                 s = _llm_snapshot()
                 if not (s.get("has_key") and s["api_key"]):
@@ -2355,7 +2909,7 @@ class Handler(BaseHTTPRequestHandler):
                     # A3 开关随 llm 字典下传: ResearchRunner 上没有 llm_settings
                     # (它在 handler 上), 线程里直接 self.llm_settings 会 AttributeError
                     # -> ai_generate 必失败(2026-10-06 修)。
-                    "rag_strict": bool(s.get("rag_strict"))})
+                    "rag_strict": bool(s.get("rag_strict"))}, **({"subagent": child} if child else {}))
                 self._json(rec, 200)
                 return
             expr = str(factor.get("expression", "")).strip()
@@ -2666,8 +3220,18 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             # §6.3 requestId 幂等: 同编号命中缓存直接回放(防网络重试重复执行)
             req_id = str(body.get("requestId") or "").strip()
+            from certalpha.strategy_agent import digest
+            try:
+                request_hash = digest({k:body.get(k) for k in ('sessionId','message','model','strategyTask','as_of','asOf','attachments','observationRefs','observationParent','childRole')})
+            except (ValueError,TypeError):
+                self._json({'error':'请求包含非法数值或不可序列化参数'},400)
+                return
             if req_id and req_id in _CHAT_REQ_CACHE:
-                self._json(_CHAT_REQ_CACHE[req_id], 200)
+                cached = _CHAT_REQ_CACHE[req_id]
+                if cached.get('_request_hash') != request_hash:
+                    self._json({'error':'请求编号已用于不同消息或策略范围，请重新提交'}, 409)
+                    return
+                self._json({k:v for k,v in cached.items() if k != '_request_hash'}, 200)
                 return
             message = str(body.get("message", "")).strip()
             if not message:
@@ -2678,6 +3242,63 @@ class Handler(BaseHTTPRequestHandler):
                     "error": f"消息与附件内容超过 {MAX_CHAT_MESSAGE_CHARS:,} 字符上限"
                 }, 413)
                 return
+            # ── 时点字段规范化（as_of 权威，asOf 仅兼容旧客户端）──────────────
+            as_of_val, as_of_err = _chat_as_of(body)
+            if as_of_err is not None:
+                self._json(as_of_err, 400)
+                return
+            # ── PIT 附件验证 ──────────────────────────────────────────────
+            # 结构化附件字段；PIT 模式下附件内容可能含未来资料，必须拒绝
+            attachments = body.get("attachments")
+            normalized_attachments = None  # 默认未提供；兼容旧客户端省略字段
+            if attachments is not None:
+                if not isinstance(attachments, list):
+                    self._json({"error": "attachments 应为数组"}, 400)
+                    return
+                if len(attachments) > 20:
+                    self._json({"error": "attachments 单次最多 20 个附件"}, 400)
+                    return
+                # 规范化：仅保留已知字段；拒绝非法结构
+                normalized_attachments = []
+                for att in attachments:
+                    if not isinstance(att, dict):
+                        self._json({"error": "attachments 每项应为对象"}, 400)
+                        return
+                    name = str(att.get("name", ""))
+                    text = str(att.get("text", ""))
+                    try:
+                        original_chars = int(att.get("originalChars", 0))
+                    except (ValueError, TypeError):
+                        self._json({"error": "attachments[].originalChars 应为整数"}, 400)
+                        return
+                    truncated = bool(att.get("truncated", False))
+                    # 每条附件内容上限（防止服务端 OOM）
+                    if len(text) > 500_000:
+                        self._json({"error": f"附件 {name} 文本超过 500,000 字符"}, 413)
+                        return
+                    # originalChars 不应荒谬地小于实际文本长度
+                    if original_chars > 0 and original_chars < len(text):
+                        self._json({"error": f"附件 {name} originalChars({original_chars}) 小于实际文本长度({len(text)})"}, 400)
+                        return
+                    # originalChars 不应超出合理范围（防止整数溢出）
+                    if original_chars > 10_000_000:
+                        self._json({"error": f"附件 {name} originalChars({original_chars}) 超过 1000 万上限"}, 400)
+                        return
+                    normalized_attachments.append({
+                        "name": name,
+                        "text": text,
+                        "originalChars": original_chars,
+                        "truncated": truncated,
+                    })
+                if as_of_val and normalized_attachments:
+                    self._json({
+                        "error": ("[PIT 附件拒绝] 历史时点模式下不接受未核验时点的附件。"
+                                  "附件内容可能包含未来资料，已自动阻止。"
+                                  "请清除时点后重试，或先移除附件再提问；"
+                                  "粘贴的文本同样不构成该时点的历史证据。"),
+                        "code": "PIT_ATTACHMENT_REJECTED",
+                    }, 422)
+                    return
             s = _llm_snapshot()
             models = list(dict.fromkeys(([s["model"]] if s.get("model") else []) + (s.get("models") or [])))
             if body.get("model"):
@@ -2685,18 +3306,25 @@ class Handler(BaseHTTPRequestHandler):
                 if m:
                     models = [m] + [x for x in models if x != m]
             sid, err = self.chats.start_turn(message, llm={
+                "_evidence_origin": (self.headers["Origin"].rstrip("/") if self.headers.get("Origin") and
+                                     _is_same_local_origin(self.headers["Origin"], self.headers.get("Host", "")) else
+                                     f"http://127.0.0.1:{self.server.server_port}"),
                 **s,
                 "models": [s["model"]],
                 "preferred_model": str(body.get("model") or "").strip()[:200],
                 "endpoint": s.get("endpoint"),
                 "temperature": s.get("temperature"),
-            }, sid=str(body.get("sessionId", "")))
+            }, sid=str(body.get("sessionId", "")), strategy_task=body.get('strategyTask'),
+               as_of=as_of_val,
+               attachments=normalized_attachments if normalized_attachments else None,
+               **({"child_role":body["childRole"]} if "childRole" in body else {}),
+               **({"observation_refs":body["observationRefs"],"observation_parent":body.get("observationParent")} if "observationRefs" in body else {}))
             if err:
                 self._json(err, 400)
                 return
             snap_out = self.chats.snapshot(sid)
             if req_id:   # 执行成功才入缓存(错误响应不回放, 允许客户端重试)
-                _CHAT_REQ_CACHE[req_id] = snap_out
+                _CHAT_REQ_CACHE[req_id] = {**snap_out, '_request_hash':request_hash}
                 while len(_CHAT_REQ_CACHE) > _CHAT_REQ_CACHE_MAX:
                     _CHAT_REQ_CACHE.pop(next(iter(_CHAT_REQ_CACHE)))
             self._json(snap_out, 200)
@@ -2753,7 +3381,10 @@ class Handler(BaseHTTPRequestHandler):
             if not sid:
                 self._json({"error": "sessionId 必填"}, 400)
                 return
-            result = self.chats.delete(sid)
+            result = self.chats.delete(
+                sid,
+                drop_summaries=bool(body.get("dropSummaries", True)),
+                drop_memory=bool(body.get("dropMemory", True)))
             if result is None:
                 self._json({"error": "会话不存在"}, 404)
             elif not result.get("ok"):
@@ -2764,6 +3395,80 @@ class Handler(BaseHTTPRequestHandler):
                     if isinstance(cached, dict) and cached.get("id") == sid:
                         _CHAT_REQ_CACHE.pop(rid, None)
                 self._json(result)
+        elif path == "/api/workspace/chat-messages/delete":
+            # 删除单条原文: 同时作废覆盖它的摘要、停用引用它的记忆。
+            body = self._body()
+            sid = str(body.get("sessionId", "")).strip()
+            mid = str(body.get("messageId", "")).strip()
+            if not sid or not mid:
+                self._json({"error": "sessionId 与 messageId 必填"}, 400)
+                return
+            result = self.chats.delete_message(sid, mid)
+            if result is None:
+                self._json({"error": "会话不存在"}, 404)
+            elif not result.get("ok"):
+                self._json({"error": result.get("error", "删除失败")}, 409)
+            else:
+                self._json(result)
+        elif path == "/api/workspace/chat-memory":
+            body = self._body()
+            action = str(body.get("action") or "").strip()
+            store = self.chats.memory
+            try:
+                if action == "add":
+                    item = store.add(
+                        str(body.get("text") or ""),
+                        kind=str(body.get("kind") or "agreement"),
+                        scope=str(body.get("scope") or "global"),
+                        source=body.get("source") if isinstance(body.get("source"), dict) else {},
+                        status=str(body.get("status") or "active"),
+                        created_by=str(body.get("createdBy") or "user"),
+                        expires_at=str(body.get("expiresAt") or ""),
+                        note=str(body.get("note") or ""))
+                    self._json({"ok": True, "item": item})
+                elif action == "candidate":
+                    # 模型推测只能先入候选, 经用户确认(action=approve)后生效
+                    item = store.add(
+                        str(body.get("text") or ""),
+                        kind=str(body.get("kind") or "preference"),
+                        scope=str(body.get("scope") or "global"),
+                        source=body.get("source") if isinstance(body.get("source"), dict) else {},
+                        status="candidate", created_by="model")
+                    self._json({"ok": True, "item": item})
+                elif action in ("update", "disable", "enable", "approve", "reject", "delete"):
+                    mid = str(body.get("id") or "").strip()
+                    if not mid:
+                        self._json({"error": "id 必填"}, 400)
+                        return
+                    if action == "delete":
+                        ok = store.delete(mid)
+                        self._json({"ok": ok} if ok else {"error": "记忆不存在"},
+                                   200 if ok else 404)
+                        return
+                    if action == "update":
+                        fields = {k: body[k] for k in
+                                  ("text", "kind", "scope", "expiresAt", "note")
+                                  if k in body}
+                        if "expiresAt" in fields:
+                            fields["expires_at"] = fields.pop("expiresAt")
+                        item = store.update(mid, **fields)
+                    else:
+                        item = store.set_status(mid, {
+                            "disable": "disabled", "enable": "active",
+                            "approve": "active", "reject": "disabled"}[action])
+                    self._json({"ok": True, "item": item} if item else
+                               {"error": "记忆不存在"}, 200 if item else 404)
+                elif action == "supersede":
+                    mid = str(body.get("id") or "").strip()
+                    by = str(body.get("by") or "").strip()
+                    ok = store.supersede(mid, by)
+                    self._json({"ok": ok} if ok else {"error": "记忆不存在"},
+                               200 if ok else 404)
+                else:
+                    self._json({"error": "未知操作; 支持 add/candidate/update/disable/"
+                                         "enable/approve/reject/delete/supersede"}, 400)
+            except ValueError as exc:
+                self._json({"error": str(exc)}, 400)
         elif path == "/api/workspace/chat-groups/create":
             result = self.chats.create_group(str(self._body().get("name", "")))
             self._json(result if result.get("ok") else {"error": result.get("error")},
@@ -2911,6 +3616,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "kind 须为 strategy|run|article 且 key 必填"}, 400)
                 return
             self._json(_toggle_favorite(kind, key), 200)
+        elif path == '/api/workspace/desktop/stop':
+            import secrets
+            from certalpha.workspace_events import is_busy
+            expected = os.environ.get('CERTALPHA_DESKTOP_TOKEN','')
+            if not expected or not secrets.compare_digest(expected,self.headers.get('X-CertAlpha-Desktop','')):
+                self._json({'error':'Desktop ownership required'},403)
+                return
+            if is_busy(self.runner,self.chats):
+                self._json({'error':'Workspace busy'},409)
+                return
+            self._json({'ok':True})
+            threading.Thread(target=self.server.shutdown,daemon=True).start()
         elif path in ("/api/workspace/rag/delete-preview", "/api/workspace/rag/delete", "/api/workspace/rag/restore"):
             from certalpha._paths import NOTES_DIR
             from certalpha.literature_library import deletion_preview, delete_item, restore_item
@@ -2984,6 +3701,49 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "unknown endpoint"}, 404)
 
     def _api_get(self, path: str, qs: str):
+        match = re.fullmatch(r"/api/workspace/observations/([0-9a-f]{32})", path)
+        if match:
+            from certalpha.observation_refs import read
+            try:
+                from urllib.parse import parse_qs
+                row=read(WORKDIR, match[1])
+                expected=parse_qs(qs,keep_blank_values=True).get('sha256')
+                if expected is not None and expected != [row["ref"]["snapshotSha256"]]:
+                    self._json({"error":"原始观察与引用指纹不符"},409)
+                else:
+                    self._json(row,200)
+            except (ValueError, KeyError, OSError):
+                self._json({"error":"观察不存在或快照校验失败"}, 404)
+            return
+        if path == '/api/workspace/market-tools':
+            from certalpha.market_tools import snapshot
+            self._json(snapshot(PKG_ROOT))
+            return
+        if path == '/api/workspace/market-tools/annual-chart':
+            from urllib.parse import parse_qs
+            from certalpha.annual_chart import lookup
+            q = parse_qs(qs)
+            try:
+                mode = q.get('mode', ['evidence'])[0]
+                if mode not in ('window', 'evidence'):
+                    raise ValueError('无效的年报查询方式')
+                result = lookup(PKG_ROOT, q.get('code', [''])[0], q.get('end', [''])[0], mode == 'window')
+                self._json(result)
+            except ValueError as exc:
+                self._json({'error': str(exc)}, 400)
+            except (OSError, ImportError):
+                self._json({'error': '本地年报日历或行情档案无法读取'}, 503)
+            return
+        if path == '/api/workspace/market-tools/detail':
+            from certalpha.market_tools import detail
+            from urllib.parse import parse_qs
+            try: self._json(detail(parse_qs(qs).get('code',[''])[0],PKG_ROOT))
+            except ValueError as exc: self._json({'error':str(exc)},400)
+            return
+        if path == '/api/workspace/close-automation':
+            from certalpha.close_automation import snapshot
+            self._json(snapshot(PKG_ROOT))
+            return
         forward_match = re.fullmatch(r'/api/workspace/runs/([A-Za-z0-9_-]{1,120})/forward-validation(?:/(hfv_[a-f0-9]{24}))?', path)
         if forward_match:
             from certalpha.history_forward_validation import Store, precheck
@@ -2995,13 +3755,31 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._json({'error': str(exc)}, 422)
             return
-        if path == '/api/workspace/online-shadow' or re.fullmatch(r'/api/workspace/online-shadow/[a-z0-9_-]{1,64}',path):
-            from certalpha.online_shadow_web import overview,detail
-            try:self._json(overview() if path.endswith('online-shadow') else detail(path.split('/')[-1]))
-            except Exception as exc:self._json({'error':str(exc)},400)
+        if path == '/api/workspace/health':
+            from certalpha.workspace_events import is_busy
+            import hashlib
+            self._json({'service':'certalpha-workspace','pid':os.getpid(),'research_feedback_version':'scoped-branches-v1',
+                        'research_subagents_version':'v1', 'chat_subagents_version':'v2',
+                        'project_id':hashlib.sha256(PKG_ROOT.resolve().as_posix().lower().encode()).hexdigest(),
+                        'busy':is_busy(self.runner,self.chats)})
+            return
+        if path == '/api/workspace/usage':
+            from certalpha.workspace_usage import overview
+            self._json(overview())
+            return
+        if path == '/api/workspace/events':
+            from certalpha.workspace_events import serve
+            serve(self, self.runner, self.chats)
+            return
+        if re.fullmatch(r'/api/workspace/backtest/bt_[a-f0-9]{16}', path):
+            from certalpha import expression_backtest as bt
+            try:
+                self._json(bt.get_job(path.rsplit('/', 1)[-1]))
+            except Exception as exc:
+                self._json({'error': str(exc)}, 400)
             return
         if path == '/api/workspace/paper-trading' or re.fullmatch(r'/api/workspace/paper-trading/paper_[a-f0-9]{16}', path):
-            from certalpha.paper_trading import api_request
+            from certalpha.paper_account_management import api_request
             try:
                 self._json(api_request('list' if path.endswith('paper-trading') else 'detail', path.split('/')[-1]))
             except Exception as exc:
@@ -3014,6 +3792,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"service": "CertAlpha 研究工作台",
                         "identity": "certalpha-workspace",
                         "server_version": self.server_version}, 200)
+        elif path == "/api/workspace/data-contracts":
+            from certalpha.workspace_data_contracts import overview
+            self._json(overview(PKG_ROOT))
         elif path == "/api/workspace/overview":
             self._json(_overview())
         elif path == "/api/workspace/factors":
@@ -3021,6 +3802,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/workspace/factor-lifecycle":
             from urllib.parse import parse_qs
             self._json(_factor_lifecycle(parse_qs(qs).get("expression", [""])[0]))
+        elif re.fullmatch(r"/api/workspace/multifactor/diagnostics/[a-f0-9]{16}", path):
+            from certalpha import multifactor_diagnostics as diag
+            self._json(diag.get_job(path.rsplit("/", 1)[-1]))
         elif path == "/api/workspace/history":
             rows = []
             if HISTORY_FILE.exists():
@@ -3040,6 +3824,21 @@ class Handler(BaseHTTPRequestHandler):
                 factor = row.get("factor") or {}
                 if isinstance(factor, dict):
                     factor["evidence_grade"] = _derive_factor_evidence(factor, row)
+                # 2026-10 之前落库的记录没有 research_verdict 字段, 前端只能看到
+                # 极少数新记录。这里用 pool_admission 统一补判: 有落库判定则沿用,
+                # 没有则按同一状态机派生, 并给出 multifactor_admissible。
+                # 只回传派生字段, 不改写 history.jsonl, 也不改变原始判定。
+                try:
+                    from certalpha.pool_admission import annotate
+                    annotate(row)
+                except Exception:  # noqa: BLE001 — 补判失败不阻塞历史读取
+                    pass
+            # 表达式身份、重复变体与可比性（只读派生；不改写 history.jsonl）
+            try:
+                from certalpha.pool_admission import annotate_identity
+                annotate_identity(rows)
+            except Exception:  # noqa: BLE001
+                pass
             # 修复: 此前硬截 [:60] 把较早的严格确认(confirm)行挤出窗口,
             # 导致「历史结果」页看不到严格验证记录。改为全量返回, 前端筛选。
             self._json({"rows": rows[::-1]})
@@ -3055,6 +3854,20 @@ class Handler(BaseHTTPRequestHandler):
                            ("provider", "endpoint", "model", "temperature",
                             "has_key", "rag_strict")}, "models": s.get("models", []),
                         "mode": mode, "single_model": True, "cross_model_fallback": False, "task_identity_version": 1})
+        elif path == "/api/workspace/parent-selection":
+            from urllib.parse import parse_qs
+            from certalpha.parent_selection import latest
+            self._json({"receipt":latest(WORKDIR,parse_qs(qs).get("version",[""])[0])})
+        elif path == "/api/workspace/iteration-references":
+            from urllib.parse import parse_qs
+            from certalpha.branch_memory import iteration_references
+            q = parse_qs(qs)
+            source = q.get("source", ["csmar"])[0]
+            universe = q.get("universe", ["hs300"])[0]
+            if source not in ("static", "csmar") or universe not in ("hs300","a500","zz1000","all"):
+                self._json({"error": "不支持的数据源或股票池"}, 400)
+                return
+            self._json(iteration_references(HISTORY_FILE, source, universe, q.get("family", [""])[0])[2])
         elif path == "/api/workspace/prescreen-options":
             from certalpha.prescreen_options import catalog
             self._json(catalog())
@@ -3146,6 +3959,21 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
             self._json({"sessions": self.chats.list_sessions(query),
                         "groups": self.chats.list_groups()})
+        elif path == "/api/workspace/chat-memory":
+            # 只读视图: 长期记忆 / 摘要 / 本轮上下文用量 / 任务状态。
+            from urllib.parse import parse_qs, urlsplit
+            qs = parse_qs(urlsplit(self.path).query)
+            sid = str((qs.get("sessionId") or [""])[0])
+            include_inactive = str((qs.get("all") or ["0"])[0]).lower() in ("1", "true", "yes")
+            snap = self.chats.snapshot(sid) if sid else None
+            self._json({
+                "sessionId": sid,
+                "memory": self.chats.memory.list(session_id=sid,
+                                                 include_inactive=include_inactive),
+                "summaries": self.chats.summaries.list(sid) if sid else [],
+                "context_usage": (snap or {}).get("context_usage") or {},
+                "task_state": self.chats.task_state(sid) if sid else None,
+            })
         elif path == "/api/workspace/trial-summary":
             self._json(_trial_summary())
         elif path == "/api/workspace/pending":
@@ -3189,6 +4017,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "文件名非法"}, 400)
                 return
             from certalpha._paths import NOTES_DIR
+            from certalpha.rag_usage import Usage
+            if not Usage(NOTES_DIR).allows("rag_pdfs/"+fname):
+                self._json({"error":"当前使用权限仅限元数据"}, 403)
+                return
             ppath = Path(NOTES_DIR) / "rag_pdfs" / fname
             from certalpha.literature_library import pdf_removed
             if pdf_removed(NOTES_DIR, fname):
@@ -3571,6 +4403,9 @@ def _rag_reader_source(doc):
     name = str(meta["pageStore"])
     if Path(name).name != name:
         raise ValueError("原文侧车路径无效")
+    from certalpha.rag_usage import Usage
+    if not Usage(NOTES_DIR).allows("rag_pdfs/"+name):
+        raise ValueError("当前权限不能读取原文")
     store = read_pdf_page_store(Path(NOTES_DIR) / "rag_pdfs" / name)
     path = WORKDIR / "paper_readers" / (store["pdf_sha256"] + ".json")
     return meta, store, path
@@ -3587,7 +4422,14 @@ def _rag_reader_detail(doc):
 
 def _rag_reader_start(doc, page=None, model=None):
     try:
+        from certalpha.rag_usage import Usage
+        from certalpha._paths import NOTES_DIR
+        usage = Usage(NOTES_DIR)
+        if not usage.allows(doc, "model_fulltext"):
+            raise ValueError("当前使用权限不允许向模型发送全文或整页")
         meta, store, path = _rag_reader_source(doc)
+        if usage.managed and not usage.allows("rag_pdfs/"+meta["pageStore"], "model_fulltext"):
+            raise ValueError("分页原文未授权模型阅读")
         if page is not None and (type(page) is not int or not 1 <= page <= len(store["pages"])):
             raise ValueError("页码超出范围")
         settings = _llm_snapshot()
@@ -3596,6 +4438,14 @@ def _rag_reader_start(doc, page=None, model=None):
         task = freeze_llm_task(settings, override=str(model or ''))
         client = task_client(settings, 'paper_translation', task=task,
             temperature=0.1, max_tokens=12000, max_retries=3, timeout_s=240)
+        original_chat = client.chat
+        def permitted_chat(*args, **kwargs):
+            current = Usage(NOTES_DIR)
+            if (not current.allows(doc, "model_fulltext") or
+                    (current.managed and not current.allows("rag_pdfs/"+meta["pageStore"], "model_fulltext"))):
+                raise ValueError("阅读权限已变化，停止发送")
+            return original_chat(*args, **kwargs)
+        client.chat = permitted_chat
         key = store["pdf_sha256"]
         with _reader_lock:
             if _reader_jobs.get(key, {}).get("running"):
@@ -3675,7 +4525,8 @@ def _rag_pdf_integrity(pdf_name: str, expected_sha: str = "",
             or ".." in pdf_name or not pdf_name.lower().endswith(".pdf")):
         return base
     p = Path(NOTES_DIR) / "rag_pdfs" / pdf_name
-    if not p.is_file():
+    from certalpha.rag_usage import Usage
+    if not Usage(NOTES_DIR).allows(p.relative_to(NOTES_DIR)) or not p.is_file():
         return base
     try:
         size = p.stat().st_size
@@ -3859,6 +4710,8 @@ def _rag_articles() -> list[dict]:
     from certalpha._paths import NOTES_DIR
     summaries = _load_rag_summaries()
     from certalpha.literature_library import read_state, deleted_articles, pdf_removed
+    from certalpha.rag_usage import Usage
+    usage = Usage(NOTES_DIR)
     library_state = read_state(NOTES_DIR)
     removed_docs = deleted_articles(NOTES_DIR, library_state)
     review_path = Path(NOTES_DIR) / "rag_pdfs" / "method_spec_reviews.jsonl"
@@ -3879,7 +4732,7 @@ def _rag_articles() -> list[dict]:
     except OSError:
         return out
     for fn in files:
-        if fn in removed_docs:
+        if fn in removed_docs or not usage.allows(fn):
             continue
         if not fn.endswith(".md"):
             continue
@@ -3954,10 +4807,12 @@ def _rag_articles() -> list[dict]:
         integrity = _rag_pdf_integrity(pdf_name, pdf_sha, pdf_bytes)
         safe_page_store = bool(
             page_store_name
-            and page_store_name == os.path.basename(page_store_name))
+            and page_store_name == os.path.basename(page_store_name)
+            and usage.allows("rag_pdfs/"+page_store_name))
         safe_method_spec = bool(
             method_spec_name
-            and method_spec_name == os.path.basename(method_spec_name))
+            and method_spec_name == os.path.basename(method_spec_name)
+            and usage.allows("rag_pdfs/"+method_spec_name))
         validation = {
             "pageStoreValid": False,
             "methodSpecValid": False,
@@ -4038,6 +4893,9 @@ def _rag_article_detail(doc: str) -> dict | None:
     """文章详情: 原文全文 + AI 摘要(若有)。doc 为文件名(已安全过滤)。"""
     from certalpha._paths import NOTES_DIR
     if "/" in doc or "\\" in doc or ".." in doc:
+        return None
+    from certalpha.rag_usage import Usage
+    if not Usage(NOTES_DIR).allows(doc):
         return None
     path = os.path.join(NOTES_DIR, doc)
     if not os.path.isfile(path):
@@ -4270,10 +5128,17 @@ def _skills_root() -> str | None:
 
 
 def _list_skills() -> list[dict]:
+    items = {}
+    for root in _SKILLS_DIR_CANDIDATES:
+        for row in _scan_skills_root(root):
+            items.setdefault(row['name'], row)
+    return list(items.values())
+
+
+def _scan_skills_root(root) -> list[dict]:
     """扫描 skills 目录, 返回 [{name, title, description, kind}]; 只收有 SKILL.md 的。"""
     import re as _re
-    root = _skills_root()
-    if not root:
+    if not os.path.isdir(root):
         return []
     out = []
     try:
@@ -4320,11 +5185,9 @@ def _skill_detail(name: str) -> dict:
     name = os.path.basename(name.strip())
     if not name or name in (".", ".."):
         return {"error": "技能名非法"}
-    root = _skills_root()
-    if not root:
-        return {"error": "技能库不可用"}
-    p = os.path.join(root, name, "SKILL.md")
-    if not os.path.exists(p):
+    p = next((os.path.join(root, name, "SKILL.md") for root in _SKILLS_DIR_CANDIDATES
+              if os.path.isfile(os.path.join(root, name, "SKILL.md"))), None)
+    if p is None:
         return {"error": f"技能不存在: {name}"}
     text = open(p, encoding="utf-8").read()
     return {"name": name, "content": text,
@@ -4391,8 +5254,8 @@ def _advice_for(run_id: str) -> dict:
     expr = str(factor.get("expression") or "")
     m = snap.get("metrics") or hist.get("metrics") or {}
     reason = str(snap.get("reason") or hist.get("reason") or "")
-    ds = str(factor.get("data_source") or "static")
-    uni = str(factor.get("universe") or "hs300")
+    ds = str(factor.get("data_source") or "UNKNOWN")
+    uni = str(factor.get("universe") or hist.get("data_universe") or "UNKNOWN")
 
     rankic = m.get("rankic"); icir = m.get("icir")
     dsr = m.get("dsr"); pbo = m.get("pbo")
@@ -4445,13 +5308,15 @@ def _advice_for(run_id: str) -> dict:
 
     # 配置层级(缩进展示)
     config: list[list[str]] = [
-        ["数据源", "static（本地快照）" if ds == "static" else "csmar（CSMAR 日线世界）"],
+        ["数据源", {"static": "static（本地快照）", "csmar": "csmar（CSMAR 日线世界）"}.get(ds, ds)],
         ["股票池", {
             "hs300": "沪深300", "a500": "中证A500", "zz1000": "中证1000",
             "hs300_snapshot": "沪深300快照(本地)",
         }.get(uni, uni) + (f"（实际 {hist.get('data_stocks')} 只）"
                            if hist.get("data_stocks") else "")],
         ["表达式", expr or "—"],
+        ["样本起始", str(factor.get("start_date") or "UNKNOWN")],
+        ["样本结束", str(factor.get("end_date") or "UNKNOWN")],
     ]
     # O3: 池名实不符警告进摘要
     _uw = str(snap.get("universe_warning") or hist.get("universe_warning") or "")
@@ -4500,31 +5365,29 @@ def _advice_for(run_id: str) -> dict:
 
     def add(text: str, hint: str, **delta):
         f = dict(base_factor)
-        f.update({k: v for k, v in delta.items() if v not in (None, "")})
+        f.update({k: v for k, v in delta.items() if k != "__kind" and v not in (None, "")})
         advices.append({"id": f"a{len(advices) + 1}", "text": text, "hint": hint,
                         "kind": delta.get("__kind", "rerun"), "factor": f})
 
-    if status == "success" and kind == "ai_generate":
-        # 候选未经任何回测 → 第一步是预筛, 不是严格确认
-        add("运行「预筛」检验该候选(RankIC/ICIR/覆盖度/区分度)", "AI 生成仅通过编译校验, 尚无回测证据", __kind="prescreen")
-    elif status == "success" and kind != "confirm":
-        add("立即提交「严格确认」验证全链稳健性(前视/DSR/PBO/holdout)", "预筛通过只是第一步, 严格确认才能入库", __kind="confirm")
-    if status == "success" and kind != "ai_generate" and uni in ("hs300", ""):
-        add("切换到中证A500/中证1000验证跨宽基稳健性", "A500强调行业代表性，中证1000覆盖小盘；两者可检验池依赖", universe="a500", data_source="csmar")
-    if status == "success" and kind != "ai_generate" and ds == "static":
-        add("改用 csmar 数据源(CSMAR 日线世界)重测, 排除快照口径偏差", "静态快照 vs CSMAR 官方复权/真PIT成分的覆盖度可能不同", data_source="csmar")
-    if status == "rejected" and icir is not None and float(icir) < 0.3:
-        add("拉长观察窗口或改用截面 rank 增强 ICIR", "ICIR 不足说明信号噪声大, rank 可降尾部影响")
-    if status == "rejected" and reason and ("覆盖" in reason or "coverage" in reason.lower()):
-        add("更换数据源到 csmar 提高覆盖度后重测", "覆盖度不足常因静态快照缺停牌/新股", data_source="csmar")
-    if status in ("rejected", "needs_revision") and uni in ("hs300", ""):
-        add("切到中证A500重测（行业代表性宽基）", "检查拒绝是否依赖沪深300单一股票池", universe="a500", data_source="csmar")
     if status == "failed":
-        add("检查 stdout/stderr 后以相同参数重跑", "运行失败多为数据/环境问题, 非因子本身问题")
-    # 通用兜底: 换区间/换窗口, 始终给出
-    if len(advices) == 0:
-        add("以 2018-2024 子区间重测, 验证时间稳定性", "全样本通过不代表分段稳健")
-    add("换 10/20/60 日窗口参数敏感性扫描", "确认信号不是单窗口过拟合", family=factor.get("family") or "reversal")
+        add("先定位本次运行失败原因，再决定是否重跑", f"运行状态：{status}；记录原因：{reason or '未记录，请查看 stdout/stderr'}", __kind="diagnose")
+    elif status == "duplicate":
+        add("检查重复记录和原因，比较已有结果", f"表达式：{expr or '未知'}；重复原因：{reason or '待核查'}", __kind="diagnose")
+    elif status == "success" and kind == "ai_generate":
+        add("核对候选表达式和数据后设计预筛", "当前仅为候选生成，尚无本次回测证据", __kind="prescreen")
+    else:
+        if reason:
+            add("针对本次判定原因逐项核查", f"本次记录：{reason}", __kind="diagnose")
+        if rankic is not None or icir is not None:
+            add("检查信号方向与分期稳定性", f"本次 RankIC={fnum(rankic, 4)}，ICIR={fnum(icir)}；需同口径分期和独立样本验证，不能据此断言原因", __kind="diagnose")
+        if coverage is not None:
+            add("检查因子覆盖及缺失分布", f"本次覆盖率={fnum(coverage, 3)}；按日期和证券核对缺失，来源及原因待验证", __kind="diagnose")
+        if turnover is not None:
+            add("核查换手及同口径交易成本", f"本次换手率={fnum(turnover, 3)}；指标口径及成本是否完整需核实", __kind="diagnose")
+        if status == "success" and kind == "prescreen":
+            add("核对严格确认所需证据和可用条件", "预筛通过不等于正式有效；样本外、成本及合同缺失时保持阻断，不自动使用留出集", __kind="diagnose")
+        if not advices:
+            add("补齐本次记录后再设计验证", "缺少可用指标或判定原因；请核对原始结果、股票池、样本期及数据版本", __kind="diagnose")
 
     return {"runId": run_id, "summary": summary, "status": status,
             "title": title, "config": config, "metrics_rows": metrics_rows,
@@ -4977,6 +5840,8 @@ def _bind_bai_startup_key(registry: dict, key: str) -> None:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=PORT_DEFAULT)
+    ap.add_argument("--disable-schedulers", action="store_true",
+                    help="serve the workspace API without starting recurring schedulers")
     ap.add_argument("--proxy", default="", help="出网代理, 如 http://127.0.0.1:7897 "
                       "(不设则直连; 影响 LLM API 与 arxiv 论文爬取)")
     ap.add_argument("--key", default="", help="BAI/OpenAI 兼容 API Key(评委自备; "
@@ -5034,12 +5899,90 @@ def main():
     print(f"执行方式: {Handler.runner.executionModeLabel()}")
     print(f"[LLM] provider registry: {PROVIDERS_FILE} (providers={len(reg)})")
     print(f"CertAlpha 研究工作台 → http://127.0.0.1:{args.port}")
+    # ── 自动启动全市场账户收益仪表盘 (端口 8610) ──────────────────
+    try:
+        dashboard_dir = PKG_ROOT / "scripts" / "simulation_dashboard"
+        dashboard_app = dashboard_dir / "app.py"
+        dashboard_state = PKG_ROOT / "certalpha_runs" / "simulation_dashboard"
+        dashboard_pid_file = dashboard_state / "service.pid"
+        dashboard_state.mkdir(parents=True, exist_ok=True)
+        already_running = False
+        try:
+            with socket.create_connection(("127.0.0.1", 8610), timeout=1):
+                try:
+                    dashboard_pid = int(dashboard_pid_file.read_text(encoding="utf-8").strip())
+                    os.kill(dashboard_pid, 0)
+                    with urllib.request.urlopen("http://127.0.0.1:8610/_stcore/health", timeout=2) as response:
+                        already_running = response.read().strip() == b"ok"
+                except (OSError, ValueError, urllib.error.URLError):
+                    pass
+                if not already_running:
+                    print("[Streamlit] 端口 8610 已被其他服务占用；未启动错误图表。")
+        except OSError:
+            if dashboard_app.is_file():
+                venv_python = PKG_ROOT / ".venv" / "Scripts" / "python.exe"
+                if not venv_python.is_file():
+                    venv_python = Path(sys.executable)
+                env = os.environ.copy()
+                for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+                          "NO_PROXY", "no_proxy"):
+                    env.pop(k, None)
+                log_path = dashboard_state / "service.stdout.log"
+                error_path = dashboard_state / "service.stderr.log"
+                arguments = [
+                    str(venv_python), "-m", "streamlit", "run", str(dashboard_app),
+                    "--server.port=8610", "--server.address=127.0.0.1",
+                    "--server.headless=true", "--browser.gatherUsageStats=false",
+                    "--theme.base=light", "--theme.light.primaryColor=#216653",
+                    "--theme.light.backgroundColor=#FFFFFF",
+                    "--theme.light.secondaryBackgroundColor=#EBF0EA",
+                    "--theme.light.textColor=#20352C",
+                    "--theme.dark.primaryColor=#B5A9FA",
+                    "--theme.dark.backgroundColor=#12151D",
+                    "--theme.dark.secondaryBackgroundColor=#171B26",
+                    "--theme.dark.textColor=#E6E8EF",
+                ]
+                with log_path.open("w", encoding="utf-8") as stdout, error_path.open("w", encoding="utf-8") as stderr:
+                    dashboard_proc = subprocess.Popen(
+                        arguments, cwd=str(PKG_ROOT), env=env, stdout=stdout, stderr=stderr,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                dashboard_pid_file.write_text(str(dashboard_proc.pid), encoding="utf-8")
+                print(f"[Streamlit] 全市场账户图表启动中 → http://127.0.0.1:8610 (PID={dashboard_proc.pid})")
+            else:
+                print(f"[Streamlit] 图表入口不存在: {dashboard_app}")
+        if already_running:
+            print("[Streamlit] 全市场账户图表已运行 → http://127.0.0.1:8610")
+    except Exception as exc:
+        print(f"[Streamlit] 全市场账户图表启动失败(非致命): {exc}")
+    # ─────────────────────────────────────────────────────────────
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    market_scheduler = None
+    paper_auto = None
+    if not args.disable_schedulers:
+        from certalpha.close_automation import CloseScheduler
+        Handler.close_scheduler = CloseScheduler(PKG_ROOT)
+        Handler.close_scheduler.start()
+        from certalpha.market_scheduler import MarketScheduler
+        market_scheduler = MarketScheduler(PKG_ROOT)
+        market_scheduler.start()
+        # 收盘后自动推进所有观察中的模拟账户；拒绝原因写入状态文件供页面展示。
+        from certalpha.paper_auto_advance import PaperAdvanceScheduler
+        paper_auto = PaperAdvanceScheduler()
+        paper_auto.start()
+    else:
+        from certalpha.paper_auto_advance import mark_disabled
+        mark_disabled("服务以 --disable-schedulers 启动，自动推进未启用")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if paper_auto is not None:
+            paper_auto.stop()
+        if market_scheduler is not None:
+            market_scheduler.stop()
+        if Handler.close_scheduler is not None:
+            Handler.close_scheduler.stop()
         httpd.server_close()
 
 

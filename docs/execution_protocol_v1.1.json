@@ -1,10 +1,10 @@
 {
   "schema_version": "execution-protocol-v1",
-  "protocol_id": "retired_source_execution_cost_v1_1",
+  "protocol_id": "task5_execution_cost_v1_1",
   "frozen_date": "2026-09-27",
   "status": "EXECUTION-DESIGN-FROZEN",
   "supersedes": {
-    "protocol_id": "retired_source_execution_cost_v1",
+    "protocol_id": "task5_execution_cost_v1",
     "sha256": "32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48",
     "status": "EXECUTION-PROTOCOL-V1-SUPERSEDED-UNIT-ERROR",
     "erratum": "docs/execution_protocol_v1_erratum.md",

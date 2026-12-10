@@ -5,12 +5,14 @@
 #   测试文件、源码哈希和最终实跑用例数的唯一权威记录是 tests/test_inventory.json；
 #   修改测试后只能用 run_all.py --refresh-inventory 在全量通过时显式重新封存。
 # 安装: python -m pip install -r requirements.lock   (或 uv pip install -r requirements.lock)
+# 注: akshare 被用户 09-16 数据裁决排除在题五管线之外 (量化数据一律 Wind/参赛面板, 禁用 akshare),
 #     主仓其它 campaign 仍需它时按 pyproject extras 自装; 故意不锁入本文件。
 # 注: 本锁由 .venv 实际导出, 非手写愿望清单 —— ZIP 交付件中的复现环境以此为准。
 #     这是精确版本锁，不是带 wheel SHA-256 的供应链哈希锁；离线交付时应另附 wheelhouse+hashes。
 beautifulsoup4==4.15.0
 aiosqlite==0.22.1
 annotated-types==0.8.0
+hmmlearn==0.3.3
 catboost==1.2.10
 certifi==2026.7.22
 cffi==2.1.1

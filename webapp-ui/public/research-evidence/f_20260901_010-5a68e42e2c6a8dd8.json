@@ -1,0 +1,18 @@
+{
+  "run": "d3_agent_real",
+  "id": "f_20260901_010",
+  "hypothesis": "过去20日成交量10%分位数相对20日均值越低（流动性越收缩）的股票，未来截面收益越高。",
+  "expression": "rank(-(ts_quantile(volume, 20, 0.1) / ts_mean(volume, 20)))",
+  "state": "failed_prescreen",
+  "status": "rejected",
+  "rejection": {
+    "factor_id": "f_20260901_010",
+    "family": "liquidity",
+    "reason_code": "prescreen",
+    "detail": "|RankIC|=0.0068 < 0.01; ICIR=-0.055 < 0.05",
+    "ts": "2026-09-01 14:08:12"
+  },
+  "next_change": null,
+  "source": "live_results.jsonl + rejection_log.jsonl",
+  "live_sha256": "685e3f31a82eeaf4258943b8191688c3cc0aa15b039390d35fed2698369f0b61"
+}

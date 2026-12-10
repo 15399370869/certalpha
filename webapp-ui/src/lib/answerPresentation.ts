@@ -2,7 +2,20 @@ import type { ChatEvent, ChatMessage } from './api'
 
 export type AnswerSource = Extract<ChatEvent, { type: 'sources' }>['items'][number]
 export function safeSourceUrl(value: string): string | undefined {
-  try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined } catch { return undefined }
+  try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : undefined } catch { return undefined }
+}
+
+export function citationSource(n: number, sources: AnswerSource[]): AnswerSource | undefined {
+  const candidates = sources.filter(s => s.n === n && Number.isInteger(n) && n > 0 && safeSourceUrl(s.url))
+  if (!candidates.length) return undefined
+  const first = candidates[0]
+  return candidates.every(s => s.url === first.url && s.excerpt === first.excerpt && s.title === first.title
+    && s.pdf_sha256 === first.pdf_sha256 && s.paper_id === first.paper_id && s.pdf_verified === first.pdf_verified) ? first : undefined
+}
+
+export function filterSources(sources: AnswerSource[], query: string): AnswerSource[] {
+  const term = query.trim().toLocaleLowerCase()
+  return sources.filter(s => `${s.n} ${s.title} ${s.url} ${s.excerpt || ''} ${s.evidence_level || ''}`.toLocaleLowerCase().includes(term))
 }
 
 // Presentation labels describe the question, never certify an answer.

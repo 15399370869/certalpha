@@ -17,7 +17,7 @@ DATA_ADAPTERS = {
     "certalpha/value_loader.py", "scripts/ingest_csmar.py",
 }
 # 这两份脚本属于旧赛题冻结证据链，其源码 SHA 已写入历史证据索引；原地改写会
-# 让已发布证据失真。它们只能消费已封存 retired_source 面板，不得作为新 PIT 研究入口。
+# 让已发布证据失真。它们只能消费已封存 task5 面板，不得作为新 PIT 研究入口。
 # 新网站与新增研究必须走 pit_data.get_panel；下一证据 era 重放时再迁移并换 run-id。
 FROZEN_HISTORICAL_READERS = set()
 

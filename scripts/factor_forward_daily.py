@@ -11,18 +11,19 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from certalpha import factor_forward_accounts as forward
+from certalpha.forward_signal_timing import market_day,seal_allowed
 from certalpha.current_shsz_universe import assemble_roster
 
 
 def tick(root, inbox, deps=None, collect=False, csmar=None, budget_seconds=10800):
     c=forward.verified(root)
     local=forward.clock().astimezone(ZoneInfo('Asia/Shanghai'))
-    day=local.date().isoformat()
+    day=market_day(c,local)
     if day<c['first_signal_date']:
         result={'status':'WAITING_FIRST_FORWARD_SESSION','first_signal_date':c['first_signal_date'],'accounts':c['factor_count']}
     elif day not in c['sessions']:
         result={'status':'NON_SESSION_OR_CALENDAR_NOT_COVERED','day':day}
-    elif local.strftime('%H:%M')<'15:30':
+    elif not seal_allowed(c,day,local):
         result={'status':'WAITING_AFTER_CLOSE','day':day}
     else:
         # Use an OS file lock to keep overlapping scheduled calls from starting
@@ -109,13 +110,15 @@ def main():
     p.add_argument('--deps',type=Path)
     p.add_argument('--collect',action='store_true')
     p.add_argument('--first-signal-date')
+    p.add_argument('--derive-warmup',action='store_true')
     p.add_argument('--capital-cny',type=float,default=10_000_000)
     p.add_argument('--csmar',type=Path)
     p.add_argument('--budget-seconds',type=int,default=10800)
     a=p.parse_args()
     try:
         if a.command=='register':
-            c=forward.register(a.root,a.manifest,a.calendar,first_signal_date=a.first_signal_date,capital_cny=a.capital_cny)
+            c=forward.register(a.root,a.manifest,a.calendar,first_signal_date=a.first_signal_date,capital_cny=a.capital_cny,
+                derive_warmup=a.derive_warmup)
             result={'status':'REGISTERED_WAITING_FUTURE','accounts':c['factor_count'],'first_signal_date':c['first_signal_date'],'contract_sha256':c['sha256']}
         elif a.command=='status':result=forward.status(a.root)
         else:result=tick(a.root,a.inbox or a.root/'inbox',a.deps,a.collect,a.csmar,a.budget_seconds)

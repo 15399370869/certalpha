@@ -293,3 +293,75 @@ if __name__ == "__main__":
     print('{"passed": %d, "total": %d, "status": "%s"}'
           % (_c.passed, _c.total, "pass" if _r == 0 else "fail"))
     sys.exit(_r)
+
+
+def test_roa_matches_reports_and_uses_disclosed_versions(monkeypatch):
+    from certalpha.factor_contract import CSMAR_DERIVED_FIELDS, CSMAR_FINANCE_FIELDS
+    from certalpha.orchestrator import compile_expression
+    from certalpha.pit_data import field_contracts
+    from certalpha.spec import FactorSpec
+
+    stock = "000001"
+    dates = pd.date_range("2024-10-30", "2025-04-30")
+    columns = ["Accper", "IfCorrect", "DeclareDate"]
+    profits = pd.DataFrame([
+        ("2023-09-30", 0, "2023-10-30", 45.0),
+        ("2023-12-31", 0, "2024-04-29", 75.0),
+        ("2024-03-31", 0, "2024-04-29", 10.0),
+        ("2024-06-30", 0, "2024-08-30", 30.0),
+        ("2024-09-30", 0, "2024-10-31", 60.0),
+        ("2024-12-31", 0, "2025-03-28", 100.0),
+        ("2024-12-31", 1, "2025-04-04", 125.0),
+        ("2025-03-31", 0, "2025-04-29", 25.0),
+    ], columns=columns + ["B002000000"])
+    profits["B002000101"] = profits["B002000000"] / 10
+    assets = pd.DataFrame([
+        ("2023-09-30", 0, "2023-10-30", 150.0),
+        ("2023-12-31", 0, "2024-04-29", 100.0),
+        ("2024-09-30", 0, "2024-10-31", 210.0),
+        ("2024-12-31", 0, "2025-04-01", 300.0),
+        ("2023-12-31", 1, "2025-04-03", 200.0),
+        ("2025-03-31", 0, "2025-04-28", 400.0),
+        ("2024-03-31", 0, "2025-04-30", 0.0),
+    ], columns=columns + ["A001000000"])
+    assets["A003100000"] = assets["A001000000"] * 0.6
+    for frame in (profits, assets):
+        frame["Stkcd"] = stock
+        frame["Typrep"] = "A"
+    tables = dict(_TABLES, FIN_PreDisclosure=_PRE.iloc[:0], FS_Comins=profits, FS_Combas=assets)
+    monkeypatch.setattr(wl, "_load_table", lambda name: tables[name].copy())
+
+    out, meta = wl.load_finance_panels_b(dates, [stock])
+    assert set(out) == CSMAR_FINANCE_FIELDS | CSMAR_DERIVED_FIELDS
+    assert set(meta["fields"]) == set(out)
+    assert "B002000000" in meta["derived_fields"]["roa"]
+    contract = field_contracts()["roa"]
+    assert contract["available_at"] == "announcement_date_end"
+    roa = out["roa"][stock]
+    assert np.isnan(roa.loc["2024-10-30"])
+    assert roa.loc["2024-10-31"] == pytest.approx(90 / 180)
+    assert roa.loc["2025-03-27"] == pytest.approx(90 / 180)
+    assert roa.loc["2025-03-28":"2025-03-31"].isna().all()
+    assert roa.loc["2025-04-01"] == pytest.approx(100 / 200)
+    assert roa.loc["2025-04-02"] == pytest.approx(100 / 200)
+    assert roa.loc["2025-04-03"] == pytest.approx(100 / 250)
+    assert roa.loc["2025-04-04"] == pytest.approx(125 / 250)
+    assert roa.loc["2025-04-28"] == pytest.approx(125 / 250)
+    assert roa.loc["2025-04-29":"2025-04-30"].isna().all()
+    assert out["net_profit"].at[pd.Timestamp("2025-04-04"), stock] == pytest.approx(12.5)
+
+    prices = {f: pd.DataFrame(1.0, index=dates, columns=[stock])
+              for f in ("open", "high", "low", "close", "volume", "amount")}
+    panel = pd.concat({**prices, **out}, axis=1)
+    spec = FactorSpec(factor_id="roa", hypothesis="h", economic_rationale="r",
+                      expression="rank(roa)")
+    ranked = compile_expression(spec, panel)(panel)[stock]
+    assert ranked.notna().equals(roa.notna())
+
+    prefix = dates[dates <= "2025-04-02"]
+    shortened, _ = wl.load_finance_panels_b(prefix, [stock])
+    pd.testing.assert_frame_equal(shortened["roa"], out["roa"].loc[prefix])
+
+    tables["FS_Comins"] = profits.drop(columns="B002000000")
+    missing, _ = wl.load_finance_panels_b(prefix, [stock])
+    assert missing["roa"][stock].isna().all()

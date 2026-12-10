@@ -10,7 +10,7 @@ from .forward_market_inputs import records,load_csmar
 from .forward_state_evidence import read
 
 
-def inspect_inputs(states,csmar_dir,campaign,out):
+def inspect_inputs(states,csmar_dir,campaign,out,*,warmup=270):
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
     day=states['day'];recipe=states['replay'];roster=read(recipe['roster_path'])['roster']
     dated=read(recipe['dated_report_path']);codes=[r['code'] for r in roster]
@@ -26,8 +26,8 @@ def inspect_inputs(states,csmar_dir,campaign,out):
             for row in rows:sessions[row['calendar_date']]=row['is_trading_day']
             found=True;break
         if not found:raise ValueError('warm-up calendar unavailable: '+str(year))
-    dates=sorted(d for d,v in sessions.items() if v=='1' and d<=day)[-270:]
-    if len(dates)!=270 or dates[-1]!=day:raise ValueError('warm-up calendar incomplete')
+    dates=sorted(d for d,v in sessions.items() if v=='1' and d<=day)[-warmup:]
+    if len(dates)!=warmup or dates[-1]!=day:raise ValueError('warm-up calendar incomplete')
     if [d for d in dates if d>=recipe['sessions'][0]]!=[d for d in recipe['sessions'] if dates[0]<=d<=day]:
         raise ValueError('calendar disagrees with frozen sessions')
     anchors,files=load_csmar(csmar_dir,codes,dates[0],day)
@@ -46,9 +46,9 @@ def inspect_inputs(states,csmar_dir,campaign,out):
                 a,b=float(hist.at[date,column]),float(raw.at[date,field])
                 good=(np.isclose(a,b,rtol=1e-6,atol=1) if field=='amount' else abs(a-b)<=(1 if field=='volume' else .011))
                 if not np.isfinite(a) or not np.isfinite(b) or not good:mismatches.append(dict(day=date,field=field,csmar=a,dated=b))
-        rows.append(dict(code=code,listed_date=stock['listed_date'],calendar_sessions=270,
+        rows.append(dict(code=code,listed_date=stock['listed_date'],calendar_sessions=warmup,
             expected_listed_sessions=len(expected),observed_listed_sessions=len(expected&known),
-            missing_listed_dates=missing,prelisting_sessions=270-len(expected),
+            missing_listed_dates=missing,prelisting_sessions=warmup-len(expected),
             csmar_latest=str(hist.index.max()) if not hist.empty else None,
             overlap_rows=len(overlap),overlap_conflicts=mismatches,
             csmar_adjusted_anchor_present=not hist.empty,
@@ -60,7 +60,7 @@ def inspect_inputs(states,csmar_dir,campaign,out):
         codes=codes,start=dates[0],end=min(day,'2026-10-26'),cash_basis='supplier_reported_gross')
     save(out/'csmar_settlement.json',package)
     save(out/'stocks.json',rows)
-    summary=dict(day=day,requested=len(codes),warmup_start=dates[0],warmup_sessions=270,
+    summary=dict(day=day,requested=len(codes),warmup_start=dates[0],warmup_sessions=warmup,
         price_date_complete=sum(not r['missing_listed_dates'] for r in rows),
         price_date_incomplete=sum(bool(r['missing_listed_dates']) for r in rows),
         missing_listed_code_dates=sum(len(r['missing_listed_dates']) for r in rows),

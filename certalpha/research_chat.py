@@ -9,6 +9,9 @@
     download_paper_pdf {source}  下载原论文 PDF、校验哈希、抽取正文并写入 RAG
     fetch_url     {url}          抓网页/文章正文(urllib + 剥标签)
     random_paper  {topic?}       按主题随机抓一篇(无主题则随机金融分类)
+    search_runs   {keyword,status,since,until,limit}  查历史实验(只读台账, 列候选)
+    get_run_detail{run_id}       读单个实验的因子定义/运行状态/产出文件
+    get_run_evaluation{run_id}   读实验评价与准入证据(记录原判/派生/快照三块)
     list_skills   {}             Hermes 技能清单
     read_skill    {name}         读技能指令正文(技能增强)
     save_digest   {title, problem, method, evidence, conclusion,
@@ -32,17 +35,21 @@ from urllib import request as _urlreq
 
 from .hermes_bridge import HermesBridge
 from .llm_adapter import _extract_json
+from .chat_reply import FORMAT_ERROR, looks_like_protocol, recover_reply
 
 MAX_TURNS = 8                 # 一次用户输入内最多工具往返
 PAPER_MAX_TURNS = 24          # 论文分页工作流；另保留一次禁止工具的收尾调用
 # 真实预筛会写入研究台账并消耗计算预算，不能让模型在同一用户回合内试错搜索。
 # 批量探索必须另走显式、预注册且用户确认的工作流，不能借对话工具循环隐式发生。
 MAX_MINE_CALLS_PER_TURN = 1
+# 只读研究台账动作: 结果必须以回执 JSON 的 status 判定成败, 不能沿用文本前缀启发式。
+_RUN_LEDGER_ACTIONS = frozenset({"search_runs", "get_run_detail", "get_run_evaluation"})
 FETCH_CHARS = 14000           # 回喂给模型的单页正文上限
 PDF_TEXT_REPLY_CHARS = 24000  # 原论文抽取文本回喂上限（完整文本仍写入 RAG）
 ARXIV_COOLDOWN_SECONDS = 300  # 遇到 429 后不在同一限流窗口重复撞 arXiv
 _PAPER_INTENT_RE = re.compile(
-    r"(?:论文|文献|精读|原文|paper|literature|article|经济假设|因子假设)", re.I)
+    r"(?:论文|文献|精读|原文|paper|literature|article|经济假设|因子(?:研究)?假设)", re.I)
+_HYPOTHESIS_REQUEST_RE = re.compile(r"(?:提出|构造|生成|改写).{0,40}(?:因子(?:研究)?假设|经济假设)")
 
 
 _USER_FACTOR_NAME_RE = re.compile(
@@ -62,6 +69,26 @@ def _user_approved_factor_name(text: str) -> str:
 def _user_approved_confirmation(text: str) -> bool:
     """严格确认必须是当前消息里的明确授权，不能从预筛成功或旧消息推断。"""
     return bool(_USER_CONFIRM_RE.search(str(text or "")))
+
+
+def _citation_overlap(reply_text: str, excerpt: str) -> float:
+    """启发式衡量回答与证据摘录的共享内容比例。
+
+    只用于识别“引用编号存在但与摘录毫无内容交集”的情形；返回 0.0 表示
+    无法从共同中文二元组/英文词元中找到交集。非 0 也不等于内容支持已核验，
+    调用方只能把它当作“未核验/待核验”的依据，不得声称已核验。
+    """
+    def grams(text: str) -> set[str]:
+        out: set[str] = set()
+        for run in re.findall(r"[\u4e00-\u9fff]+", text or ""):
+            out.update(run[i:i + 2] for i in range(max(0, len(run) - 1)))
+        out.update(w.lower() for w in re.findall(r"[A-Za-z0-9_]{3,}", text or ""))
+        return out
+
+    reply_grams = grams(reply_text)
+    if not reply_grams:
+        return 0.0
+    return len(grams(excerpt) & reply_grams) / len(reply_grams)
 
 
 # ---------------------------------------------------------------------------
@@ -1064,6 +1091,23 @@ class _Tools:
 
         return "\n".join(lines)
 
+    def search_runs(self, keyword: str = "", status: str = "", since: str = "",
+                    until: str = "", limit: int = 10) -> str:
+        """查研究台账里已存在的实验(只读)。命中多条时原样返回候选, 不替用户选。"""
+        from .run_ledger import search_runs as _search
+        return json.dumps(_search(keyword=keyword, status=status, since=since,
+                                  until=until, limit=limit), ensure_ascii=False)
+
+    def get_run_detail(self, run_id: str) -> str:
+        """读单个实验的因子定义/参数/数据范围/运行状态/产出文件清单(只读)。"""
+        from .run_ledger import get_run_detail as _detail
+        return json.dumps(_detail(run_id), ensure_ascii=False)
+
+    def get_run_evaluation(self, run_id: str) -> str:
+        """读单个实验的评价与准入证据; 原判/派生视图/磁盘快照分块返回(只读)。"""
+        from .run_ledger import get_run_evaluation as _eval
+        return json.dumps(_eval(run_id), ensure_ascii=False)
+
     def mine_factor(self, expression: str, name: str = "", hypothesis: str = "",
                     family: str = "price_volume", mode: str = "prescreen",
                     timeout_s: int = 600, data_source: str = "static",
@@ -1107,6 +1151,11 @@ class _Tools:
         paper_context = {"paper_sources": [s.get("paper_id") or s.get("url") or s.get("id")
             for s in self.sources if s.get("source_type") == "paper"],
             "paper_data_required": bool(getattr(self, "paper_context_required", False))}
+        developer_receipt=getattr(self,"last_costeer",None) or {}
+        if developer_receipt.get("accepted") and developer_receipt.get("expression")==expr and developer_receipt.get("data_source")==data_source:
+            paper_context["costeer"]=developer_receipt
+        if getattr(self,"observation_refs",None):
+            paper_context["observationRefs"] = list(self.observation_refs)
         data_check = check_paper_data({**paper_context, "expression": expr,
             "data_source": data_source, "universe": universe,
             "start_date": start_date, "end_date": end_date},
@@ -1426,7 +1475,21 @@ class _Tools:
 # ChatSession
 # ---------------------------------------------------------------------------
 
-CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/爬取指定论文或
+CHAT_SYSTEM = """你是 CertAlpha 网页研究工作台里的对话助手。每个请求都包含当前会话历史；
+先理解用户正在追问什么，再决定回答或调用工具。必须优先直接回应用户本轮的问题，
+结合前文已讨论的项目、论文、假设和约束，不要把一次对话当成互不相关的单轮问答。
+
+回答与工具路由：
+- 默认用自然、清楚的中文直接回答；简单问题简短回答，不套固定研究报告模板，不复述流程。
+- 用户指向上一条回答、已有论文或项目结论时，先在会话上下文中找答案；不要重新搜索、
+  重复问已回答的问题，或用机械的“正在检索/检索失败”代替可给出的回答。
+- 只有用户明确要求查新资料/最新行情，或回答确实依赖外部来源、项目工具或计算时，才调用相应工具。
+- 用户指出回答错误、答非所问或排版问题时，先承认并修正具体问题；不要防御性解释，也不要
+  重启整套流程。信息不足但不妨碍给出有用答案时，明确说明假设并继续回答。
+- 把研究讨论与执行分开：用户只问假设、数据或验证设计时，给出方案，不擅自运行回测、写文件
+  或提交研究任务；已有的安全、审批和证据门禁仍然有效。
+
+你会帮助用户检索/爬取指定论文或
 随机抓取文章, 并产出精读概要。你每轮只输出一个 JSON 对象:
 {"action": "...", ...}
 可用 action:
@@ -1461,12 +1524,18 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
    quote_offsets 和 retrieval_score。论文主张必须先调用本动作；模型不得自行估算页码或偏移。
 - {"action":"fetch_url","url":"https://..."}               抓取网页正文
 - {"action":"random_paper","topic":"可选主题"}              随机抓一篇
+- {"action":"market_snapshot","thscodes":["600519.SH","000001.SZ"],"date":"YYYY-MM-DD"}
+   获取今天原始 A 股行情，并核对日期、身份、价格和涨跌幅。先读取 market-data-operations 技能。
+   必须引用工具返回的供应商就绪时间和抓取区间，不能把它称作每只股票成交时间。
+   不能用该快照恢复未留存的过去某一分钟，不能声称已完成独立多源交叉核验。
 - {"action":"list_skills"} / {"action":"read_skill","name":"技能名"}  Hermes技能
 - {"action":"read_skill_resource","name":"技能名","path":"references/file.md","offset":0}
    读取该技能要求的 manifest/core/reference 文本，长文按 next_offset 续读。
    路由 SKILL.md 不是完整流程，必须读取其要求的资源。显式调用才使用 Scholar 等扩展技能。
    本地已登记命名空间 academic/、scientific/、scholar/、supervisor/、chatpaper/、paper-analysis/。
    先 list_skills 查准确名称，再 read_skill；不得宣称已经执行尚未安装依赖的外部程序。
+- {"action":"costeer_factor","hypothesis":"研究假设","expression":"可选的起始表达式","data_source":"static"}
+  挖掘或迭代可执行候选时先用 Co-STEER 开发草稿，按工具回执报告校验与修订。它不做收益判断或真实预筛。
 - {"action":"mine_factor","expression":"rank(...)","name":"因子名",
    "hypothesis":"一句话假设","family":"reversal|lowvol|momentum|volume|
    price_volume|liquidity|event|fundamental","mode":"prescreen|confirm",
@@ -1485,7 +1554,42 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
    传 expression 时额外: 对比当前表达式与历史成功因子的算子重叠度, 给出同族达标因子。
    **必须主动使用**: 凡评估/讨论/优化任一因子, 先调本工具查历史胜率, 再下结论——
    尤其是 mine_factor 结果被拒后, 必须调用它对比历史: 若当前因子被拒但历史同类通过,
-   要指出「信号退化/拥挤/窗口不当」并给出改进为历史验证形态(如量价背离)的建议。
+   只能把「信号退化/拥挤/窗口不当」列为**待检验假设**（须说明用什么数据、什么检验才能站住），
+   不得仅凭历史相似性断言原因；改进方向也须标注为未验证猜想。
+- {\"action\":\"search_runs\",\"keyword\":\"动量|runId|表达式片段\",\"status\":\"rejected\",\"since\":\"2026-10-10\",\"limit\":10}
+   查研究台账里**已存在**的实验(只读, 不启动回测、不写台账)。不传 keyword 则按状态/时间窗列出。
+   status 可逗号多值(success/rejected/duplicate/failed/needs_revision/interrupted)。
+   命中多条会原样列出候选及其 run_id：**有多个候选时必须把候选列表交给用户选择,
+   不得自行认定是哪一条, 也不得把多条实验的指标混在一起回答**。
+- {\"action\":\"get_run_detail\",\"run_id\":\"ws_20261016_104426_87169b\"}
+   读单个实验的因子表达式/参数/数据范围/运行状态/产出文件清单。run_id 只能逐字取自
+   search_runs 的真实回执, 禁止拼接、猜测、使用路径或通配符。
+- {\"action\":\"get_run_evaluation\",\"run_id\":\"ws_...\"}
+   读该实验的评价与准入证据, 三块分开: recorded(台账原判 reason/metrics/evaluated)、
+   derived(pool_admission 派生视图)、snapshot(report_snapshot.json 是否可用及顶层结构)。
+   台账只存一条最终 reason 文本, **没有逐项检查清单**: 不得声称"检查项全部通过"或
+   自行补出 failed_checks。回执 missing 里的字段必须如实说"未记录", 不能补零、补默认值
+   或用相邻实验的数据替代。三个台账工具都是当前快照, 无 PIT 版本。
+- find_runs {query, limit} / get_run {run_id} / get_run_evidence {run_id}
+   查目录型实验(certalpha_runs/ 下带 status.json 的实验目录, 如 expression_backtests/bt_*),
+   读取 request/status/指标/协议/成本/日志证据, 缺失项进 missing。
+   它与 search_runs(history.jsonl 台账, ws_*/chat_*)是两套来源: 一边查不到要换另一边,
+   不得直接断言“实验不存在”; 两边都无命中才写“未找到”。
+- get_runtime_evidence {port}
+   读当前服务进程的 PID/启动时间/命令行，并与关键文件 mtime 逐个对比。
+   回答“当前是否生效/页面是否加载最新代码”必须用本工具：mtime 晚于启动时间即可疑旧版，
+   未重启前不得声称已生效；取不到 PID 或启动时间时写“未确认”。
+- {"action":"find_factors","query":"因子名|表达式片段","limit":10}
+   在已登记因子卡片与已跑表达式中查找。只读；返回真实来源路径与上下文。
+   命中多条时把候选列给用户选，不得自行认定是哪一条。
+- {"action":"get_factor","name":"因子名或表达式"}
+   读取单个因子定义与来源。status=not_found 时如实说明，不得用通用公式补全。
+- {"action":"get_data_manifest","query":"可选关键词"}
+   读 data/manifests 与 data_csmar 表目录。清单不含字段级可获得时间时标"待核验"。
+- {"action":"search_project","query":"符号名|路由|中文关键词","limit":20}
+- {"action":"read_project_source","path":"certalpha/xxx.py","start_line":1,"max_lines":200}
+   项目源码只读检索/读取，path 相对仓库根目录；越界与二进制会被拒绝。
+   回答"当前是否生效"必须比较进程启动时间与文件修改时间，不能用旧文档代替运行证据。
 - {"action":"gen_strategy_code","expression":"rank(...)","name":"用户命名",
    "hypothesis":"一句话假设","save":true}
    把已验证/已讨论的因子表达式生成**完整可粘贴聚宽策略代码**(含下单探测/
@@ -1507,6 +1611,10 @@ CHAT_SYSTEM = """你是 CertAlpha 对话式研究助手。用户会让你检索/
    "citations":[编号或URL]}     精读概要落盘(结构: 问题/方法/数据与实证/
                                 结论/可挖掘因子方向/引用来源)
 - {"action":"reply","text":"给用户的话"}                    结束本轮, 回复用户
+
+reply 是最终回答，不得仅回复“我先检索/接下来分析”就结束。需要工具时输出工具动作。
+JSON 的 text 字符串必须正确转义：换行编码为 \\n，LaTeX 反斜杠必须双写；
+不要把整个 JSON 对象再嵌入 text。正文使用 Markdown，公式用 $...$ 或 $$...$$。
 
 纪律: citations 只允许引用本轮工具结果中出现过的来源编号/URL, 禁止编造;
 正文只基于已抓取文本; 精读概要的"可挖掘因子方向"须说明经济机制与数学形式。
@@ -1643,7 +1751,8 @@ class ChatSession:
 
     def __init__(self, client, bridge: HermesBridge | None = None,
                  notes_dir: str = "", max_turns: int | None = None,
-                 verbose: bool = True, on_event=None, cancel_check=None, workflow=None):
+                 verbose: bool = True, on_event=None, cancel_check=None, workflow=None,
+                 as_of: str | None = None):
         self.client = client
         self.tools = _Tools(bridge=bridge, notes_dir=notes_dir)
         self.workflow = workflow
@@ -1662,6 +1771,8 @@ class ChatSession:
         # 由 ChatManager 每轮刷新; CLI 不传 → 永不中断(原行为)。
         self.cancel_check = cancel_check
         self.history: list[dict] = []   # 跨输入的对话记忆(用户/助手摘要级)
+        # PIT 时点约束: as_of 为 ISO-8601 日期/时间; None 表示探索模式。
+        self._pit_as_of = as_of
         # 下列字段只覆盖当前 user turn；每次 send() 起始处会重置。
         self._turn_mine_calls = 0
         self._turn_approved_name = ""
@@ -1674,13 +1785,122 @@ class ChatSession:
     def _emit(self, ev: dict):
         if self.on_event:
             try:
-                self.on_event(ev)
+                from .rag_public import public_event
+                self.on_event(public_event(ev))
             except Exception:  # noqa: BLE001 — 展示事件失败不阻塞对话
                 pass
+
+    # ── PIT (Point-in-Time) 时点约束支持 ─────────────────────────────────
+    # PIT 模式工具允许表：白名单（default-deny）。仅 reply 允许；
+    # 新增或未知 action 一律阻断，不留 bypass 窗口。
+    _PIT_TOOL_ALLOWLIST = frozenset({"reply"})
+
+    def _validate_as_of(self, raw: str) -> str | None:
+        """Validate ISO-8601 date/datetime. Returns normalized ISO or None on error."""
+        if not raw or not isinstance(raw, str):
+            return None
+        import re
+        # Accept YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[±HH:MM|Z]
+        if re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}"
+            r"(T\d{2}:\d{2}(:\d{2})?)?"
+            r"(\.\d+)?"
+            r"(Z|[+-]\d{2}:\d{2})?"
+            r"", raw):
+            return raw
+        return None
+
+    def _load_pit_evidence(self, query: str, as_of: str) -> dict | None:
+        """Run PIT-constrained KB retrieval; emit diagnostic event. Returns packet or None (fail-closed)."""
+        try:
+            from .rag_evidence import get_index, build_evidence_packet
+            from ._paths import NOTES_DIR
+            idx = get_index(str(NOTES_DIR), literature_only=True)
+            from .rag_answer_scope import retrieval_query
+            packet = build_evidence_packet(retrieval_query(query), idx, as_of=as_of)
+        except Exception as exc:
+            # Internal failure — cannot trust PIT mode
+            err = f"PIT 知识库检索内部错误: {type(exc).__name__}: {exc}"
+            self._emit({"type": "pit_evidence", "status": "error",
+                        "as_of": as_of, "error": err[:200]})
+            return None
+        from .rag_public import public_diag
+        diag = public_diag(packet.get("pit_diagnostic"))
+        packet = {**packet, "pit_diagnostic": diag}
+        if not packet["entries"]:
+            # PIT rejected every chunk — deterministic fail-closed
+            reason = "未知"
+            if diag:
+                if diag.get("zero_reason"):
+                    reason = diag["zero_reason"]
+                else:
+                    from .rag_evidence import _summarize_pit_dict
+                    reason = _summarize_pit_dict(diag)
+            from .rag_evidence import render_packet
+            summary = render_packet(packet)
+            self._emit({"type": "pit_evidence", "status": "rejected",
+                        "as_of": as_of, "reason": reason,
+                        "zero_reason": (diag or {}).get("zero_reason", ""),
+                        "diagnostic": diag,
+                        "summary": summary})
+        else:
+            entries_view = []
+            for item in packet["entries"][:10]:
+                excerpt = str(item.get("excerpt", ""))
+                entries_view.append({
+                    "evidence_id": item.get("evidence_id", ""),
+                    "doc": item.get("doc", ""),
+                    "heading": item.get("heading", ""),
+                    "available_at": item.get("available_at") or "UNKNOWN",
+                    "availability_receipt": item.get("availability_receipt"),
+                    "published_at": item.get("published_at") or "UNKNOWN",
+                    "document_sha256": item.get("document_sha256", ""),
+                    "chunk_id": item.get("chunk_id", ""),
+                    "char_start": item.get("char_start"),
+                    "char_end": item.get("char_end"),
+                    "page_number": item.get("page_number"),
+                    "retrieval_confidence": item.get("retrieval_confidence"),
+                    "score_kind": item.get("score_kind"),
+                    "sample_size": item.get("sample_size"),
+                    "fragments": [{k: frag.get(k) for k in ("text", "char_start", "char_end",
+                                  "page_number", "page_verified", "page_locator")} for frag in item.get("fragments", [])],
+                    "scope_status": item.get("scope_status", ""),
+                    "excerpt": excerpt[:800],
+                    "excerpt_truncated": len(excerpt) > 800,
+                })
+            self._emit({"type": "pit_evidence", "status": "found",
+                        "as_of": as_of,
+                        "n_entries": len(packet["entries"]),
+                        "docs": packet.get("retrieved_docs", [])[:10],
+                        "entries": entries_view,
+                        "entries_truncated": len(packet["entries"]) > 10,
+                        "diagnostic": diag})
+        return packet
+
+    _PIT_SYSTEM_CONSTRAINT = (
+        "[PIT 时点约束模式] 当前请求指定了时点 as_of={as_of}，"
+        "所有对话上下文、工具和外部检索均受该时点约束。\n"
+        "• 仅知识库 PIT 检索结果可作为证据来源；所有工具（包括新增/未知工具）均不可用。\n"
+        "  系统已强制阻断任何非 reply 的工具调用。\n"
+        "• 不可依赖未经验证的历史对话或用户陈述作为事实证据。\n"
+        "• 用户粘贴的正文、附件替代文本及用户自述均属待核验材料，不是该时点的历史证据；\n"
+        "  如结论依赖这些材料，必须显式标注“未经历史来源核验”。\n"
+        "• 无可信 PIT 证据时须如实声明无法确认，禁止编造。\n"
+        "• 所有回答仅基于以下 PIT 检索结果（标注时间点）；引用时使用条目编号如 [KB1]。"
+    )
+
+    # ── end PIT support ─────────────────────────────────────────────────
 
     # ------------------------------------------------------------------
     def _exec(self, cmd: dict) -> str:
         """Reuse identical observations within this user turn, never replay effects."""
+        from .strategy_agent import guard_command
+        try:
+            guard_command(getattr(self, 'strategy_task', None), cmd)
+        except ValueError as exc:
+            self._emit({'type':'tool', 'action':str(cmd.get('action','')), 'ok':False,
+                        'dur_ms':0, 'preview':str(exc)})
+            return '__REPLY__' + str(exc)
         act = str(cmd.get('action', ''))
         from .chat_workflow import EFFECT_ACTIONS, CONTROL_ACTIONS
         if act in {'reply', *EFFECT_ACTIONS, *CONTROL_ACTIONS}:
@@ -1722,6 +1942,15 @@ class ChatSession:
         return out
 
     def _exec_once(self, cmd: dict) -> str:
+        from .strategy_agent import guard_command
+        try:
+            guard_command(getattr(self, 'strategy_task', None), cmd)
+        except ValueError as exc:
+            return '__REPLY__' + str(exc)
+        if cmd.get('action') == 'assess_strategy':
+            if not getattr(self, 'strategy_observation', None):
+                return '请先在界面明确策略任务范围；不能由模型填写或推测标的和时点。'
+            return json.dumps(self.strategy_observation, ensure_ascii=False)
         workflow = getattr(self, 'workflow', None)
         if workflow is None:
             return self._dispatch_once(cmd)
@@ -1731,7 +1960,19 @@ class ChatSession:
             if self.cancel_check and self.cancel_check():
                 raise WorkflowError('对话已中断，未执行后续操作')
             if act == 'propose_plan':
-                out = workflow.propose(cmd.get('plan'))
+                refs = list(getattr(self.tools,'observation_refs',[]))
+                selected=cmd.get('observationTaskIds',[])
+                if not isinstance(selected,list) or len(selected)>8 or any(not isinstance(i,str) for i in selected):
+                    raise WorkflowError('计划中的观察编号列表无效')
+                for task_id in selected:
+                    ref = getattr(self.tools,'available_observations',{}).get(task_id)
+                    if ref is None:
+                        raise WorkflowError('计划引用了本会话未附上的观察')
+                    if ref not in refs:
+                        refs.append(ref)
+                if len(refs)>8:
+                    raise WorkflowError('计划最多关联八次观察')
+                out = workflow.propose(cmd.get('plan'), refs) if refs else workflow.propose(cmd.get('plan'))
                 return '__REPLY__' + out
             if act == 'finish_implementation':
                 return '__REPLY__' + workflow.finish()
@@ -1742,6 +1983,7 @@ class ChatSession:
                     if act == 'mine_factor':
                         self._turn_approved_name = approved_cmd['name']
                         self.tools.last_run_artifacts = []
+                        self.tools.observation_refs = list((workflow.state.get('plan') or {}).get('observationRefs',[]))
                     return self._dispatch_once(approved_cmd)
                 return workflow.execute(cmd, invoke,
                     cancelled=self.cancel_check or (lambda: False),
@@ -1752,10 +1994,25 @@ class ChatSession:
         except WorkflowError as exc:
             self._emit({'type': 'tool', 'action': act, 'ok': False,
                         'dur_ms': 0, 'preview': str(exc)})
+            if (getattr(self, '_turn_hypothesis_requested', False)
+                    and not getattr(self, '_turn_workflow_repaired', False)):
+                self._turn_workflow_repaired = True
+                return ('[工作流已阻止，未执行任何该操作] ' + str(exc) +
+                        '。用户要求提出假设和验证方法，不要求执行验证。请停止申请执行工具，'
+                        '直接 reply 给出假设、反证条件、所需数据与验证设计及 contract。'
+                        '尚未运行的核验明确标为待核验草稿；不得声称已通过检查。')
             return '__REPLY__[工作流已阻止] ' + str(exc)
 
     def _dispatch_once(self, cmd: dict) -> str:
         act = str(cmd.get("action", ""))
+        # PIT 模式: 白名单阻断（default-deny）— 仅 reply 允许，新增/未知 action 亦阻断
+        if getattr(self, '_pit_as_of', None) is not None and act not in self._PIT_TOOL_ALLOWLIST:
+            self._emit({"type": "tool", "action": act, "ok": False,
+                        "dur_ms": 0,
+                        "preview": f"PIT 时点约束模式禁止使用 {act} 工具"})
+            return ("[PIT 时点约束] as_of={} 模式下禁止使用 {} 工具。"
+                    "仅可基于之前提供的 PIT 检索结果回复。".format(
+                        self._pit_as_of, act))
         if getattr(self, '_turn_continuation', False) and act in ('search_papers', 'random_paper'):
             self._turn_search_redirects += 1
             if self._turn_search_redirects > 1:
@@ -1776,6 +2033,12 @@ class ChatSession:
             if act == "search_papers":
                 out = self.tools.search_papers(
                     str(cmd.get("query", "")), int(cmd.get("max", 5)))
+                if getattr(self, '_turn_hypothesis_requested', False) and self.tools.sources:
+                    out += ('\n[下一步] 用户需要一个假设，不是更多检索列表。'
+                            '从上述结果选择一篇直接相关论文，下一步调用 download_paper_pdf，'
+                            'source 使用结果中的论文 URL 或编号；之后读取相关原文并提出假设。'
+                            '只有本次结果均不相关时才改用更精确的检索词。'
+                            '不得把“准备检索”或“准备下载”作为最终回答。')
             elif act == "download_paper_pdf":
                 out = self.tools.download_paper_pdf(cmd.get("source", ""))
                 self._turn_pdf_requirement_satisfied = (
@@ -1804,6 +2067,10 @@ class ChatSession:
                 out = f"(已抓取 {url}, 正文 {len(text)} 字符)\n{text}"
             elif act == "random_paper":
                 out = self.tools.random_paper(str(cmd.get("topic", "")))
+            elif act == "market_snapshot":
+                from .web_market_data import snapshot
+                out = json.dumps(snapshot(cmd.get("thscodes"), str(cmd.get("date", "")),
+                                          output_dir=self.tools.notes_dir), ensure_ascii=False)
             elif act == "list_skills":
                 items = self.tools.bridge.list_skills()
                 out = "\n".join(f"- {n}: {d}" for n, d in items) \
@@ -1825,6 +2092,20 @@ class ChatSession:
                 from .truncation_demo import run_truncation_demo
                 out = run_truncation_demo()
                 self._emit({"type": "probe_report", "text": out})
+            elif act == "costeer_factor":
+                from .costeer_development import develop
+                if getattr(self,'_costeer_used',False):
+                    return '本轮 Co-STEER 草稿已处理，请报告结果。'
+                self._costeer_used=True
+                goal=str(cmd.get('hypothesis') or '').strip()
+                if not goal:
+                    return '缺少可检验的研究假设'
+                draft=develop(self.client,goal,str(cmd.get('expression') or ''),str(cmd.get('data_source') or 'static'),
+                    context=json.dumps(getattr(self.tools,'observation_refs',[]),ensure_ascii=False),
+                    cancelled=self.cancel_check or (lambda:False))
+                self.tools.last_costeer = draft
+                self._emit({'type':'costeer_development','result':draft})
+                out=json.dumps(draft,ensure_ascii=False)
             elif act == "mine_factor":
                 requested_name = str(cmd.get("name", "")).strip()
                 requested_mode = str(cmd.get("mode", "prescreen")).strip()
@@ -1875,6 +2156,52 @@ class ChatSession:
                         "为避免 AI 在同一轮自动试错或扩大搜索自由度，本轮不会继续测试其他候选，"
                         "也不会自动进入严格确认。请先查看上述结果；若要继续，请在下一条消息"
                         "明确给出 `名称：<因子名>` 并确认要测试的候选。")
+            elif act == "search_runs":
+                out = self.tools.search_runs(
+                    keyword=str(cmd.get("keyword") or cmd.get("query") or ""),
+                    status=str(cmd.get("status") or ""),
+                    since=str(cmd.get("since") or ""),
+                    until=str(cmd.get("until") or ""),
+                    limit=cmd.get("limit", 10))
+            elif act == "get_run_detail":
+                out = self.tools.get_run_detail(
+                    str(cmd.get("run_id") or cmd.get("runId") or ""))
+            elif act == "get_run_evaluation":
+                out = self.tools.get_run_evaluation(
+                    str(cmd.get("run_id") or cmd.get("runId") or ""))
+            elif act == "find_runs":
+                from .project_readonly import find_runs
+                out = find_runs(str(cmd.get("query") or cmd.get("keyword") or ""),
+                                limit=int(cmd.get("limit") or 10))
+            elif act == "get_run":
+                from .project_readonly import get_run
+                out = get_run(str(cmd.get("run_id") or cmd.get("runId") or ""))
+            elif act == "get_run_evidence":
+                from .project_readonly import get_run_evidence
+                out = get_run_evidence(str(cmd.get("run_id") or cmd.get("runId") or ""))
+            elif act == "get_runtime_evidence":
+                from .project_readonly import get_runtime_evidence
+                out = get_runtime_evidence(int(cmd.get("port") or 8600))
+            elif act == "find_factors":
+                from .project_readonly import find_factors
+                out = find_factors(str(cmd.get("query") or cmd.get("name") or ""),
+                                   limit=int(cmd.get("limit") or 10))
+            elif act == "get_factor":
+                from .project_readonly import get_factor
+                out = get_factor(str(cmd.get("name") or cmd.get("query") or ""))
+            elif act == "get_data_manifest":
+                from .project_readonly import get_data_manifest
+                out = get_data_manifest(str(cmd.get("query") or cmd.get("name") or ""),
+                                        limit=int(cmd.get("limit") or 5))
+            elif act == "search_project":
+                from .project_readonly import search_project
+                out = search_project(str(cmd.get("query") or ""),
+                                     limit=int(cmd.get("limit") or 20))
+            elif act == "read_project_source":
+                from .project_readonly import read_project_source
+                out = read_project_source(str(cmd.get("path") or ""),
+                                          start_line=int(cmd.get("start_line") or 1),
+                                          max_lines=int(cmd.get("max_lines") or 200))
             elif act == "list_factor_history":
                 out = self.tools.list_factor_history(
                     str(cmd.get("expression", "")),
@@ -1891,37 +2218,66 @@ class ChatSession:
                     required_fields=cmd.get('observable_fields')), ensure_ascii=False)
             elif act == "reply":
                 text = str(cmd.get("text", ""))
+                nested = recover_reply(text)
+                if nested is not None:
+                    # A nested contract cannot acquire authority by being displayed.
+                    return '[回复格式错误] text 中不能再嵌套动作对象，请输出一个 reply 及其正文。'
+                if looks_like_protocol(text) and re.search(r'"action"\s*:', text):
+                    return '__REPLY__' + FORMAT_ERROR
                 if self._turn_requires_pdf and not self._turn_pdf_requirement_satisfied:
                     self._turn_pdf_gate_rejections += 1
                     if self._turn_pdf_gate_rejections <= 1:
                         return (
                             "[论文原文门禁] 当前没有一篇同时满足“PDF 已本地落盘、"
-                            "SHA256 已记录、正文已成功抽取”的论文。请先 search_papers，"
-                            "再调用 download_paper_pdf；未完成前不能输出论文级结论。")
+                            "SHA256 已记录、正文已成功抽取”的论文。"
+                            "已有相关检索结果时不要继续搜索；立即调用 download_paper_pdf，"
+                            "source 传入拟引用论文的 URL 或编号；没有相关结果才 search_papers。"
+                            "未完成前不能输出论文级结论。")
                     return "__REPLY__" + (
                         "本轮未形成论文级结论：原论文 PDF 尚未成功下载、校验并完成正文抽取。"
                         "系统已阻止用摘要替代原文。请检查网络或更换可下载的论文来源后重试。")
                 contract = cmd.get("contract")
+                if getattr(self, '_turn_hypothesis_requested', False) and (not isinstance(contract, dict) or not contract):
+                    if not self._turn_hypothesis_repaired:
+                        self._turn_hypothesis_repaired = True
+                        return ('[回答未完成·仅补全一次] 用户要求可证伪的因子研究假设、所需数据与验证方法。'
+                                '不能只回复检索计划；请基于已取得材料给出七节正文及 contract，'
+                                '明确反证条件、所需字段、时点约束和样本外验证；无证据则说明缺口。')
+                    return '__REPLY__本轮尚未形成完整的因子研究假设、所需数据与验证方法。已停止继续检索；未将进度说明作为研究结论。'
                 from .formula_validation import validate_formula, reply_expressions
                 formulas = reply_expressions(text)
                 if isinstance(contract, dict) and contract.get('expression'):
                     formulas.insert(0, str(contract['expression']))
+                checked_expression = ''
+                contract_expr = (str(contract.get('expression'))
+                                 if isinstance(contract, dict) and contract.get('expression') else '')
                 try:
                     for expr in dict.fromkeys(formulas):
+                        checked_expression = expr
                         validate_formula(expr)
                     if isinstance(contract, dict) and contract.get('expression'):
+                        checked_expression = str(contract['expression'])
                         if 'observable_fields' not in contract:
                             raise ValueError('合同缺 observable_fields；先列出实现经济假设所需的公式输入字段')
                         validate_formula(str(contract['expression']),
                             required_fields=contract.get('observable_fields'))
                 except ValueError as exc:
                     self._turn_contract_status = 'draft'
-                    if not getattr(self, '_turn_formula_repaired', False):
-                        self._turn_formula_repaired = True
-                        return ('[公式前置校验失败·仅修正一次] ' + str(exc) +
-                            '。重新核对可观测变量、公式和正文的一致性；不得调用挖掘或导出工具。'
-                            '不能修正则 reply 如实说明阻断原因，不提供占位公式。')
-                    return '__REPLY__本轮候选公式未通过校验，未交付可执行因子或生成策略。原因：' + str(exc)
+                    if contract_expr or getattr(self, '_turn_candidate_requested', False):
+                        if not getattr(self, '_turn_formula_repaired', False):
+                            self._turn_formula_repaired = True
+                            return ('[公式前置校验失败·仅修正一次] ' + str(exc) +
+                                '\n失败的表达式：' + json.dumps(checked_expression, ensure_ascii=False) +
+                                '\ncontract.expression 必须是单个可执行 DSL 表达式，不含赋值、LaTeX、'
+                                '代码围栏或说明文字。正文中的可执行候选须同步修正。'
+                                '。重新核对可观测变量、公式和正文的一致性；不得调用挖掘或导出工具。'
+                                '不能修正则 reply 如实说明阻断原因，不提供占位公式。')
+                        return '__REPLY__本轮候选公式未通过校验，未交付可执行因子或生成策略。原因：' + str(exc)
+                    # 解释/审读类回答：正文里的表达式只是被引用的对象，不是交付物。
+                    # 保留回答，附加“未通过静态校验”提示，避免整段答案被替换成校验错误。
+                    return ('__REPLY__' + text +
+                            '\n\n[公式校验提示] 正文引用的表达式未通过静态校验：' + str(exc) +
+                            '。该表达式仅作描述，未作为可执行交付物，也未启动任何验证。')
                 if isinstance(contract, dict) and contract:
                     gate = self._contract_gate(contract)
                     if gate.startswith("__REPAIR__"):
@@ -1938,6 +2294,12 @@ class ChatSession:
         ok = not (out.startswith("(工具执行失败") or out.startswith("[挖掘未执行]")
                   or out.startswith('[检索无结果]')
                   or out.startswith("(代码生成失败"))
+        if act in _RUN_LEDGER_ACTIONS:
+            # 回执自带 status; 查不到/参数非法都必须显示为失败, 不能因为像 JSON 就算成功。
+            try:
+                ok = json.loads(out).get("status") == "ok"
+            except (ValueError, TypeError, AttributeError):
+                ok = False
         self._emit({"type": "tool", "action": act,
                     "ok": ok,
                     "dur_ms": int((time.perf_counter() - t0) * 1000),
@@ -2054,7 +2416,11 @@ class ChatSession:
                   '尚未核实什么；无法支持的假设/因子标为待检验草稿，不得编造原文或结果。'
                   '下载不等于精读；证据不齐时只报告进度和缺口。')
         try:
-            cmd = _extract_json(self.client.chat(CHAT_SYSTEM, prompt))
+            raw = self.client.chat(CHAT_SYSTEM, prompt)
+            try:
+                cmd = _extract_json(raw)
+            except ValueError:
+                cmd = recover_reply(raw)
             if not isinstance(cmd, dict) or cmd.get('action') != 'reply':
                 raise ValueError('收尾仍请求工具')
             result = self._exec_once(cmd)
@@ -2066,17 +2432,268 @@ class ChatSession:
         self._emit({'type': 'reply', 'text': text})
         return text
 
-    def send(self, user_text: str) -> str:
-        """处理一次用户输入, 返回面向用户的回复文本。"""
+    def send(self, user_text: str, attachments: list[dict] | None = None) -> str:
+        """处理一次用户输入, 返回面向用户的回复文本。
+        
+        attachments: 可选的结构化附件列表 [{name, text, originalChars, truncated}],
+                     仅在非 PIT 模式使用；PIT 模式下若提供附件则拒绝。
+        """
+        # ── PIT 附件验证：结构化附件在 PIT 模式下直接拒绝 ─────────────────
+        if self._pit_as_of is not None and attachments:
+            reply = ("[PIT 附件拒绝] 历史时点模式下不接受未核验时点的附件。"
+                     "附件内容可能包含未来资料，已自动阻止。"
+                     "请清除时点后重试，或先移除附件再提问；"
+                     "粘贴的文本同样不构成该时点的历史证据。")
+            self._emit({"type": "reply", "text": reply,
+                        "attachments_rejected": True})
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply})
+            return reply
+        # ── PIT 时点约束：as_of 存在时强制 PIT 模式 ──────────────────────
+        # 必须放在所有其他快捷路径之前（strategy_task 等），确保空 PIT
+        # 证据时无论什么模式都拒绝调用 LLM。
+        from_datetime = None
+        pit_packet = None
+        if self._pit_as_of is not None:
+            validated = self._validate_as_of(self._pit_as_of)
+            if validated is None:
+                # Emit diagnostic so the UI shows the format error; reject call.
+                self._emit({"type": "pit_evidence", "status": "error",
+                            "as_of": self._pit_as_of,
+                            "error": "as_of 格式无效，应为 ISO-8601 日期时间"})
+                reply = (f"[PIT 时点约束无效] 提供的 as_of=\"{self._pit_as_of}\" "
+                          "不是合法的 ISO-8601 日期时间。请使用如 "
+                          "\"2026-01-15\" 或 \"2026-01-15T09:30:00+08:00\" 的格式。")
+                self.history.append({"role": "user", "content": user_text})
+                self.history.append({"role": "assistant", "content": reply})
+                return reply
+            # 加载 PIT 证据
+            pit_packet = self._load_pit_evidence(user_text, validated)
+            if pit_packet is None:
+                # 内部错误 — fail-closed
+                reply = ("[PIT 时点约束] 知识库检索内部错误，无法提供时点约束证据。"
+                         "请在 as_of 缺省（探索模式）下重试。")
+                self._emit({"type": "reply", "text": reply})
+                self.history.append({"role": "user", "content": user_text})
+                self.history.append({"role": "assistant", "content": reply})
+                return reply
+            if not pit_packet["entries"]:
+                # PIT 拒绝了所有块 — 确定性拒答，不调用模型
+                diag = pit_packet.get("pit_diagnostic") or {}
+                zero_reason = ("有时点合格材料，但未找到符合查询条件的证据" if diag.get("restricted_index_size") else diag.get("zero_reason", ""))
+                from .rag_evidence import _summarize_pit_dict
+                summary = zero_reason or (_summarize_pit_dict(diag) if diag else "无可用的 PIT 证据")
+                reply = (
+                    f"[PIT 时点约束] 在 {validated} 时点上无可用知识库证据。\n"
+                    f"原因: {zero_reason or '所有知识库块均被 PIT 过滤'}\n"
+                    f"详情: {summary}\n\n"
+                    "系统已阻止生成可能包含未来信息的回答。请在 as_of 缺省（探索模式）下重试，"
+                    "或指定不同的时点。")
+                self._emit({"type": "reply", "text": reply})
+                self.history.append({"role": "user", "content": user_text})
+                self.history.append({"role": "assistant", "content": reply})
+                return reply
+            # 有 PIT 证据 — 继续 LLM 调用但注入时点约束
+            try:
+                from datetime import datetime
+                from zoneinfo import ZoneInfo
+                from_datetime = datetime.fromisoformat(validated)
+            except (ValueError, TypeError):
+                from_datetime = None
+        # ── end PIT ──────────────────────────────────────────────────────
+
+        # strategy_task：as_of 存在时阻止策略评估（可能读取未来市场数据）
+        if self._pit_as_of is not None:
+            # 即使有 PIT 证据，strategy_agent 的 assess() 仍然读取 iFinD 等
+            # 实时市场数据，未受 as_of 约束。在正式合同验证该组合前默认阻断。
+            if getattr(self, 'strategy_task', None):
+                reply = ("[PIT 时点约束阻断] 当前指定了 as_of，策略评估（strategy_task）"
+                         "可能从 iFinD 等源读取未来市场数据，已自动阻止。"
+                         "请清除 as_of 后在探索模式下执行策略评估。")
+                self.history.append({"role": "user", "content": user_text})
+                self.history.append({"role": "assistant", "content": reply})
+                return reply
+
+        # strategy_task：不调 LLM，仅在 PIT 未拒绝时运行
+        if getattr(self, 'strategy_task', None):
+            from .strategy_agent import assess, render_observation, guard_question
+            try:
+                guard_question(self.strategy_task, user_text)
+            except ValueError as exc:
+                return str(exc)
+            self.strategy_observation = assess(self.strategy_task,
+                expected_evidence=getattr(self, 'strategy_evidence_identity', None))
+            if not getattr(self, 'strategy_evidence_identity', None) and self.strategy_observation['evidence']:
+                self.strategy_evidence_identity = self.strategy_observation['evidence']
+            self._emit({'type':'strategy_observation', 'result':self.strategy_observation})
+            if self.strategy_observation['status'] == 'data_insufficient':
+                reply = render_observation(self.strategy_observation)
+                self.history.extend([{'role':'user','content':user_text}, {'role':'assistant','content':reply}])
+                return reply
+
+        # ── PIT 模式：有证据时的静态对话构建 —— 早返回，不调用动态状态 ──────
+        if self._pit_as_of is not None and pit_packet is not None and pit_packet["entries"]:
+            from .rag_evidence import render_packet
+            from .rag_answer_scope import bounded_answer
+            from .rag_numeric_review import review_empirical
+            bound = bounded_answer(user_text, pit_packet["entries"])
+            if bound is not None:
+                self._emit({"type": "reply", "text": bound})
+                self.history.extend([{"role":"user","content":user_text},{"role":"assistant","content":bound}])
+                return bound
+            from ._paths import NOTES_DIR
+            pit_context = render_packet(pit_packet, notes_dir=NOTES_DIR)
+            # 固定构造: 仅 CHAT_SYSTEM + PIT 约束 + PIT 证据 + 用户消息
+            # 不可调用: workflow.prompt / skills_prompt / source_context /
+            #           restore_sources / is_followup / history / 其他动态状态
+            convo = [
+                {"role": "system", "content": CHAT_SYSTEM},
+                {"role": "system", "content":
+                    self._PIT_SYSTEM_CONSTRAINT.format(as_of=self._pit_as_of)},
+                {"role": "system", "content":
+                    "[PIT 检索结果]\n" + pit_context},
+                {"role": "system", "content":
+                    "[用户输入边界] 下一条 user 消息是提问或用户提供的材料，"
+                    "未经历史时点核验，不得作为 PIT 证据，也不得据此断言历史事实；"
+                    "依赖它的结论必须标注“未经历史来源核验”。"},
+                {"role": "user", "content": user_text},
+            ]
+            # 直接进入 LLM 工具循环
+            reply_text = ""
+            json_retried = False
+            budget = self.max_turns
+            for turn in range(budget):
+                if self.cancel_check is not None and self.cancel_check():
+                    reply_text = "(已中断——本轮回复被手动停止，中断前的对话内容已保留)"
+                    break
+                try:
+                    raw = self.client.chat(CHAT_SYSTEM, self._render(convo))
+                except Exception:
+                    if self.cancel_check is not None and self.cancel_check():
+                        reply_text = "(已中断——本轮回复被手动停止，中断前的对话内容已保留)"
+                        break
+                    raise
+                try:
+                    cmd = _extract_json(raw)
+                    if not isinstance(cmd, dict):
+                        raise ValueError('工具命令必须是JSON对象')
+                except ValueError:
+                    recovered = recover_reply(raw)
+                    if recovered is not None:
+                        out = self._exec_once(recovered)
+                        if out.startswith('__REPLY__'):
+                            reply_text = out[len('__REPLY__'):]
+                            break
+                        convo.append({'role': 'assistant', 'content': raw})
+                        convo.append({'role': 'user', 'content': out})
+                        continue
+                    if not json_retried and looks_like_protocol(raw):
+                        json_retried = True
+                        convo.append({"role": "assistant", "content": raw})
+                        convo.append({"role": "user",
+                            "content": "请输出一个 JSON 工具/回复命令"})
+                        continue
+                    reply_text = recover_reply(raw, strict=False)
+                    break
+                act = str(cmd.get("action", ""))
+                if act == "reply":
+                    reply_text = str(cmd.get("text", "") or cmd.get("reply", ""))
+                    break
+                out = self._exec_once(cmd)
+                if out.startswith('__REPLY__'):
+                    reply_text = out[len('__REPLY__'):]
+                    break
+                convo.append({"role": "assistant", "content": _fmt_json(cmd)})
+                convo.append({"role": "user", "content": out})
+            # ── PIT 引用完整性守卫 ──────────────────────────────────────
+            # 两层：① 引用编号存在性（必须来自本轮证据包）② 摘录与回答的共享内容
+            # 检查（启发式，不足以确认支持时标为未核验，绝不声称已核验）。
+            # 证据编号格式固定为 KB<数字>；不再用宽松的 [A-Z]{2,}[\d-]+，
+            # 以免把 HS300/CSI300 等普通代码误判为证据编号并整条拒答。
+            # 安全原则：reply_text 在通过守卫前绝不 emit reply 事件。
+            if self._pit_as_of is not None and pit_packet and reply_text:
+                valid_ids = {str(e.get("evidence_id", "")) for e in
+                             pit_packet.get("entries", []) if e.get("evidence_id")}
+                valid_ids.discard("")
+                cited_ids = {m.group(1).upper() for m in
+                             re.finditer(r"(?<![A-Za-z0-9])(KB\d+)(?![0-9])",
+                                         reply_text, re.IGNORECASE)}
+                invalid_citations = cited_ids - valid_ids
+                if invalid_citations:
+                    # 引用了不在本轮证据包中的编号：无法区分“编造”与“误解”，
+                    # 但任何伪造引用都意味着事实主张可能不受证据支持 → 整条拒绝。
+                    bad_list = ", ".join(sorted(invalid_citations))
+                    reply_text = (
+                        f"[PIT 安全拒绝] 模型回复中包含在 PIT 证据包中不存在"
+                        f"的证据编号（{bad_list}），表明模型可能编造了"
+                        f"不受检索结果支持的陈述。该回复已被系统拦截并清空。\n"
+                        f"\n问题重现：{user_text}\n"
+                        f"\n请重新提问。PIT 约束模式下必须严格基于提供的检索结果作答。"
+                    )
+                    self._emit({'type': 'reply', 'text': reply_text})
+                    self.history.append({"role": "user", "content": user_text})
+                    self.history.append({"role": "assistant", "content": reply_text})
+                    return reply_text
+                # 内容支持性：仅做共享内容启发式，结论最多标到“未核验”。
+                by_id = {str(e.get("evidence_id", "")): e for e in
+                         pit_packet.get("entries", []) if e.get("evidence_id")}
+                unsupported = sorted(
+                    cid for cid in (cited_ids & valid_ids)
+                    if _citation_overlap(reply_text, str(by_id[cid].get("excerpt", ""))) <= 0.0)
+                notes = []
+                reply_text, empirical_checks = review_empirical(reply_text, pit_packet["entries"])
+                unbound = [row["sentence"] for row in empirical_checks]
+                if unbound:
+                    notes.append("第 " + "、".join(map(str,unbound)) + " 句的实证陈述未逐句绑定原文，数字、单位及范围待核验")
+                if invalid_citations or unsupported:
+                    notes.append("引用内容支持性未通过自动核验")
+                if not (cited_ids & valid_ids):
+                    notes.append("本回答未引用本轮 PIT 证据")
+                if notes:
+                    reply_text = (reply_text.rstrip() +
+                        "\n\n[系统标注] " + "；".join(notes) +
+                        "。相关历史事实性结论视为未核验，不作为已证实陈述。")
+                    if self.verbose:
+                        print(f"\n[PIT Chat] {reply_text}")
+                    self._emit({'type': 'reply', 'text': reply_text,
+                                'citation_check': {
+                                    'status': 'unverified',
+                                    'cited': sorted(cited_ids & valid_ids),
+                                    'unsupported': unsupported,
+                                    'sentence_checks': empirical_checks,
+                                    'note': "；".join(notes)}})
+                    self.history.append({"role": "user", "content": user_text})
+                    self.history.append({"role": "assistant", "content": reply_text})
+                    return reply_text
+            # 通过引用完整性守卫后，才 emit reply
+            if self.verbose:
+                print(f"\n[PIT Chat] {reply_text or '(空)'}")
+            if reply_text:
+                self._emit({'type': 'reply', 'text': reply_text})
+            self.history.append({"role": "user", "content": user_text})
+            self.history.append({"role": "assistant", "content": reply_text})
+            return reply_text
+
+        # ── 非 PIT 模式（或 PIT 零证据早返回），正常动态对话构造 ──────────
         # 仅认可当前这条用户输入中的显式命名；不沿用旧名称，防止陈旧授权在后续轮次
         # 被模型拿来触发真实预筛。
         self._turn_mine_calls = 0
         self._turn_approved_name = _user_approved_factor_name(user_text)
         self._turn_confirm_authorized = _user_approved_confirmation(user_text)
         self._turn_terminal_reply = ""
+        self._turn_hypothesis_requested = bool(_HYPOTHESIS_REQUEST_RE.search(user_text))
+        # An explicit request for a candidate makes a formula in reply text a deliverable.
+        # A quoted formula in a review or explanation may legitimately be invalid.
+        self._turn_candidate_requested = bool(re.search(
+            r'(?:^|[。！？；\n])\s*(?:请\s*)?(?:帮我|为我)?(?:给出|提出|生成|设计|写出|修正|修复)'
+            r'(?:一个|一条|一组|几个|新的|可执行的|因子|量化|的|\s)*'
+            r'(?:候选|公式|表达式)', user_text))
+        self._turn_hypothesis_repaired = False
+        self._turn_workflow_repaired = False
         self._turn_tool_cache = {}
         self._turn_repeat_streak = 0
         from .chat_research_state import is_followup, source_context, restore_sources
+        self._costeer_used = False
         self._turn_continuation = is_followup(user_text, self.history)
         self._turn_search_redirects = 0
         self.tools.sources = restore_sources(self.tools.sources, self.tools.notes_dir)
@@ -2093,18 +2710,54 @@ class ChatSession:
         convo = [
             {"role": "system", "content": CHAT_SYSTEM},
             {"role": "system", "content":
-                f"[Hermes 技能清单]\n{self.tools.bridge.skills_prompt()}"},
+                f"[Hermes 技能清单]\n{self.tools.bridge.skills_prompt()}"
+                "\n[技能路由] 因子定义/前视/数据时点/成本 → read_skill certalpha-factor-research；"
+                "审读或比较实验、判断结论能否写入报告 → certalpha-experiment-review；"
+                "功能实现、指标口径、部署是否生效 → certalpha-project-qa。"
+                "混合问题可依次加载两个技能；简单定义性问题不必加载。"
+                "使用技能后必须在回答中写明用了哪个技能、读到了哪些证据、哪些缺失。"},
             *self.history,
             {"role": "user", "content": user_text},
         ]
         if self.workflow is not None:
             convo.insert(1, {'role': 'system', 'content': self.workflow.prompt()})
+        # 非 PIT 模式：注入探索模式标注
+        if self._pit_as_of is None and convo[1]["content"].startswith("[Hermes 技能清单]"):
+            skill_prompt = convo[1]["content"]
+            convo[1] = {"role": "system", "content":
+                skill_prompt + "\n\n[探索模式] 当前未指定 as_of（时点约束），"
+                "所有工具均可使用，但回答不保证 PIT 安全性。"}
+        if not getattr(self, 'strategy_task', None) and re.search(r'行情|快照|同花顺|分红|交叉验证|全市场|akshare|baostock|baoshare', user_text, re.I):
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            market_clock = datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(timespec='seconds')
+            convo.insert(1, {'role': 'system', 'content':
+                '[行情任务] 当前上海时间 ' + market_clock +
+                '。先 read_skill market-data-operations。当日有限标的行情使用 market_snapshot，'
+                '按真实工具回执报告时间、单位和校验状态。未调用成功不得编造价格；'
+                '与金融论文研究无关的行情请求无需搜论文。'})
+        if getattr(self, 'strategy_task', None):
+            convo.insert(1, {'role':'system', 'content':
+                '[只读策略问股] 仅解释以下服务器数据观察。不能据此给出已确认的买卖许可或胜率。'
+                '当前模式不能预筛、生成代码、写知识库或提交确认；需要这些操作时说明进入相应研究流程。'
+                'assess_strategy 工具无参数，复用本轮凭证。低波动是相对因子，单只值不能确定买入。'
+                '多策略方向来自不同期限和机制，冲突时逐条说明，禁止多数票或自造置信概率。\n' +
+                json.dumps(self.strategy_observation, ensure_ascii=False)})
         convo.insert(2, {'role': 'system', 'content': source_context(self.tools.sources)})
+        if getattr(self.tools,'available_observations',{}):
+            refs=list(self.tools.available_observations.values())[-8:]
+            convo.insert(2,{'role':'system','content':'本会话可回查的问股观察，仅作假设来源。需要追溯时在 propose_plan 外层 observationTaskIds 中选择确实使用的编号。'+json.dumps(refs,ensure_ascii=False)})
         if self._turn_continuation:
             convo.insert(3, {'role': 'system', 'content':
                 '[本轮为前文追问] 延续历史中的论文、经济假设与候选，禁止重新搜索或随机换论文。'
                 '已有原文从会话来源账本读取；旧回答不等于证据。只要求表达式时不要先索要名称。'
                 '缺少具体字段就报告缺口，不得用价格占位式替换原经济机制。'})
+        if self._turn_hypothesis_requested:
+            convo.append({'role': 'system', 'content':
+                '[本轮交付] 用户需要一个可证伪假设、所需数据和验证方法。'
+                '完成必要的原文阅读后交付七节研究草稿及 contract。'
+                '验证方法是设计说明，不等于批准执行；不要为回答问题调用挖掘、导出、'
+                '保存、金融NLI等需要计划批准的动作，未运行的验证标为待核验。'})
         if self.tools.paper_context_required:
             from .nature_skills import reading_guidance
             try:
@@ -2134,10 +2787,21 @@ class ChatSession:
                 if not isinstance(cmd, dict):
                     raise ValueError('工具命令必须是JSON对象')
             except ValueError:
+                recovered = recover_reply(raw)
+                if recovered is not None:
+                    # Recovery is reply-only and still uses all normal gates.
+                    out = self._exec_once(recovered)
+                    if out.startswith('__REPLY__'):
+                        reply_text = out[len('__REPLY__'):]
+                        self._emit({'type': 'reply', 'text': reply_text})
+                        break
+                    convo.append({'role': 'assistant', 'content': raw})
+                    convo.append({'role': 'user', 'content': out})
+                    continue
                 # 协议自愈(2026-09-10 部署审计): 模型偶尔在动作轮吐出畸形 JSON
                 # (如 "max":5" 多一个引号)。此前直接把原始 JSON 当"人话"回给用户 ——
                 # 评委端表现为 agent 突然说机器话。先纠偏重试一次, 仍失败才回退。
-                if not json_retried and raw.strip().startswith("{"):
+                if not json_retried and looks_like_protocol(raw):
                     json_retried = True
                     convo.append({"role": "assistant", "content": raw})
                     convo.append({"role": "user", "content":
@@ -2145,6 +2809,10 @@ class ChatSession:
                         " JSON 动作对象(注意引号配对), 或改用 {\"action\":\"reply\",\"text\":...} "
                         "用人话汇报。"})
                     continue
+                if looks_like_protocol(raw):
+                    reply_text = FORMAT_ERROR
+                    self._emit({'type': 'reply', 'text': reply_text})
+                    break
                 if self._turn_requires_pdf and not self._turn_pdf_requirement_satisfied:
                     self._turn_pdf_gate_rejections += 1
                     if self._turn_pdf_gate_rejections <= 1:
@@ -2161,6 +2829,7 @@ class ChatSession:
                 out = self._exec_once({'action': 'reply', 'text': raw.strip()})
                 if out.startswith('__REPLY__'):
                     reply_text = out[len('__REPLY__'):]
+                    self._emit({'type': 'reply', 'text': reply_text})
                     break
                 convo.append({'role': 'assistant', 'content': raw})
                 convo.append({'role': 'user', 'content': out})

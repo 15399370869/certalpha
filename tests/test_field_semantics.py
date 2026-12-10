@@ -185,7 +185,7 @@ def test_semantics_export_versioned_and_serializable():
     assert ex["version"] == "field-semantics-v1"
     json.dumps(ex, ensure_ascii=False)   # 可序列化 (前端/合同导出前提)
     assert "financial_statutory_15d" in ex["ttl_rules"]
-    # 24 可生成 + held_back 11 均已登记 (静态可生成清单见冻结稿 §5.1)
+    # 静态源 35 个字段均有字段语义登记
     for f in ("roe", "pe_ttm", "revenue", "equity_parent"):
         assert f in ex["fields"]
 

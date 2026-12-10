@@ -2,7 +2,7 @@
   "schema": "execution-scenario-manifest-v1",
   "generated_from": {
     "path": "docs/execution_protocol_v1.2.json",
-    "protocol_id": "retired_source_execution_cost_v1_2",
+    "protocol_id": "task5_execution_cost_v1_2",
     "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3"
   },
   "id_rule": {

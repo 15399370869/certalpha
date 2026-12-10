@@ -24,9 +24,9 @@
 
 | 模型／链路 | 当前状态 | 不能通过的主要原因 |
 |---|---|---|
-| D2 Ridge、LightGBM、CatBoost 回归／排序，R／RA | NOT_CERTIFIED | 尚无当前 CSMAR 链从原始数据到各折预测、选参及模型状态的完整前缀重放；旧 retired_source D2 已撤销 |
+| D2 Ridge、LightGBM、CatBoost 回归／排序，R／RA | NOT_CERTIFIED | 尚无当前 CSMAR 链从原始数据到各折预测、选参及模型状态的完整前缀重放；旧 Task5 D2 已撤销 |
 | D2 稳健性与模型选择 | NOT_CERTIFIED | 尚未将每项选择及扰动的实际拟合状态绑定到统一时间合同 |
-| D3 代理树 | NOT_CERTIFIED | 当前活动 CSMAR 教师尚未形成；旧 retired_source D3 已撤销，且解释树不能替代教师链认证 |
+| D3 代理树 | NOT_CERTIFIED | 当前活动 CSMAR 教师尚未形成；旧 Task5 D3 已撤销，且解释树不能替代教师链认证 |
 | Autoencoder | NOT_CERTIFIED | 折内训练逻辑存在，但尚无实际权重、标准化状态及潜变量的完整前缀重放证据 |
 | Kronos | NOT_CERTIFIED | 外部源码、权重、预训练数据和版本没有纳入本地认证闭包；mock 不能认证真实模型 |
 | 双隔离 Ridge | NOT_CERTIFIED | 能证明分割执行，不证明准备特征的完整 PIT 或全链前缀不变 |

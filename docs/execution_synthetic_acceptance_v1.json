@@ -3,7 +3,7 @@
  "status": "EXECUTION-SYNTHETIC-ACCEPTANCE-PASS",
  "provisional_dev": false,
  "generated_at_utc": "2026-10-01T15:54:45Z",
- "generator": "scripts/retired_source_execution_synthetic_acceptance.py",
+ "generator": "scripts/task5_execution_synthetic_acceptance.py",
  "run": {
   "manifest_path": "D:\\Quantity Finance\\ai挖掘因子\\certalpha\\.runtime\\test-manifests\\c4d8e42087809cee\\70649009e202\\test_count.json",
   "manifest_sha256": "e19d572d3644f5829e4c4d6c6cc09c8246618a85cb230af71a2ed564133e7c16",

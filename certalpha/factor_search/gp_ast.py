@@ -16,9 +16,15 @@ from .static_checks import static_check, MAX_DEPTH  # noqa: F401
 
 FIELDS = ("close", "open", "high", "low", "volume", "amount")
 FIELD_SWAP = (("close", "open"), ("volume", "amount"))
-# 同签名算子族 (参数形式 f(x, w))
-OP_SWAP = (("ts_mean", "ts_std"), ("ts_max", "min" and "ts_min"), ("ts_sum", "ts_rank"),
-           ("ts_sum", "ts_mean"))
+# 同签名算子族 — 每组 (src, dst) 使 src 可换为 dst 且 dst 可换为 src。
+# 当同一 src 有多个 dst 时, _m_op 从中随机选一个。
+OP_SWAP: tuple[tuple[str, str], ...] = (
+    ("ts_mean", "ts_std"),
+    ("ts_max", "ts_min"),   # 双极值互换
+    ("ts_max", "abs"),      # ts_max 也可换为 abs
+    ("ts_sum", "ts_rank"),
+    ("ts_sum", "ts_mean"),
+)
 WINDOW_OPS = {"ts_mean", "ts_std", "ts_delta", "delay", "ts_rank", "ts_max", "ts_min",
               "ts_sum", "wma", "resi", "corr"}
 # 全词表 (静态核验用): 模板层出现过的全部算子 + 字段
@@ -58,13 +64,22 @@ def _m_window(tree: ast.AST, rng: random.Random):
 
 
 def _m_op(tree: ast.AST, rng: random.Random):
-    """同族同签名算子互换 (ts_mean↔ts_std 等, 只换函数名, 不动结构)。"""
-    swap = {a: b for a, b in OP_SWAP} | {b: a for a, b in OP_SWAP}
-    cands = [n for n in _calls(tree) if n.func.id in swap]
+    """同族同签名算子互换 (ts_mean↔ts_std 等, 只换函数名, 不动结构)。
+
+    当同一算子有多个交换目标时 (如 ts_max↔ts_min, ts_max↔abs),
+    随机选一个可达目标进行互换。
+    """
+    # 构建多值映射: src -> [dst1, dst2, ...]
+    swap_map: dict[str, set[str]] = {}
+    for a, b in OP_SWAP:
+        swap_map.setdefault(a, set()).add(b)
+        swap_map.setdefault(b, set()).add(a)
+    cands = [n for n in _calls(tree) if n.func.id in swap_map]
     if not cands:
         return None
     node = rng.choice(cands)
-    node.func = ast.Name(id=swap[node.func.id], ctx=ast.Load())
+    targets = list(swap_map[node.func.id])
+    node.func = ast.Name(id=rng.choice(targets), ctx=ast.Load())
     return tree
 
 
@@ -211,10 +226,20 @@ def mutate_for_failure(expression: str, codes: list[str], rng: random.Random):
 
 
 def assert_whitelist(expression: str) -> None:
-    """审计用: 表达式只准出现词表白名单内的算子/字段, 越界即 AssertionError。"""
+    """审计用: 表达式只准出现词表白名单内的算子/字段, 越界即 AssertionError。
+
+    额外检查窗口算子的末参为字面量 (防动态窗口/变量参数混入);
+    对 ts_quantile 额外检查分位数参数 (第二参) 为合法字面量。
+    """
     tree = ast.parse(str(expression), mode="eval")
     for n in _calls(tree):
         assert n.func.id in ALLOWED_CALLS, f"越界算子 {n.func.id}"
+        if n.func.id in WINDOW_OPS and n.args:
+            assert isinstance(n.args[-1], ast.Constant), (
+                f"{n.func.id} 末参必须为字面量")
+            if n.func.id == "ts_quantile" and len(n.args) >= 2:
+                assert isinstance(n.args[1], ast.Constant), (
+                    "ts_quantile 分位数参数必须为字面量")
     for n in ast.walk(tree):
         if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
             assert n.id in ALLOWED_NAMES or n.id in ALLOWED_CALLS, f"越界名字 {n.id}"

@@ -156,6 +156,12 @@ def test_g9_revision_loop_prompt_datasource_aware():
     good = {"factor_id": "f_g9_2", "hypothesis": "h2", "economic_rationale": "r2",
             "mechanism": "基本面定价", "expression": "rank(roe)",
             "params": {"family": "fundamental"}, "kb_docs": []}
+    for candidate in (bad,good):
+        candidate["params"].update(direction=1,trading_design={
+            "schema":"trading-design/v2","label_horizon_days":5,"expected_holding_days":5,
+            "rebalance_days":5,"signal_update_days":1,"smoothing":{"method":"none","window":1},
+            "buffer":{"method":"none"},"selection":{"method":"top_k","top_n":20,"weighting":"equal"},
+            "cost_assumption_ref":"registered_execution_costs; unverified_until_ledger"})
     client = ScriptedClient([json.dumps(bad), json.dumps(good)])
     with __import__("tempfile").TemporaryDirectory() as td:
         agent = HypothesisAgent(client=client, notes_dir=td, kb_top_k=1)
@@ -186,3 +192,22 @@ if __name__ == "__main__":
     print(f"\n== 汇总: {counter.passed} / {counter.total} ==")
     sys.exit(r)
 
+
+
+def test_all_mounted_static_financial_fields_compile_and_evaluate():
+    import pandas as pd
+
+    from certalpha.factor_contract import STATIC_FINANCE_FIELDS, fields_for_source
+    from certalpha.orchestrator import compile_expression
+
+    for source in ("static", "demo"):
+        assert fields_for_source(source) == generatable_fields(source)
+        fields = sorted(fields_for_source(source))
+        panel = pd.DataFrame(
+            [[1.0, 2.0] * len(fields)],
+            columns=pd.MultiIndex.from_product([fields, ["000001", "000002"]]),
+        )
+        for field in STATIC_FINANCE_FIELDS:
+            fn = compile_expression(_spec(f"rank({field})", "fundamental"), panel)
+            assert fn(panel).iloc[0].tolist() == [1.0, 2.0], (source, field)
+    assert contract_violations("rank(adj_net_profit)", "csmar") == ["adj_net_profit"]

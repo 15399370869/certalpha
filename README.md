@@ -19,6 +19,7 @@
 - PKU 多因子链只读取 `data/pku_csmar/`，入口为 `certalpha.pku_data`。
 - 原始包、准备数据和每次运行都由 SHA-256 清单绑定。
 - 历史上误称为 Wind 的 CSMAR 数据已统一改名；`data_wind`、`wind_loader`、`CERTALPHA_WIND_*` 不再是活动接口。
+- 旧 Task5 数据和运行模块已退役，不能作为 CSMAR 结果或产品效果证据。
 - 当前结论只认 `profiles/pku_certalpha/active_evidence_registry_v1.json`：只有
   `status=ACTIVE` 的记录可进入完成率、模型排行榜、首页成果、答辩数字和
   确证合同；`HISTORICAL`、`REVOKED`、`SUPERSEDED` 仅保留审计可见性。
@@ -67,10 +68,13 @@ python -m venv .venv
 - CSMAR 原始层绑定 49 个上传压缩包和 408 个数据文件。
 - CSMAR 原始数据锚：`9e3dc5109b24dc84d24098f5dcadb558650cf4b32597e6cdd93fe01b42490afd`。
 - PKU 准备数据清单：`c4d819b5a32e2df695e9cedb387059bbde151a1e7732b7c42900cd396e1d3763`，包含 30 个独立定义的价量、风险和流动性特征。
+- 旧 `task5_data`、`task5_data_dev_v6.zip`、`scripts/task5_*.py` 和 `certalpha/task5_*.py` 已删除。
+- 旧 Task5 派生运行结果已移入撤销区；必须在 CSMAR 新链上重新运行，才能形成新的因子、D2 或 D3 结果。
 - CSMAR Ridge v2 已形成双层隔离执行证据，但尚未形成新 D2 教师冻结或 D3 解释蒸馏，也未打开 sealed holdout。
 
 ## 诚实边界
 
+系统证明的是“候选按指定协议执行后尚未被证伪”，不承诺发现 alpha。历史结果只有在数据源、股票池、日期区间、预处理、成本模型、代码版本和协议版本一致时才可比较。旧 Task5 结果已经撤销，不能用来支持当前 CSMAR 链的有效性。
 
 ## 外部行情暂存验收（2026-10-30）
 

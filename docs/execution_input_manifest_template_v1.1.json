@@ -2,7 +2,7 @@
  "schema": "execution-input-manifest-v1",
  "template": true,
  "status": "PENDING-AUTHORIZATION",
- "protocol": {"id": "retired_source_execution_cost_v1_2", "path": "docs/execution_protocol_v1.2.json", "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3"},
+ "protocol": {"id": "task5_execution_cost_v1_2", "path": "docs/execution_protocol_v1.2.json", "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3"},
  "status_note": "本件为机械模板, 严禁预取真实数据。所有 sha256/bytes/rows 留 PENDING-AUTHORIZATION: 授权后由独立 manifest 生成脚本对原文逐字节哈希回填, 禁止手填、禁止按\"最新文件\"猜测匹配、禁止以任何存在性探测代替哈希。",
  "inputs": {
   "oof_prediction": {

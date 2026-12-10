@@ -9,7 +9,8 @@ from certalpha.forward_market_inputs import assemble
 def main():
     p=argparse.ArgumentParser()
     for name in ['report','roster','csmar','out']:p.add_argument('--'+name,type=Path,required=True)
-    a=p.parse_args();result=assemble(a.report,a.roster,a.csmar,a.out)
+    p.add_argument('--warmup-sessions',type=int,default=270)
+    a=p.parse_args();result=assemble(a.report,a.roster,a.csmar,a.out,warmup=a.warmup_sessions)
     print(json.dumps({k:v for k,v in result.items() if k!='provenance'},ensure_ascii=False))
     return 0 if result['status']=='INPUT_ASSEMBLED' else 2
 

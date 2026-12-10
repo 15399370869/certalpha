@@ -1,0 +1,70 @@
+"""Dispatch only the tools assigned to each research subagent."""
+import re
+from uuid import uuid4
+
+from . import strategy_agent
+
+
+def unpack(role, body):
+    key = {"factor-iteration": "factor", "stock-inquiry": "task"}.get(role)
+    if not key or not isinstance(body, dict) or set(body) - ({"question"} if role == "stock-inquiry" else {"observationRefs"}) != {"parentRef", key}:
+        raise ValueError("子任务参数不匹配")
+    parent = body["parentRef"]
+    if not isinstance(parent, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", parent):
+        raise ValueError("主线引用无效")
+    payload = body[key]
+    if not isinstance(payload, dict):
+        raise ValueError("缺少子任务范围")
+    if role == "factor-iteration":
+        allowed = {"id","name","expression","family","hypothesis","mechanism","model","data_source",
+                   "universe","memory_mode","target_family","subfamily","reference_version","selected_parent","selection_receipt"}
+        if set(payload) - allowed or payload.get("memory_mode") not in ("retrieve","branch"):
+            raise ValueError("迭代仅支持检索历史实验或继承父实验")
+        if any(not isinstance(v, str) or len(v) > 256 for v in payload.values()):
+            raise ValueError("迭代参数无效")
+    if role == "stock-inquiry":
+        question = body.get("question", "")
+        if not isinstance(question, str) or len(question) > 500:
+            raise ValueError("问题限 500 字")
+        payload = (payload, question.strip())
+    return {"role": role, "parentRef": parent, "taskId": uuid4().hex}, payload
+
+
+def observe_stock(child, payload, *, review=None):
+    parameters, question = payload
+    if parameters.get("kind") == "performance_attribution":
+        # Only the dashboard can supply the locally verified report. Never trust
+        # a posted report or use latest quotes to explain a historical interval.
+        if (review is None or child.get("role") != "stock-inquiry" or question
+                or review.get("kind") != "historical_replay"
+                or parameters != {"kind":"performance_attribution", "report_sha256":review["report_sha256"]}
+                or child["parentRef"] != review["report_sha256"]):
+            raise ValueError("归因任务必须绑定当前复盘账本")
+        from .stock_attribution import assess_report
+        result = assess_report(review)
+        return {"subagent":child, "result":result, "answer":"\n".join(n["text"] for n in result["notes"])}
+    if parameters.get("kind") in ("daily_review", "resolve_name"):
+        from .stock_daily_review import ROOT, archive, load, resolve, review
+        if set(parameters) != {"kind", "symbol"} or not isinstance(parameters["symbol"], str) or question:
+            raise ValueError("请提供股票名称或代码")
+        if parameters["kind"] == "resolve_name":
+            base = ROOT / "certalpha_runs/market_tools"
+            item = resolve(parameters["symbol"], archive(base/"runs"/load(base/"active.json")["run_id"]))
+            return {"code": item["code"].split(".")[0], "name": item["name"]}
+        report = review(parameters["symbol"])
+        return {"subagent": child, "report": report}
+    task = strategy_agent.bind_task(parameters)
+    strategy_agent.guard_question(task, question)
+    if question:
+        if re.search(r"估值|新闻|目标价|买入|卖出|下单|财报|市盈率|预测|涨停|主力|资金流", question):
+            raise ValueError("此支线只能回答历史策略条件和行情证据，暂不支持该类问题。")
+        rules = (("reversal_20", "反转|反弹"), ("low_volatility_60", "低波|波动"),
+                 ("trend_ma20", "趋势|均线|走势"))
+        selected = [k for k, pattern in rules if re.search(pattern, question)]
+        if selected:
+            task = strategy_agent.bind_task({**parameters, "strategies": selected})
+        elif not re.search(r"条件|策略|证据|缺口|数据不足", question):
+            raise ValueError("请指出想查看的策略，例如“是否高于 20 日均线？”")
+    observation = strategy_agent.assess(task)
+    return {"subagent": child, "result": observation,
+            "answer": strategy_agent.render_observation(observation)}

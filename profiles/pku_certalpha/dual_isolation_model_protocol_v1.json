@@ -3,7 +3,7 @@
   "protocol_id": "pku_csmar_ridge_dual_isolation",
   "protocol_version": "1.0.0",
   "status": "registered",
-  "purpose": "Produce execution evidence for the stock-date isolation layer without reusing revoked retired_source D2 artifacts.",
+  "purpose": "Produce execution evidence for the stock-date isolation layer without reusing revoked Task5 D2 artifacts.",
   "data": {
     "provider": "CSMAR",
     "adapter": "certalpha.pku_data",

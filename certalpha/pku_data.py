@@ -3,7 +3,7 @@
 
 This module is the only data adapter used by the PKU research programs.  It
 accepts only a prepared dataset whose provenance is bound to ``data_csmar``.
-Paths or manifests mentioning the retired retired_source dataset are rejected.
+Paths or manifests mentioning the retired Task5 dataset are rejected.
 """
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ def _sha256_file(path: Path) -> str:
 
 def _reject_legacy_path(path: Path) -> None:
     text = str(path.resolve()).replace("\\", "/").lower()
-    if re.search(r"(?i)task[-_ ]*\d+_data", text):
-        raise RuntimeError(f"PKU 数据隔离门禁：拒绝旧 retired_source 数据路径 {path}")
+    if "task5_data" in text:
+        raise RuntimeError(f"PKU 数据隔离门禁：拒绝旧 Task5 数据路径 {path}")
 
 
 def provenance() -> dict:
@@ -57,7 +57,7 @@ def provenance() -> dict:
     if str(raw_root).replace("\\", "/").rstrip("/").split("/")[-1].lower() != "data_csmar":
         raise RuntimeError(f"PKU 原始数据根必须是 data_csmar：{raw_root}")
     if doc.get("retired_inputs") not in ([], None):
-        raise RuntimeError("PKU 来源清单包含旧 retired_source 输入，拒绝运行")
+        raise RuntimeError("PKU 来源清单包含旧 Task5 输入，拒绝运行")
     return doc
 
 

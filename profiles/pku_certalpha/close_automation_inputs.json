@@ -1,0 +1,15 @@
+{
+  "market": {
+    "path": "certalpha_runs/close_automation/baseline/market.csv",
+    "sha256": "399a0d74a9b1ea7455e7d9dea0340c71583b9e2edbc9f28e039f3435a682b5ed"
+  },
+  "calendar": {
+    "path": "certalpha_runs/close_automation/baseline/calendar.csv",
+    "sha256": "40569ca88ed00ea93a0447c9bdecb61f359422a22e490e74f16c9150a728fae6"
+  },
+  "provenance": {
+    "market": "Previously captured CSMAR history plus Hithink through 2026-11-04",
+    "calendar_source": "certalpha_runs/csmar_dividend_refresh_20261030/fractional_simulation_v1/forward/collection/calendar_2026.json",
+    "calendar_source_sha256": "ae8c213930e24da6f7daf8b7ae68661fd4160dab700c28205eb0c6a4fb2124b6"
+  }
+}

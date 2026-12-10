@@ -94,10 +94,47 @@ def recover_legacy_sources(messages, notes_dir) -> list[dict]:
             if s.get('recovery_basis') == 'EXACT_IDENTITY' or s.get('pdf_verified')]
 
 
+_NEW_RESEARCH_REQUEST = re.compile(
+    r'(?:重新检索|重新搜索|再搜(?:一遍)?|再找|换.{0,8}(?:论文|文献)|'
+    r'新(?:的)?(?:论文|文献)|(?:寻找|查找|搜索|检索).{0,20}(?:论文|文献)|'
+    r'(?:另找|另外找|换一篇)|最新.{0,8}(?:论文|文献|资料)|'
+    r'(?:最新|实时|今天|当日|当前|现在|目前).{0,12}(?:行情|价格|股价|数据|政策|新闻)|'
+    r'(?:查|搜|检索|获取).{0,16}(?:最新|实时|今天|当日|行情|价格|新闻))', re.I)
+_DIRECT_CONTEXT_REFERENCE = re.compile(
+    r'(?:前文|上文|上述|刚才|前面|之前|上一(?:条|轮|个回答|次)|'
+    r'你(?:刚才|前面|上次)(?:说|提到|给的)|按(?:照)?(?:这个|上述|前面)|'
+    r'基于(?:这个|上述|前面|之前)|结合(?:这个|上述|前面|之前)|'
+    r'沿用|接着|继续|这个(?:回答|方案|假设|公式|因子|问题|对话|结果)|'
+    r'这(?:个|条|段|种|样|份)|那(?:个|条|种|样)|它(?:的|呢|怎么|如何)|'
+    r'(?:优化|修改|完善|解释|展开|压缩|改写).{0,12}(?:刚才|前面|上述|这个|它))', re.I)
+_FOLLOWUP_TASK = re.compile(
+    r'(?:请|帮我|能否|可以|怎么|如何|为什么|再|还要|需要|提出|说明|解释|'
+    r'完善|优化|修改|改写|总结|对比|评估|验证|给出|具体|展开|压缩|处理)', re.I)
+_RESEARCH_TOPIC_TERMS = (
+    '因子', '假设', '经济机制', '论文', '文献', '原文', '数据', '验证', '回测',
+    '收益', '策略', '模型', '公式', '表达式', '流动性', 'HMM', 'LSTM', 'PPO',
+    'E2EAI', '端到端', 'A股', '同花顺', '行情', '训练', '调权', 'D2',
+)
+
+
 def is_followup(user_text: str, history: list[dict]) -> bool:
-    if re.search(r'重新检索|重新搜索|再找|换.{0,8}论文|新论文|新文献|(?:寻找|查找|搜索|检索).{0,16}(?:论文|文献)', user_text):
+    """Route conversational follow-ups through existing context before retrieval.
+
+    Explicit requests for a fresh paper search always win. Otherwise recognize
+    ordinary Chinese references and topic continuity from the recent transcript.
+    """
+    text = str(user_text or '').strip()
+    if not history or not text or _NEW_RESEARCH_REQUEST.search(text):
         return False
-    return bool(history and re.search(r'重新.{0,12}(?:因子|表达式|公式)|前文|上文|上述|刚才|继续', user_text))
+    if _DIRECT_CONTEXT_REFERENCE.search(text):
+        return True
+
+    recent = '\n'.join(str(m.get('content', m.get('text', '')))
+                       for m in history[-8:] if isinstance(m, dict))
+    shared_topics = [term for term in _RESEARCH_TOPIC_TERMS
+                     if term.casefold() in text.casefold()
+                     and term.casefold() in recent.casefold()]
+    return bool(shared_topics and _FOLLOWUP_TASK.search(text))
 
 
 def source_context(sources) -> str:

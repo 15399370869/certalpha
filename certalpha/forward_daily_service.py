@@ -45,7 +45,8 @@ def checked_active(path):
 
 def session_state(contract, stamp):
     stamp = stamp.astimezone(TZ)
-    day = stamp.date().isoformat()
+    from .forward_signal_timing import market_day,overnight,seal_allowed,deadline
+    day = market_day(contract,stamp)
     sessions = contract['sessions']
     if not sessions or day < sessions[0] or day > sessions[-1]:
         return 'BLOCKED_CALENDAR_NOT_COVERED'
@@ -53,6 +54,9 @@ def session_state(contract, stamp):
         return 'NON_TRADING_DAY'
     if day < contract['first_signal_date']:
         return 'WAITING_FIRST_SIGNAL_DATE'
+    if overnight(contract):
+        if seal_allowed(contract,day,stamp):return 'READY'
+        return 'WAITING_1530' if stamp<deadline(contract,day) else 'BLOCKED_DAILY_CUTOFF'
     if (stamp.hour, stamp.minute) < (15, 30):
         return 'WAITING_1530'
     if stamp.hour >= 23:
@@ -82,10 +86,22 @@ def exclusive(path):
 
 def ledger_status(campaign):
     with sqlite3.connect((Path(campaign)/'accounts.sqlite3').as_uri()+'?mode=ro', uri=True) as db:
+        db.execute("BEGIN")  # One read snapshot, including the latest cumulative journals.
         counts = {t:db.execute('SELECT COUNT(*) FROM '+t).fetchone()[0]
                   for t in ('accounts','inputs','signals','settlements')}
         counts['buys'] = counts['sells'] = 0
-        for body, in db.execute('SELECT body FROM settlements'):
+        counts['sealed_signals'] = counts['failed_signals'] = counts['unknown_signals'] = 0
+        counts['first_sealed_day'] = None
+        for status, n, first in db.execute(
+                "SELECT json_extract(body,'$.status'), COUNT(*), MIN(day) FROM signals GROUP BY 1"):
+            if status == 'SIGNAL_SEALED':
+                counts['sealed_signals'], counts['first_sealed_day'] = n, first
+            elif status in ('INSUFFICIENT_SIGNALS', 'FACTOR_ERROR'):
+                counts['failed_signals'] += n
+            else:
+                counts['unknown_signals'] += n
+        for body, in db.execute('''SELECT body FROM settlements WHERE (account,day) IN
+                                (SELECT account,MAX(day) FROM settlements GROUP BY account)'''):
             for trade in json.loads(body).get('journal',{}).get('trades',[]):
                 side = str(trade.get('side','')).lower()
                 if side == 'buy':counts['buys'] += 1

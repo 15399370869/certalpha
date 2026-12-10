@@ -8,7 +8,7 @@
 > 本件是 `docs/execution_protocol_v1.json` / `.md` 的正式勘误记录。**v1 两个文件保持字节不变**
 > （sha256 = `32fbf15cc67f83f986bf2713fb01c465cb482fa07b0b560155657d6a5ab3bb48`），
 > 不删除、不静默改写；其哈希自此列入 superseded 清单，禁止用于任何真实运行。
-> 活动协议为 `docs/execution_protocol_v1.1.json` / `.md`（协议 ID `retired_source_execution_cost_v1_1`）。
+> 活动协议为 `docs/execution_protocol_v1.1.json` / `.md`（协议 ID `task5_execution_cost_v1_1`）。
 > 本件自身不是授权凭证；不改变任何 G13 / boundary 决策。
 
 ## 1. 错误字段与正确值
@@ -27,7 +27,7 @@
 
 - **机制**：C0 转录环节把千分数换算成 bps 时放大约 10 倍——千分之一（0.1%）被写成 100bps（1%）。
   费用公式 `notional × rate_bps / 1e4` 本身正确，输入费率错 → 卖出印花税系统性高估 10 倍。
-- **规格原文是正确的**：`docs/retired_source_execution_cost_supplement_v1.html` §7.2 明确写有
+- **规格原文是正确的**：`docs/task5_execution_cost_supplement_v1.html` §7.2 明确写有
   「此前股票交易卖出按千分之一……当前 OOF 期间应使用 **10 bps** 卖出税率，不能用今天的 5 bps 回填」。
   **错误发生在 v1 协议转录，不在规格**；规格 HTML 无需修订。
 - **协议内部自相矛盾（铁证）**：v1 JSON `oof_window_applicable.note` 写着
@@ -62,7 +62,7 @@
 ## 6. 治理结论
 
 1. v1 状态 = `EXECUTION-PROTOCOL-V1-SUPERSEDED-UNIT-ERROR`（由本件记录，v1 文件不改字节）。
-2. 活动协议 = v1.1，新 ID `retired_source_execution_cost_v1_1`，新交叉钉哈希
+2. 活动协议 = v1.1，新 ID `task5_execution_cost_v1_1`，新交叉钉哈希
    `d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4`（JSON↔md 双向钉）。
 3. 代码 `PROTOCOL_ID`、CLI 协议路径、常量绑定测试同步切到 v1.1；旧哈希禁止出现在任何
    真实运行命令中。
@@ -75,7 +75,7 @@
 ## 7. 验证记录（2026-09-27 回填）
 
 - 定向回归全绿：`test_execution_core` **23/23**（含新增 G4-4 费率金标）、`c2_gates` 12/12、
-  `c3_gates` 9/9、`test_retired_source_masks`（M5 AST）22/22、隔离件 11/11、`closeout_audit_fixes` 10/10、
+  `c3_gates` 9/9、`test_task5_masks`（M5 AST）22/22、隔离件 11/11、`closeout_audit_fixes` 10/10、
   claims checker **PASS**（本件 0.36829 带 provisional 标记，不新增豁免）。
 - 全量回归（`--refresh-inventory`，HEAD `6cbe555`）：**77 文件 / 1492 用例全绿，skipped=0，
   failed_files=[]，RC=0**；manifest `.runtime/test-manifests/09dbac422a083b56/6cbe55531e0a/`，
@@ -84,7 +84,7 @@
 - v1.1 交叉钉复核：JSON sha256 `d08e05de7f73626a…` == md `json_sha256` 行 == 磁盘字节重算，**MATCH**。
 - 残余扫描：`100bp|50bp|rate_bps=100` 在 v1.1 协议、代码、测试、runbook 中**零命中**
   （勘误叙述与 v1 冻结旧件保留原表述；冲击 `cap=100bps` 属另一费率对象，非本错误）。
-- 冻结件复核未动：STATE（仓外 `retired_source_data/fusion/`）=`a20f6c8d…` 钉值一致；
+- 冻结件复核未动：STATE（仓外 `task5_data/fusion/`）=`a20f6c8d…` 钉值一致；
   收尾四件 git 历史止于 `f00e348`；preflight_v2 记录零改动。
 - 零真实 outer 结果复核：仓内无任何 outer 结果目录；G13 三道闸 fail-closed 由
   `test_g13_authorization_gates` 证明（`PASS-BY-DENIAL`）；`real_outer_runs_of_v1 = 0`。

@@ -11,7 +11,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /workspace/source
 
 # Build context: source/ produced by build_cloud_bundle.py. It intentionally
-# excludes raw repositories, secrets, holdout/final labels and retired_source replay.
+# excludes raw repositories, secrets, holdout/final labels and Task5 replay.
 COPY requirements.lock pyproject.toml ./
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.lock

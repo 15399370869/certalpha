@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from . import csmar_loader as _csmar
+from .factor_contract import CSMAR_DERIVED_FIELDS
 from .industry_pit import (DEFAULT_CLASSIFICATION, INDUSTRY_PIT_VERSION,
                            load_industry_class)
 
@@ -176,16 +177,19 @@ def _contracts() -> dict[str, FieldContract]:
         "ImplementDate生效日可用", "latest_implement_date_le_asof",
         "STK_INDUSTRYCLASS.(ImplementDate,IndustryCode)",
         "固定分类体系；取ImplementDate<=t最近记录", "string")
-    finance = set(_csmar.FIN_CSMAR_FIELDS) | {"roe", "debt_ratio", "gross_margin", "bps"}
+    finance = set(_csmar.FIN_CSMAR_FIELDS) | CSMAR_DERIVED_FIELDS
     for f in sorted(finance):
         src = _csmar.FIN_CSMAR_FIELDS.get(f)
         raw = f"{src[0]}.{src[1]}" if src else f"derived:{f}"
+        cleaning = "Typrep=A；首披按实际披露日；修订从自身公告日起；流量字段转TTM"
+        if f == "roa":
+            raw = _csmar.ROA_RAW_FIELDS
+            cleaning = _csmar.ROA_RULE
         out[f] = _c(f, "announcement_date_end", "quarterly/event", "none",
                     "披露前、版本公告日缺失或计算输入不足时缺失",
                     "CSMAR/financial version chain",
                     "公告只有日期无时刻；盘前自动滞后一交易日",
-                    "first_release_then_restated_from_own_announcement", raw,
-                    "Typrep=A；首披按实际披露日；修订从自身公告日起；流量字段转TTM")
+                    "first_release_then_restated_from_own_announcement", raw, cleaning)
     for f, raw in (("total_mv", "Dsmvtll"), ("float_mv", "Dsmvosd")):
         out[f] = _c(f, "market_close", "trading_day", "none", "无当日行情时缺失",
                     "CSMAR/TRD_Dalyr", "仅收盘后可用于当日索引；盘前自动滞后",
@@ -446,7 +450,7 @@ def get_panel(
             dates, codes, classification_id=classification_id)
 
     # 财务、估值、预期按请求族懒加载。纯价量/状态查询不应扫描整套财务表。
-    finance_fields = set(_csmar.FIN_CSMAR_FIELDS) | {"roe", "debt_ratio", "gross_margin", "bps"}
+    finance_fields = set(_csmar.FIN_CSMAR_FIELDS) | CSMAR_DERIVED_FIELDS
     if finance_fields & set(requested):
         finance, finance_meta = _csmar.load_finance_panels_b(dates, codes)
         panels.update({k: v for k, v in finance.items() if k in requested})

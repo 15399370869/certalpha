@@ -243,11 +243,11 @@ BANNED_TOKENS = ("import", "eval", "exec", "__", "open(", "os.", "sys.",
                  "subprocess", "lambda", "while", "for ")
 
 # F2: 白名单算子/变量 —— 唯一事实源 = factor_contract (消除 5 处复制漂移)。
-# 全局编译白名单(不分数据源): 6价量 + 8估值 + 4预期 + 4派生比率 + 24 csmar 财务原生。
+# 全局编译白名单包括各源已注册的财务字段。
 # 某数据源是否真挂载, 由 compile_expression 的字段预检按能力合同二次判定。
 from .factor_contract import (  # noqa: E402
     ESTIMATE_FIELDS_DEFINED, PRICE_FIELDS, VALUE_FIELDS,
-    CSMAR_DERIVED_FIELDS, CSMAR_FINANCE_FIELDS,
+    CSMAR_DERIVED_FIELDS, CSMAR_FINANCE_FIELDS, STATIC_FINANCE_FIELDS,
 )
 
 # R18: 算子扩展包(对标 Qlib ops.py) —— 原有 8 个 + 13 个新滑窗/截面算子
@@ -258,7 +258,8 @@ _OPERATOR_FUNCS = {"rank", "delay", "ts_mean", "ts_std", "ts_delta", "corr",
                    "resi", "rsquare", "wma", "clip"}
 _OPERATOR_VARS = (set(PRICE_FIELDS) | set(VALUE_FIELDS)
                   | set(ESTIMATE_FIELDS_DEFINED)
-                  | set(CSMAR_DERIVED_FIELDS) | set(CSMAR_FINANCE_FIELDS))
+                  | set(CSMAR_DERIVED_FIELDS) | set(CSMAR_FINANCE_FIELDS)
+                  | set(STATIC_FINANCE_FIELDS))
 _BIN_OPS = (_ast.Add, _ast.Sub, _ast.Mult, _ast.Div, _ast.Mod, _ast.Pow)
 _UNARY_OPS = (_ast.USub, _ast.UAdd)
 

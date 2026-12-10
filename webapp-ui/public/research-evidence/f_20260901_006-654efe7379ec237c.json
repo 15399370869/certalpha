@@ -1,0 +1,18 @@
+{
+  "run": "d3_agent_real",
+  "id": "f_20260901_006",
+  "hypothesis": "过去20日相对放量（流动性溢价较高）的股票未来截面收益更低。",
+  "expression": "rank(volume / ts_mean(volume, 20))",
+  "state": "failed_fullcheck",
+  "status": "rejected",
+  "rejection": {
+    "factor_id": "f_20260901_006",
+    "family": "liquidity",
+    "reason_code": "gate_fail",
+    "detail": "gate_fail: worst_seg_ok,pbo_ok",
+    "ts": "2026-09-01 13:56:59"
+  },
+  "next_change": null,
+  "source": "live_results.jsonl + rejection_log.jsonl",
+  "live_sha256": "685e3f31a82eeaf4258943b8191688c3cc0aa15b039390d35fed2698369f0b61"
+}

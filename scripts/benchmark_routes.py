@@ -1,7 +1,7 @@
 """三路线对照实验 (复审优先级 5): 等预算 LLM vs 随机 DSL vs 规则模板.
 
 公平性设计:
-  * 三路线各生成 N 个候选(同一探索预算), 同一数据(D3 真实面板),
+  * 三路线各尝试 N 次(同一探索预算), 同一数据(D3 真实面板),
     同一评估协议(同 OrchestratorConfig → 同 protocol_hash)。
   * 全部候选过同一全链闸门(编译/前视/预筛/fullcheck), 统计各阶段通过率。
   * 不开 holdout(不消耗一次性封存) —— 对照实验只比较"生成路线"的候选质量。
@@ -16,12 +16,10 @@
   * template   : 经典因子模板参数扰动(动量/反转/低波/缩量/量比/乖离/波动率/SLP)。
 
 输出: certalpha_runs/route_benchmark/benchmark_summary.json + 对照表打印。
-结论: 若 LLM 路线幸存率/证据质量显著高于随机与模板 → AI 假设生成有边际价值;
-      否则诚实标注"LLM 相对随机/模板无显著优势"。
+摘要只报告明细支持的计数和比较，不推断统计显著性或因果效果。
 """
 from __future__ import annotations
 
-import json
 import os
 import random
 import sys
@@ -31,15 +29,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from certalpha.orchestrator import Orchestrator, OrchestratorConfig, canonical_ast_hash
+from certalpha.orchestrator import Orchestrator, OrchestratorConfig
 from certalpha.panel_loader import build_panel, build_fwd_returns
 from certalpha.prescreen import PrescreenThresholds
 from certalpha.spec import FactorSpec, LabelSpec, Source
 
 from certalpha._paths import CACHE_DIR, RUNS_DIR
+from certalpha.route_benchmark_report import ROUTES, build_summary, encode, replace
 
 OUT_DIR = os.path.join(RUNS_DIR, "route_benchmark")
-BUDGET = 8                 # 每路线候选数(等预算)
 PRESCREEN = PrescreenThresholds(0.01, 0.05, 0.80)
 SEED = 2026
 
@@ -161,6 +159,36 @@ def mk(fid: str, expr: str, params: dict, rationale: str) -> FactorSpec:
                       source=Source(kb_docs=["route_benchmark"]))
 
 
+def run_route(route, budget, propose, evaluate):
+    """One row per attempted proposal; retain repeated expressions and failed ordinals."""
+    rows = []
+    pending = []
+    for i in range(budget):
+        fid = f"{ROUTES[route]}_{i:02d}"
+        row = dict(factor_id=fid, expression=None, pre_passed=None, mean_rankic=None, icir=None)
+        rows.append(row)
+        try:
+            spec = propose(i)
+            spec.factor_id = fid
+            if not isinstance(spec.expression, str) or not spec.expression.strip():
+                raise ValueError("empty expression")
+        except Exception as exc:
+            row.update(status="generation_failed", error_type=type(exc).__name__)
+            continue
+        row["expression"] = spec.expression
+        pending.append((row, spec))
+    for row, spec in pending:
+        try:
+            record = evaluate(spec)
+        except Exception as exc:
+            row.update(status="evaluation_failed", error_type=type(exc).__name__)
+            continue
+        screen = record["stages"].get("prescreen", {})
+        row.update(status=record["status"], pre_passed=screen.get("passed", False),
+                   mean_rankic=screen.get("mean_rankic"), icir=screen.get("icir"))
+    return rows
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
@@ -178,6 +206,8 @@ def main():
         sys.exit(2)
     budget = args.budget
 
+    if budget <= 0 or (not args.llm_real and budget > len(LLM_SPECS)):
+        ap.error("预算必须为正，离线模式不可超过预埋候选数")
     t_all = time.perf_counter()
     bundle = build_panel(CACHE_DIR)
     close = bundle.close[bundle.codes]
@@ -192,137 +222,46 @@ def main():
                              use_global_trial_ledger=False)   # 对照实验不污染全局 trial
     orch = Orchestrator(cfg)
 
-    # 生成三路线候选(等预算)
-    routes = {}
     if args.llm_real:
-        # 真实 AI 驱动: DeepSeek 在线生成假设(需 key)
-        import os as _os
-        if not _os.environ.get("CERTALPHA_API_KEY"):
-            print("--llm-real 需设置 CERTALPHA_API_KEY 环境变量")
-            sys.exit(2)
-        from certalpha.llm_adapter import HypothesisAgent, OpenAICompatClient, ScriptedClient
+        if not os.environ.get("CERTALPHA_API_KEY"):
+            ap.error("--llm-real 需设置 CERTALPHA_API_KEY")
+        from certalpha.llm_adapter import HypothesisAgent, OpenAICompatClient
         from certalpha._paths import NOTES_DIR
-        agent = HypothesisAgent(
-            client=OpenAICompatClient(),
-            notes_dir=NOTES_DIR if args.llm_rag else "")   # --llm-rag: 接知识库
-        routes["llm"] = []
-        prior: list[dict] = []                              # 多样性注入: 已生成候选
-        for i in range(budget):
-            try:
-                s = agent.propose(prior, seq=i + 1,
-                                  prior_candidates=prior)
-                s.factor_id = f"llm_{i:02d}"
-                routes["llm"].append(s)
-                prior.append({"expression": s.expression, "params": s.params})
-            except Exception as e:  # noqa: BLE001
-                print(f"  [llm-real] round {i + 1} propose 失败: {str(e)[:80]}")
-        n_uniq = len({s.expression for s in routes["llm"]})
-        print(f"  [llm-real] 在线生成 {len(routes['llm'])}/{budget} 个假设"
-              f" (rag={args.llm_rag}, 独特表达式={n_uniq})")
+        agent = HypothesisAgent(client=OpenAICompatClient(), notes_dir=NOTES_DIR if args.llm_rag else "")
+        prior = []
+
+        def llm(i):
+            spec = agent.propose(prior, seq=i + 1, prior_candidates=prior)
+            prior.append({"expression": spec.expression, "params": spec.params})
+            return spec
     else:
-        # 离线 LLM 模拟: 预埋研报启发假设(ScriptedClient 回放, 可复现)
-        routes["llm"] = [
-            mk(f"llm_{i:02d}", expr, params, rationale)
-            for i, (_, expr, params, rationale) in enumerate(LLM_SPECS[:budget])
-        ]
-    routes["random_dsl"] = []
-    for i in range(budget):
-        expr = random_dsl(rng)
-        routes["random_dsl"].append(
-            mk(f"rnd_{i:02d}", expr, {}, "随机白名单DSL组合"))
-    routes["template"] = []
-    for i in range(budget):
+        def llm(i):
+            _, expr, params, rationale = LLM_SPECS[i]
+            return mk(f"llm_{i:02d}", expr, params, rationale)
+
+    def template(i):
         name, tpl = TEMPLATES[i % len(TEMPLATES)]
         w = rng.choice(TEMPLATE_WINDOWS)
-        routes["template"].append(
-            mk(f"tpl_{i:02d}", tpl.format(w=w), {"window": w, "family": name},
-               f"经典模板 {name}"))
+        return mk(f"tpl_{i:02d}", tpl.format(w=w), {"window": w, "family": name}, f"经典模板 {name}")
 
-    # 跑全链, 统计各阶段通过数
-    stats = {}
-    details = {}
-    for route, specs in routes.items():
-        n = len(specs)
-        pass_pre = pass_full = pass_all = 0
-        surv_ics = []
-        route_detail = []
-        for s in specs:
-            r = orch.process(s, panel, fwd)
-            st = r["stages"]
-            pre = st.get("prescreen", {}).get("passed", False)
-            fc = st.get("fullcheck", {})
-            v = r["status"]
-            if pre:
-                pass_pre += 1
-            if v == "passed":
-                pass_full += 1
-                pass_all += 1
-                ic = st.get("prescreen", {}).get("mean_rankic", 0.0)
-                surv_ics.append(ic)
-            elif v == "needs_revision":
-                pass_full += 1          # 过闸但证据不足(DSR inconclusive)
-            route_detail.append({
-                "factor_id": s.factor_id, "expression": s.expression,
-                "status": v, "pre_passed": pre,
-                "mean_rankic": st.get("prescreen", {}).get("mean_rankic"),
-                "icir": st.get("prescreen", {}).get("icir"),
-            })
-        stats[route] = {
-            "n_candidates": n,
-            "pre_screen_pass": pass_pre,
-            "pre_screen_rate": round(pass_pre / n, 3),
-            "fullcheck_pass_or_revision": pass_full,
-            "survivors(passed)": pass_all,
-            "survivor_rate": round(pass_all / n, 3),
-            "survivor_mean_ic": round(sum(surv_ics) / len(surv_ics), 4) if surv_ics else None,
-            "survivor_ic_list": [round(x, 4) for x in surv_ics],
-        }
-        details[route] = route_detail
-        print(f"[{route}] {stats[route]}")
-
-    # 结论: AI 边际价值 —— 对比"过预筛率"与"幸存率", 并看假设多样性
-    llm_pre = stats["llm"]["pre_screen_pass"]
-    rnd_pre = stats["random_dsl"]["pre_screen_pass"]
-    tpl_pre = stats["template"]["pre_screen_pass"]
-    llm_surv = stats["llm"]["survivors(passed)"]
-    rnd_surv = stats["random_dsl"]["survivors(passed)"]
-    tpl_surv = stats["template"]["survivors(passed)"]
-    llm_passed_exprs = {it["expression"] for it in details["llm"] if it["pre_passed"]}
-    tpl_passed_exprs = {it["expression"] for it in details["template"] if it["pre_passed"]}
-    if llm_surv > max(rnd_surv, tpl_surv):
-        conclusion = ("LLM 路线幸存数高于随机/模板, 假设生成有正向边际价值")
-    elif (llm_pre + tpl_pre) > rnd_pre and llm_pre > 0:
-        div = (f"; LLM 过预筛假设多样性({len(llm_passed_exprs)} 个不同表达式)"
-               f"优于模板({len(tpl_passed_exprs)} 个, 参数扰动重复)")
-        conclusion = (f"有经济学先验的路线(LLM {llm_pre}/{budget}, 模板 {tpl_pre}/{budget})"
-                      f"各有候选过预筛, 而随机 DSL {rnd_pre}/{budget} 无 —— "
-                      "研报启发/模板假设比纯随机组合更可能通过预筛"
-                      f"(过预筛率 {max(llm_pre, tpl_pre)}/{budget} vs 0/{budget})"
-                      f"{div}; 但三路线均无幸存因子, 严格闸门对三路线一致 —— "
-                      "AI 边际价值体现在生成可检验假设的效率与多样性, "
-                      "而非直接产出幸存因子(需更大预算复验)")
-    else:
-        conclusion = ("LLM 与随机/模板过预筛率无显著差异, AI 假设生成的边际价值"
-                      "在当前预算下未显著优于基准 —— 需更大预算或更细粒度对比")
-
-    summary = {
-        "note": "等预算三路线对照: 同一数据/同一协议/同一闸门; 不开 holdout(不消耗封存)",
+    generators = {"llm": llm, "random_dsl": lambda i: mk(f"rnd_{i:02d}", random_dsl(rng), {},
+                                                         "随机白名单DSL组合"), "template": template}
+    details = {k: run_route(k, budget, generators[k], lambda spec: orch.process(spec, panel, fwd))
+               for k in ROUTES}
+    raw = encode(details)
+    summary = build_summary(raw, {
+        "note": "同一开发期数据、评估协议与尝试预算，未开启最终封存测试。",
         "budget_per_route": budget,
         "llm_mode": "real_deepseek" if args.llm_real else "offline_scripted(预埋研报启发假设, 可复现)",
+        "llm_rag": args.llm_rag,
         "profile": "legacy_reproduction(对照用, 不开严格约束/不开holdout)",
-        "stats": stats,
-        "conclusion": conclusion,
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    }
+    })
     out = Path(OUT_DIR)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "benchmark_summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    (out / "benchmark_details.json").write_text(
-        json.dumps(details, ensure_ascii=False, indent=1), encoding="utf-8")
-
-    print("\n== 对照结论 ==")
-    print(conclusion)
+    replace(out / "benchmark_details.json", raw)
+    replace(out / "benchmark_summary.json", encode(summary))
+    print(summary["conclusion"])
     print(f"== 完成 {time.perf_counter()-t_all:.1f}s, 产出见 {OUT_DIR} ==")
 
 

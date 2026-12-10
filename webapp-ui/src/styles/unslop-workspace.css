@@ -1,0 +1,35 @@
+/* CertAlpha desktop: quiet controls, clear evidence, consistent reading rhythm. */
+.research-page { min-width: 0; }
+.research-page h1 { letter-spacing: 0; line-height: 1.35; }
+.workspace-shell .brand-mark { background: var(--color-brand); box-shadow: none; }
+.workspace-sidebar nav .workspace-nav-group button { min-height: 40px; }
+.workspace-nav-group + .workspace-nav-group { margin-top: 24px; }
+.workspace-sidebar nav .workspace-nav-group button[aria-current='page'] { font-weight: 600; }
+.research-page :is(input, select, textarea) { min-height: 36px; }
+.research-page :is(input, select, textarea):focus-visible { outline-offset: 2px; }
+.research-page :is(table, dd, .font-mono) { font-variant-numeric: tabular-nums; }
+.research-page :is(th, td) { line-height: 1.5; }
+.research-page [role='tablist'] { gap: 24px; }
+.research-page [role='tab'] { min-height: 40px; }
+.runs-intro { display:flex; align-items:end; justify-content:space-between; gap:16px; padding:4px 0 12px; }
+.runs-intro h1 { color:var(--color-ink); font-size:22px; font-weight:600; }
+.runs-intro p { color:var(--color-muted); font-size:13px; margin-top:4px; }
+.runs-intro > span { color:var(--color-muted); font-size:12px; white-space:nowrap; }
+[data-research-page='runs'] > div > section { min-width:0; }
+[data-research-page='runs'] :is(input,select) { margin-block:2px; }
+[data-research-page='runs'] .runs-intro + section { border-top:2px solid var(--color-brand); }
+[data-research-page='chat'] { height:100%; }
+[data-research-page='chat'] .chat-introduction h1 { letter-spacing:0; }
+[data-research-page='rag'] :is(table, [role='list']) { line-height:1.55; }
+[data-research-page='rag'] :is(input, select) { min-height:40px; }
+[data-research-page='paper'] header { padding-bottom:8px; }
+[data-research-page='paper'] [role='tabpanel'] > section { line-height:1.6; }
+[data-research-page='paper'] [role='tabpanel'] input { margin-top:8px; }
+[data-research-page='shadow'] .d2-panel { padding:24px; }
+[data-research-page='shadow'] .d2-metrics dd { font-size:20px; }
+[data-research-page='market'] table { font-variant-numeric:tabular-nums; }
+[data-research-page='market'] :is(th,td) { white-space:nowrap; }
+[data-research-page='history'] :is(input,select) { min-height:40px; }
+[data-research-page='history'] table { font-variant-numeric:tabular-nums; }
+[data-research-page='task'] :is(section, details) { scroll-margin-top:16px; }
+@media (prefers-reduced-motion:reduce) { .research-page *, .workspace-sidebar * { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; } }

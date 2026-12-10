@@ -47,6 +47,15 @@ def test_intraday_event_does_not_erase_real_trading():
     assert row['intraday_suspension']
 
 
+def test_expected_resumption_requires_confirmed_trading_after_finished_halt():
+    finished={'停牌时间':'2026-11-02','停牌截止时间':'2026-11-02',
+              '停牌期限':'停牌一天','预计复牌时间':DAY}
+    row=state(events=[finished])
+    assert row['status']=='STATE_READY' and row['state_kind']=='DATED_TRADING'
+    assert state(events=[finished],dated=[])['status']=='BLOCKED'
+    assert state(events=[{**finished,'预计复牌时间':'2026-11-04'}])['status']=='BLOCKED'
+
+
 @pytest.mark.parametrize('overrides,reason',[
     ({'events':[event('连续停牌')]},'FULL_DAY_SUSPENSION_BUT_DATED_TRADES'),
     ({'st_member':True},'ST_SOURCE_CONFLICT'),
@@ -113,6 +122,34 @@ def test_raw_replay_and_state_tampering(tmp_path):
     assert verified_states(path)==states
     states['rows'][0]['is_suspended']=True;path.write_text(json.dumps(states),encoding='utf-8')
     with pytest.raises(ValueError,match='derivation changed'):verified_states(path)
+
+
+def test_primary_catalog_checked_without_ak_risk_board(tmp_path):
+    from certalpha.st_sources import auxiliary_board, current_members
+    args=evidence(tmp_path)
+    folder=args['roster_path'].parent
+    (folder/'st'/'success.json').unlink()
+    roster=json.loads(args['roster_path'].read_text(encoding='utf8'))['roster']
+    items=[dict(ticker=r['code'],thscode=r['code']+'.SZ',exchange='SZ',name=r['name']) for r in roster]
+    page=dict(structuredContent=dict(code=0,data=dict(timestamp=int(pd.Timestamp(STAMP).timestamp()*1000),item=items)))
+    doc=dict(source='HITHINK_MCP/get_meta_tickers_list',day=DAY,observed_at=STAMP,pages=[page])
+    path=folder/'st_hithink_catalog.json';save(path,doc)
+    states=build_states(**args,st_catalog_path=path)
+    assert states['ready']==2 and states['replay']['st_catalog_path']==str(path)
+    sealed=tmp_path/'sealed.json';save(sealed,states)
+    assert verified_states(sealed)==states
+    assert auxiliary_board(folder/'st',roster,DAY,set())['status']=='UNAVAILABLE'
+    items[0]['name']='*ST示例'
+    with pytest.raises(ValueError,match='ST_SOURCE_CONFLICT'):current_members(doc,roster,DAY)
+    items.pop(0)
+    with pytest.raises(ValueError,match='coverage mismatch'):current_members(doc,roster,DAY)
+
+
+def test_baostock_missing_is_unknown_and_wrong_code_is_rejected():
+    from certalpha.st_sources import historical_entries
+    rows=[dict(code='sz.000001',date=DAY,isST='1',tradestatus='1')]
+    assert list(historical_entries(rows,'sz.000001',[DAY,'2026-11-04']))==[(DAY,True,False),('2026-11-04',None,None)]
+    with pytest.raises(ValueError,match='identity'):list(historical_entries(rows,'sh.000001',[DAY]))
 
 
 @pytest.mark.parametrize('mutation',['wrong_exchange','wrong_date','changed_bytes'])

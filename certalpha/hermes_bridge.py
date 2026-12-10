@@ -88,6 +88,8 @@ class HermesBridge:
         self.resource_roots = {}
         self.load_warnings = []
         self.extra_roots = ([] if root is not None else [
+            Path(__file__).resolve().parents[1] / "skills",
+            Path(_DEV_SKILLS),
             Path(__file__).resolve().parents[1] / "external/nature-skills/skills"])
         self.skills: dict[str, HermesSkill] = {}
         self.loaded = False
@@ -178,7 +180,12 @@ class HermesBridge:
 
     def skills_prompt(self, max_skills: int = 30) -> str:
         """技能清单 → 对话端系统提示片段。"""
-        items = self.list_skills()[:max_skills]
+        items = self.list_skills()
+        priority = ['certalpha-experiment-review', 'certalpha-factor-research',
+                    'certalpha-project-qa', 'market-data-operations',
+                    'hithink-finance', 'pdf-reading']
+        order = {name: idx for idx, name in enumerate(priority)}
+        items = sorted(items, key=lambda item: order.get(item[0], len(priority)))[:max_skills]
         if not items:
             return "(Hermes 技能库不可用或为空)"
         lines = [f"- {n}: {d}" for n, d in items]

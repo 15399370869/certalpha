@@ -7,7 +7,7 @@
     "reserve": "仅当 P1-P9 全绿 + 能力授权在案才执行 P10 (AUTHORIZED+STARTED 原子账本写) 与 P11 (隔离输出根创建); 否则 DENIED 零写 (fail_closed_rule 字面执行)",
     "flags": {"--phase": "check|reserve (默认 check)", "--out": "P11 计划输出隔离根 (check 仅验隔离, 不创建)", "--input-root": "授权输入根 (P6 validate_manifest allowed_roots)"}
   },
-  "implementation": {"cli": "scripts/retired_source_execution_audit.py preflight --scope outer", "registry_key": "production_gates", "gates": "P1-P12 全注册表无条件输出, 单项含 state/pass/evidence"},
+  "implementation": {"cli": "scripts/task5_execution_audit.py preflight --scope outer", "registry_key": "production_gates", "gates": "P1-P12 全注册表无条件输出, 单项含 state/pass/evidence"},
   "gate_order": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12"],
   "fail_closed_rule": "任一检查 fail → 整体 OUTER-PREFLIGHT-FAIL-CLOSED; P1-P9 全绿前禁止写 P10 一次性账本 (输入失败 token 不消费)。",
   "checks": [
@@ -21,7 +21,7 @@
     {"id": "P8", "name": "adapter_certified", "description": "生产 outer adapter 认证完成 (E020_OUTER_ADAPTER_NOT_READY 门; 合成验证不等于生产认证)", "status": "PENDING-ADAPTER-CERT", "fail_closed": true},
     {"id": "P9", "name": "test_isolation", "description": "测试清单隔离 (.runtime 专属目录, G10)", "status": "GREEN", "fail_closed": true},
     {"id": "P10", "name": "single_run_token_write", "description": "一次性账本 AUTHORIZED/STARTED 写入 — 仅可在 P1-P9 全绿后执行 (reserve 阶段专属; check 阶段恒 PENDING-RESERVE)", "status": "PENDING-RESERVE", "fail_closed": true},
-    {"id": "P11", "name": "output_isolation", "description": "输出仅落隔离 evidence root; 零写回项目数据路径 / fusion / holdout; check 阶段只验隔离前置 (root 缺席或空) — status 随 --out 计划根: 隔离于仓库与 retired_source_data 且缺席/空 → PENDING-RESERVE; 仓库内或 retired_source_data 内 → FAIL; E5 起计划根 = ../execution_outer_v1 (joint 生产段显式携带)", "status": "PENDING-RESERVE", "fail_closed": true},
+    {"id": "P11", "name": "output_isolation", "description": "输出仅落隔离 evidence root; 零写回项目数据路径 / fusion / holdout; check 阶段只验隔离前置 (root 缺席或空) — status 随 --out 计划根: 隔离于仓库与 task5_data 且缺席/空 → PENDING-RESERVE; 仓库内或 task5_data 内 → FAIL; E5 起计划根 = ../execution_outer_v1 (joint 生产段显式携带)", "status": "PENDING-RESERVE", "fail_closed": true},
     {"id": "P12", "name": "stop_conditions_ack", "description": "停止条件与回滚方案 (rollback_plan) 被确认并绑定本候选包", "status": "PENDING-AUTHORIZATION", "fail_closed": true}
   ],
   "exit_states": {

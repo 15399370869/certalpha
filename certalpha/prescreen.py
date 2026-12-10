@@ -34,6 +34,7 @@ class PrescreenResult:
     mean_rankic: float = 0.0
     icir: float = 0.0
     coverage: float = 0.0
+    rankic_interval: tuple = ()
     daily_ic_series_mean: float = 0.0
     turnover: float = 0.0            # E-07: 日均单边换手(倍), 0=未计算
     turnover_detail: dict = field(default_factory=dict)  # P1-3: 换手统计明细(零换手日口径)
@@ -394,6 +395,7 @@ def prescreen(
         res.failures.append(f"有效截面日不足({len(ics)}<20)")
         return res
 
+    res.rankic_interval = (str(ics.index[0])[:10], str(ics.index[-1])[:10])
     mean_ic = float(ics.mean())
     std_ic = float(ics.std(ddof=1))
     icir = mean_ic / std_ic if std_ic > 1e-12 else 0.0

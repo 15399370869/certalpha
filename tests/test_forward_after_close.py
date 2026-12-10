@@ -86,9 +86,10 @@ def test_single_instance_lock(tmp_path):
 
 def empty_ledger(root):
     with sqlite3.connect(root/'accounts.sqlite3') as db:
-        for table in ('accounts','inputs','signals'):
+        for table in ('accounts','inputs'):
             db.execute('CREATE TABLE '+table+'(id TEXT)')
-        db.execute('CREATE TABLE settlements(body TEXT)')
+        for table in ('signals','settlements'):
+            db.execute('CREATE TABLE '+table+'(day TEXT,account TEXT,body TEXT,PRIMARY KEY(day,account))')
         db.execute('CREATE TABLE audit(seq INTEGER,at TEXT,status TEXT,body TEXT)')
 
 

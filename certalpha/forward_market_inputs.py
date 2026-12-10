@@ -164,12 +164,22 @@ def assemble(report_path, roster_path, csmar_dir, out, *, warmup=270, retained_c
                     if ex in events:raise ValueError('duplicate corporate event')
                     event_hash=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest()
                     events[ex]=dividend(row,code,row.get('source_ref') or 'Baostock/query_dividend_data/'+event_hash)
+            rights_path=folder/'historical_rights.json'
+            rights_history={}
+            if rights_path.exists():
+                for right in read(rights_path):
+                    ex=right['date']
+                    if right['instrument']!=code or ex in rights_history or ex in events:
+                        raise ValueError('invalid or conflicting historical rights receipt')
+                    rights_history[ex]=right
             hist=anchors.get(code,pd.DataFrame());frames=[];prev_raw=prev_adj=None;overlap=0
             anchor_end=str(hist.index.max()) if not hist.empty else stock['listed_date']
             for change in records(folder/'adjust.json'):
                 ex=change.get('dividOperateDate','')
                 if anchor_end<ex<=day and ex not in events:
                     raise ValueError('unexplained adjustment event: '+ex)
+            if set(rights_history)-set(hist.index):
+                raise ValueError('historical rights lacks CSMAR adjusted price anchor')
             # Scan all captured bars, then retain the fixed 270-session warm-up.
             # An existing security needs a real CSMAR anchor, never an arbitrary scale.
             if hist.empty and (stock['listed_date']<str(bars.index[0]) or stock['listed_date']<start):
@@ -192,6 +202,12 @@ def assemble(report_path, roster_path, csmar_dir, out, *, warmup=270, retained_c
                         if not np.isclose(raw['amount'],number(bar['amount'],'amount'),rtol=1e-6,atol=1):
                             raise ValueError('CSMAR/CNY-turnover overlap mismatch: '+date)
                         overlap+=1
+                    if date in rights_history:
+                        right=rights_history[date]
+                        if prev_adj is None or bar is None or not np.isclose(
+                                prev_adj*raw['close']/number(right['theoretical_reference'],'rights reference'),
+                                adjusted,rtol=2e-6,atol=2e-6):
+                            raise ValueError('CSMAR historical rights adjusted return mismatch')
                     if prev_raw is not None and bar is not None and date in events:
                         # Historical CSMAR adjusted prices independently anchor
                         # actual shareholder entitlement. Exchange reference may

@@ -4,7 +4,7 @@
  "generated_at_utc": "2026-10-01T15:54:45Z",
  "generator": "scripts/build_execution_preflight.py",
  "protocol": {
-  "id": "retired_source_execution_cost_v1_2",
+  "id": "task5_execution_cost_v1_2",
   "path": "docs\\execution_protocol_v1.2.json",
   "sha256": "4b5c53781270f0c8db7893e10144dd340a166e87cfc2ad7df692a68c875ab3b3",
   "md_pin_match": true
@@ -57,7 +57,7 @@
    "name": "数据纯度与PIT (E005错期fail-closed)",
    "sources": {
     "test_execution_core.py": "pass 23/23",
-    "test_retired_source_masks.py": "pass 22/22"
+    "test_task5_masks.py": "pass 22/22"
    },
    "status": "PASS"
   },

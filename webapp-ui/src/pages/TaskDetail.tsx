@@ -1,3 +1,5 @@
+import {ObservationLinks} from '../components/ObservationLinks'
+import { RunDiagnostics } from '../components/RunDiagnostics'
 // 任务详情页(方案 §10): 一个 runId 的七段式解释
 // 1 想解决什么金融问题 → 2 机制说明与来源状态 → 3 假设如何转成公式 → 4 已完成哪些检查
 // → 5 哪一步通过或拒绝 → 6 当前能得出什么结论 → 7 下一步需要用户授权什么
@@ -109,6 +111,7 @@ export function TaskDetailPage() {
   useEffect(() => { void load() }, [load])
 
   // 表达式就绪后再取生命周期(阶段/相似候选 → 重复试探检测)
+  const observationRefs=rep?.factor?.observationRefs??rep?.factor?.params?.observationRefs??[]
   const expr = rep?.factor?.expression ?? row?.factor?.expression ?? ''
   useEffect(() => {
     if (!expr) { setLife(null); return }
@@ -182,6 +185,7 @@ export function TaskDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
+      <ObservationLinks refs={observationRefs}/>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => goto('history')}
                 className="inline-flex items-center gap-1 rounded border border-line px-2 py-1 text-xs text-muted hover:text-brand">
@@ -215,6 +219,8 @@ export function TaskDetailPage() {
         </div>
       )}
       {!rep && !err && <div className="text-sm text-muted">加载中…</div>}
+
+      <RunDiagnostics runId={rid} />
 
       {rep && (
         <>
@@ -338,7 +344,7 @@ export function TaskDetailPage() {
           <Sec n={7} title="下一步需要用户授权什么">
             {active && <p className="text-xs text-warn">任务进行中：可取消；取消后子进程树会被清理，不消耗后续预算。</p>}
             {!active && verdict === 'prescreen_passed' && (
-              <p className="text-xs">预筛已过 → <span className="text-brand">严格确认需另行授权</span>（因子实验室 → 确认队列）。授权绑定候选版本：改公式/范围后原授权作废。</p>
+              <p className="text-xs">预筛已过 → <span className="text-brand">严格确认需另行授权</span>（按任务的确认流程）。授权绑定候选版本：改公式/范围后原授权作废。</p>
             )}
             {!active && verdict === 'prescreen_rejected' && (
               <p className="text-xs">预筛拒绝 → 不自动调参重试。修正方向/数据后属新候选版本，须重新走证据与授权。</p>
@@ -390,7 +396,6 @@ export function TaskDetailPage() {
       {/* 快捷跳转 */}
       <div className="flex flex-wrap gap-3 text-xs">
         <button className="text-brand underline" onClick={() => goto('chat')}>回到 AI 对话</button>
-        <button className="text-brand underline" onClick={() => goto('evidence')}>研究证据导览</button>
         {row && <button className="text-brand underline" onClick={() => openTask(row.runId)}>刷新本页</button>}
       </div>
     </div>

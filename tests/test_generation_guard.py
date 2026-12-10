@@ -100,7 +100,12 @@ class Tests(unittest.TestCase):
         d=payload(w=50)
         self.assertIn('INSUFFICIENT_WARMUP',self.check(d)['issues'])
     def test_revision_same_bound_context(self):
-        bad=payload(expression='rank(ts_mean(volume,5))');client=ScriptedClient([bad,payload()])
+        bad=payload(expression='rank(ts_mean(volume,5))');good=payload()
+        for candidate in (bad,good):
+            candidate['params']['direction']=1
+            candidate['params']['trading_design'].update(schema='trading-design/v2',
+                selection={'method':'top_k','top_n':20,'weighting':'equal'})
+        client=ScriptedClient([bad,good])
         a=HypothesisAgent(client,generation_contract=self.c);a._fetch_web_evidence=lambda q:[]
         out=a.propose([],1,data_source='csmar')
         self.assertEqual(len(client.calls),2);self.assertEqual(out.expression,payload()['expression'])

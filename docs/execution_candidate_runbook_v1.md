@@ -10,12 +10,12 @@
 > 一律 fail-closed 拒绝（已由 `tests/test_execution_c3_gates.py::test_g13_authorization_gates`
 > 验证：无 token / 伪 token / 有 token 无授权 全部 rc=1）。
 >
-> 协议版本：**v1.2**（`retired_source_execution_cost_v1_2`；场景枚举冻结版，数据输入契约条款自 v1.1 逐字继承）。v1 因印花税单位错误已 superseded，
+> 协议版本：**v1.2**（`task5_execution_cost_v1_2`；场景枚举冻结版，数据输入契约条款自 v1.1 逐字继承）。v1 因印花税单位错误已 superseded，
 > 见 `docs/execution_protocol_v1_erratum.md`；v1 旧哈希禁止用于任何真实运行。
 
 - 阶段定位：规格 §11 C4（真实 OOF apply 候选包）；上一阶段 C3 已退出（G8/G12/G13 全绿）。
 - 活动候选包：`docs/evidence/execution-outer-candidate-v3`（当前活动版本，
-  由 `scripts/retired_source_execution_candidate_pack_v3.py` 构建）。v2 候选包与 v2 构建器
+  由 `scripts/task5_execution_candidate_pack_v3.py` 构建）。v2 候选包与 v2 构建器
   因 P11 输出路径归一化修复被 v3 显式 supersede，**字节冻结为历史证据**
   （三枚冻结 predecessor SHA 钉于 v3 构建器 `V2_EXPECTED`，并登记在
   v3 包内 `candidate_manifest.json` 的 `supersedes` 字段）；v2 保留作历史证据，
@@ -35,8 +35,8 @@
 |---|---|---|---|
 | A1 | 协议重新授权（能力级） | 外部裁决（用户/评委会）在 `execution_protocol_v1.2.json` 的 `amendments` 追加记录，并在 `boundary` 写入 `authorized_capabilities: ["outer_execution_postprocess"]`（能力名显式收窄为"只做事后加工"）与 `explicitly_denied: ["holdout_read", "final_read"]`；重钉 md 交叉哈希 | **未授权（缺 authorized_capabilities）** |
 | A2 | scope token 签发 + 一次性账本 | `gates_authorization.scope_token_sha256_prefix` 写入协议并由裁决方签发一次性 token（token 绑定 capability=`outer_execution_postprocess`、协议新哈希、prediction/market manifest SHA、output_dir、run_id、max_runs=1、有效期）；运行期账本 `docs/execution_score_once.jsonl` 按 AUTHORIZED→STARTED→PUBLISHED→CONSUMED 记事件，**同 token 再授权拒绝（不可重放，账本只存 sha256 前 16 位指纹）** | **未签发** |
-| A3 | 数据权限 | 只读挂载 outer 预测与行情；不写回任何项目路径；不触碰 `retired_source_data/fusion/STATE.json` 与收尾冻结件 | 待执行时核验 |
-| A4 | preflight 全绿 | `retired_source_execution_audit.py preflight --scope outer --phase check --out "$(cd .. && pwd -W)/execution_outer_v1" --scope-token <token> --official <official文件>` rc=0，且 `scope_gate.detail.outer == "allowed"`（E6 复核 2026-09-29：缺 `--scope outer` 会落 synthetic 默认而 rc=0 **假绿**；`--out` 相对 `..` 形态被 P11 判"仓内"而恒 FAIL，**须运行期绝对路径且 Git-Bash 用 `pwd -W`**——实测对照见 §3 注与命令计划「E6 复核登记」复核 1/3） | **当前必然 rc=1（设计如此）** |
+| A3 | 数据权限 | 只读挂载 outer 预测与行情；不写回任何项目路径；不触碰 `task5_data/fusion/STATE.json` 与收尾冻结件 | 待执行时核验 |
+| A4 | preflight 全绿 | `task5_execution_audit.py preflight --scope outer --phase check --out "$(cd .. && pwd -W)/execution_outer_v1" --scope-token <token> --official <official文件>` rc=0，且 `scope_gate.detail.outer == "allowed"`（E6 复核 2026-09-29：缺 `--scope outer` 会落 synthetic 默认而 rc=0 **假绿**；`--out` 相对 `..` 形态被 P11 判"仓内"而恒 FAIL，**须运行期绝对路径且 Git-Bash 用 `pwd -W`**——实测对照见 §3 注与命令计划「E6 复核登记」复核 1/3） | **当前必然 rc=1（设计如此）** |
 | A5 | 测试清单隔离 | preflight `test_manifest_isolation.pass=true`（清单在 `.runtime/test-manifests`，不落共享 `data/manifests`） | 取决于最近一次全量 run |
 | A6 | 单次运行声明 | 执行者书面确认：只跑一次，结果无论好坏均原样披露，不做参数回调 | 未确认 |
 
@@ -62,14 +62,14 @@
 #   (isolated=false) ⇒ P11 恒 FAIL (复核 3); 文档禁写死本机盘路径 (包门 CP-7) ⇒ 用
 #   "$(cd .. && pwd -W)/execution_outer_v1"。Git-Bash 必须 `pwd -W` (原生 D:/): 裸 `pwd`
 #   得 /d/…, 原生 Python 视为非绝对并继承盘符 ⇒ planned_root 静默改址 D:\d\…。
-python scripts/retired_source_execution_audit.py preflight \
+python scripts/task5_execution_audit.py preflight \
     --scope outer --phase check \
     --out "$(cd .. && pwd -W)/execution_outer_v1" \
     --scope-token <授权签发的token> --official <official_gross文件路径>
 
 # 步骤1 — 单次 outer 运行 (授权后; scenario=outer 走三道闸)
 #   --out evidence_execution/ = 证据包落点 (与步骤0 的绝对隔离输出根 execution_outer_v1 分列)
-python scripts/retired_source_execution_audit.py run \
+python scripts/task5_execution_audit.py run \
     --scenario outer --scope-token <token> \
     --out evidence_execution/ \
     --top-pct <协议 selection 缺省> --capital-cny <协议 capital_grid 情景> \
@@ -78,7 +78,7 @@ python scripts/retired_source_execution_audit.py run \
     --commission-rate-bps 2.5 --min-commission-cny 5
 
 # 步骤2 — 证据包校验 (G11: 产物/policy/代码/输入哈希)
-python scripts/retired_source_execution_audit.py verify \
+python scripts/task5_execution_audit.py verify \
     --root evidence_execution/ --name exec-outer
 
 # 步骤3 — 报告产出: 包内 report.html 与 metrics.json 同源 (禁止二次录入数字)
@@ -106,4 +106,4 @@ holdout/final / 云 replay / 消费第5批；用真实 outer 成本后结果挑�
 拿到授权」这件事变成**一条可核验命令链**——授权未至，链条空转，rc=1 即是它在正常工作。
 
 ---
-*v1.2 · 2026-09-28 · 协议 retired_source_execution_cost_v1_2（数据契约条款继承 v1.1）· 只备命令不执行 · 无真实结果文件*
+*v1.2 · 2026-09-28 · 协议 task5_execution_cost_v1_2（数据契约条款继承 v1.1）· 只备命令不执行 · 无真实结果文件*

@@ -94,6 +94,16 @@ FIELD_SEMANTICS: dict[str, dict] = {
     # ---- ratio 派生 (分子分母各自 TTM/点值后相除) ----
     "roe": _f(RATIO, "net_profit_ttm / mean(equity_t, equity_t-4q)", _TTL_FIN,
               "冻结公式: NetProfit_TTM/((Equity_t+Equity_{t-4Q})/2); 任一缺失→缺失"),
+    "roa": _f(RATIO, "consolidated_net_profit_ttm / mean(total_assets_t, total_assets_t-4q)",
+              _TTL_FIN, "CSMAR按匹配报告期和披露版本计算；static/demo读取供应商原字段",
+              unit="ratio", currency="none"),
+    "adj_net_profit": _f(FLOW, "provider_reported", _TTL_FIN, "static/demo 供应商扣非净利润"),
+    **{k: _f(RATIO, "provider_reported", _TTL_FIN, "static/demo 供应商原字段",
+             unit="ratio", currency="none")
+       for k in ("asset_turnover", "debt_equity", "equity_multiplier", "net_margin",
+                 "np_growth", "ocf_to_np", "rev_growth", "roe_adj")},
+    "cfps": _f(RATIO, "provider_reported", _TTL_FIN, "static/demo 供应商每股经营现金流",
+               unit="CNY/share"),
     "debt_ratio": _f(RATIO, "total_liab / total_assets", _TTL_FIN),
     "gross_margin": _f(RATIO, "(revenue_ttm - op_cost_ttm) / revenue_ttm", _TTL_FIN),
     "bps": _f(RATIO, "equity_parent / shares", _TTL_FIN),
@@ -112,16 +122,8 @@ FIELD_SEMANTICS: dict[str, dict] = {
                    "PIT: 按 ImplementDate as-of, 切换日之前用旧行业"),
 }
 
-# 能力合同 held_back 字段 (static 挂载可读, AI 不可生成) — 合同语义非数据缺失 (坑7)
-HELD_BACK_FIELDS = (
-    "adj_net_profit", "asset_turnover", "cfps", "debt_equity",
-    "equity_multiplier", "net_margin", "np_growth", "ocf_to_np",
-    "rev_growth", "roa", "roe_adj",
-)
-for _hb in HELD_BACK_FIELDS:
-    FIELD_SEMANTICS.setdefault(
-        _hb, _f(RATIO, "held_back_by_contract", _TTL_FIN,
-                "合同 generatable 排除: 可读不可生成 (非数据缺失)"))
+# 合同保留此状态字段，当前没有已挂载但禁止编译的财务字段。
+HELD_BACK_FIELDS: tuple[str, ...] = ()
 
 
 def classify_field(field: str) -> str:

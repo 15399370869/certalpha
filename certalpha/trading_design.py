@@ -4,13 +4,16 @@ from datetime import datetime,timezone
 from pathlib import Path
 from .evaluation_protocol import content_hash
 
-VERSION='trading-design/v1'
+VERSION='trading-design/v2'
 PROMPT='''
-[生成期交易设计 v1]
-params.trading_design 必填：schema=trading-design/v1，label_horizon_days（预测期限），
+[生成期交易设计 v2]
+params.trading_design 必填：schema=trading-design/v2，label_horizon_days（预测期限），
 expected_holding_days（计划持有/再平衡周期，不保证实际退出），rebalance_days，
 signal_update_days（信号更新间隔），smoothing={method:none或sma,window:正整数}，
 buffer={method:none}，cost_assumption_ref（本轮给定成本假设引用）。
+selection={method:top_k,top_n:1至100的整数,weighting:equal} 必填，明确该因子的选股数量。
+params.direction 必填且只能为 1 或 -1，表示原公式高分或低分买入。
+持股数量和周期必须结合该因子的经济机制设定，并在 economic_rationale 中说明。
 当前执行器要求 expected_holding_days=rebalance_days；不支持的退出/缓冲规则不得声称已执行。
 none 的 window=1；sma 仅使用当时及之前信号。成本来源由账本校验器决定，模型不能填写为已核实。
 同公式不同周期/平滑/缓冲均为独立试验，不允许只保留最优配置。
@@ -19,7 +22,15 @@ none 的 window=1；sma 仅使用当时及之前信号。成本来源由账本�
 def validate_design(value):
     d=json.loads(json.dumps(value,allow_nan=False))
     keys={'schema','label_horizon_days','expected_holding_days','rebalance_days','signal_update_days','smoothing','buffer','cost_assumption_ref'}
-    if not isinstance(d,dict) or set(d)!=keys or d['schema']!=VERSION:raise ValueError('Incomplete trading design contract')
+    if not isinstance(d,dict):raise ValueError('Incomplete trading design contract')
+    if d.get('schema') == VERSION:
+        keys.add('selection')
+        selection = d.get('selection')
+        if (not isinstance(selection,dict) or set(selection) != {'method','top_n','weighting'}
+                or selection['method'] != 'top_k' or selection['weighting'] != 'equal'
+                or type(selection['top_n']) is not int or not 1 <= selection['top_n'] <= 100):
+            raise ValueError('Invalid factor selection strategy')
+    if set(d)!=keys or d['schema'] not in {VERSION,'trading-design/v1'}:raise ValueError('Incomplete trading design contract')
     for k in ('label_horizon_days','expected_holding_days','rebalance_days','signal_update_days'):
         if type(d[k]) is not int or not 1<=d[k]<=252:raise ValueError('Invalid trading period: '+k)
     if d['expected_holding_days']!=d['rebalance_days']:raise ValueError('Unsupported independent holding/exit schedule')

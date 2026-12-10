@@ -57,7 +57,8 @@ def connection(root):
     return db
 
 
-def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_000, first_signal_date=None):
+def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_000,
+             first_signal_date=None, derive_warmup=False, history_window_sessions=None, statistical_family_size=None, seal_next_session=False):
     root = Path(root)
     m = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     features = m['features']
@@ -76,14 +77,18 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
     if not future:
         raise ValueError('calendar has no future session')
     first = first_signal_date or future[0]
-    if first not in sessions or first < today:
+    from .forward_signal_timing import seal_allowed
+    timing_guard={'sessions':sessions,'signal_seal_policy':{'kind':'next_session_preauction'}}
+    allowed_overnight=seal_next_session and first in sessions and seal_allowed(timing_guard,first,now)
+    if first not in sessions or (first < today and not allowed_overnight):
         raise ValueError('first signal session must be today or later, never backdated')
     ref = 'portfolio_execution@6.0.0'
     contract = dict(schema='single-factor-forward-accounts/v1', registered_at_utc=now.isoformat(),
         first_signal_date=first, sessions=sessions, calendar_sha256=sha(calendar_path),
         source_manifest_sha256=sha(manifest_path), factor_count=len(features),
         factors=[dict(id=f['feature_id'], expression=f['expression'],
-                      kind='public' if f.get('library') else 'mined', direction=1) for f in features],
+                      kind='public' if f.get('library') else 'mined', direction=f.get('direction', 1),
+                      **({'trading_design': f['trading_design']} if 'trading_design' in f else {})) for f in features],
         direction_rule='literal frozen expression, higher score bought; never flip after observing outcomes',
         universe_rule='daily current SH/SZ A-share exchange lists, excluding delisting; retained holdings never deleted',
         initial_roster_is_not_permanent=True, warmup_sessions=270,
@@ -94,7 +99,33 @@ def register(root, manifest_path, calendar_path, *, top_n=30, capital_cny=1_000_
         label_horizon=5, statistical_family_size=len(features), formal_delta_u=None,
         live_trading_authorized=False, future_profitability_established=False,
         simulation_scope='daily-bar simulated fills under frozen costs, not real brokerage or auction fills')
+    if derive_warmup:
+        from .d2_input_assembly import history_requirement
+        formula_sessions = history_requirement(m, buffer_sessions=0, strict=True)['formula_sessions']
+        # The execution engine reads the 20 observations preceding the signal row.
+        execution_sessions = 21
+        contract['warmup_sessions'] = max(formula_sessions, execution_sessions)
+        contract['warmup_basis'] = dict(formula_sessions=formula_sessions, execution_sessions=execution_sessions)
+    if history_window_sessions is not None:
+        from .d2_input_assembly import history_requirement
+        formula_sessions = history_requirement(m, buffer_sessions=0, strict=True)['formula_sessions']
+        if type(history_window_sessions) is not int or history_window_sessions < max(formula_sessions,21):
+            raise ValueError('history window is below formula/execution requirements')
+        contract['warmup_sessions'] = history_window_sessions
+        contract['warmup_basis'] = dict(formula_sessions=formula_sessions, execution_sessions=21)
+        contract['history_policy'] = dict(max_sessions=history_window_sessions, older_history='leave_missing',
+            historical_backtest_fill=False, insufficient_factor_window='skip_before_registration',
+            skipped_factors=m.get('history_window_selection',{}).get('skipped',[]))
+    if statistical_family_size is not None:
+        if type(statistical_family_size) is not int or statistical_family_size < len(features):
+            raise ValueError('statistical family cannot be smaller than retained factors')
+        contract['statistical_family_size'] = statistical_family_size
+    if seal_next_session:
+        contract['signal_seal_policy']=dict(kind='next_session_preauction',cutoff='09:15 Asia/Shanghai',market_date='input panel final exchange session',actual_seal_time='record actual UTC timestamp')
+        contract['timing']='after market close through strictly before next exchange-session 09:15; actual seal timestamps retained'
     contract['sha256'] = content_hash(contract)
+    for factor in contract['factors']:
+        factor_execution(contract, factor)
     root.mkdir(parents=True, exist_ok=False)
     (root/'contract.json').write_text(dumps(contract), encoding='utf-8')
     (root/'source_factor_manifest.json').write_bytes(Path(manifest_path).read_bytes())
@@ -155,7 +186,8 @@ def validate_bundle(bundle_path, contract):
         raise ValueError('invalid panel dates')
     day = str(panel.index[-1].date())
     local = clock().astimezone(ZoneInfo('Asia/Shanghai'))
-    if day != local.date().isoformat() or local.strftime('%H:%M') < '15:30':
+    from .forward_signal_timing import seal_allowed
+    if not seal_allowed(contract,day,local):
         raise ValueError('only actual current-session after-close capture; no backdated signals')
     if day not in contract['sessions'] or day < contract['first_signal_date']:
         raise ValueError('outside frozen prospective calendar')
@@ -196,6 +228,20 @@ def validate_bundle(bundle_path, contract):
     return panel, actions, receipt
 
 
+def factor_execution(contract, factor):
+    execution = dict(contract['execution'])
+    if 'trading_design' in factor:
+        from .trading_design import validate_design
+        design = validate_design(factor['trading_design'])
+        execution['rebalance_days'] = design['rebalance_days']
+        if 'selection' in design:
+            execution['top_n'] = design['selection']['top_n']
+        execution['trading_design'] = design
+    if type(factor['direction']) is not int or factor['direction'] not in (-1, 1):
+        raise ValueError('invalid frozen factor direction')
+    return execution
+
+
 def compute_signals(panel, factors, top_n):
     fields = {k:panel[k].astype(float) for k in ['open','high','low','close','volume','amount']}
     fields['vwap'] = fields['amount']/fields['volume'].replace(0,np.nan)*panel['adjustment_factor'].astype(float)
@@ -206,6 +252,7 @@ def compute_signals(panel, factors, top_n):
     output = {}
     for f in factors:
         try:
+            required = factor_execution({'execution': {'top_n': top_n}}, f)['top_n']
             if f['kind']=='public':
                 values = evaluator.evaluate(f['expression'])
             else:
@@ -216,8 +263,8 @@ def compute_signals(panel, factors, top_n):
                     expression=f['expression']),panel)(panel)
             row = values.iloc[-1].reindex(eligible.index).where(eligible).replace([np.inf,-np.inf],np.nan).dropna()
             signal = {str(k):float(v)*f['direction'] for k,v in row.items()}
-            output[f['id']] = dict(status='SIGNAL_SEALED' if len(signal)>=top_n else 'INSUFFICIENT_SIGNALS',
-                                   scores=signal if len(signal)>=top_n else {}, valid_stocks=len(signal))
+            output[f['id']] = dict(status='SIGNAL_SEALED' if len(signal)>=required else 'INSUFFICIENT_SIGNALS',
+                                   scores=signal if len(signal)>=required else {}, valid_stocks=len(signal))
         except Exception as exc:
             output[f['id']] = dict(status='FACTOR_ERROR', scores={}, error=type(exc).__name__+': '+str(exc))
     return output
@@ -256,7 +303,8 @@ def capture(root, bundle_path):
         db.execute('INSERT INTO inputs VALUES(?,?,?,?,?)',(day,dumps(receipt),raw,history,dumps(actions)))
         at = clock().isoformat()
         # A calculation straddling midnight is not a contemporaneous signal.
-        if clock().astimezone(ZoneInfo('Asia/Shanghai')).date().isoformat()!=day:
+        from .forward_signal_timing import seal_allowed
+        if not seal_allowed(c,day,clock()):
             raise ValueError('signal computation crossed the session date')
         for ident, body in signals.items():
             body.update(day=day,account=ident,sealed_at_utc=at,input_sha256=receipt['sha256'],contract_sha256=c['sha256'])
@@ -305,12 +353,13 @@ def settle(root):
             for entry in saved:
                 s=json.loads(entry['body'])
                 if s['sha256']!=content_hash({k:v for k,v in s.items() if k!='sha256'}):raise ValueError('signal altered')
-                if s['day']<last and pd.Timestamp(s['sealed_at_utc']).tz_convert('Asia/Shanghai').date().isoformat()!=s['day']:
+                from .forward_signal_timing import seal_allowed
+                if s['day']<last and not seal_allowed(c,s['day'],pd.Timestamp(s['sealed_at_utc']).to_pydatetime()):
                     raise ValueError('signal was not sealed on its market day')
                 for code,value in s['scores'].items():scores.at[pd.Timestamp(s['day']),code]=value
             try:
                 result=run_portfolio_execution(scores,main,corporate_actions=actions,history_panel=history,
-                    protocol_ref=c['protocol_ref'],protocol_registry_path=str(Path(root)/'registry.json'),**c['execution'])
+                    protocol_ref=c['protocol_ref'],protocol_registry_path=str(Path(root)/'registry.json'),**factor_execution(c, f))
                 journal=result['trade_journal']
                 old=db.execute('SELECT body FROM settlements WHERE account=? ORDER BY day DESC LIMIT 1',(ident,)).fetchone()
                 previous_hash=None

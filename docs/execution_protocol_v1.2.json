@@ -1,10 +1,10 @@
 {
   "schema_version": "execution-protocol-v1",
-  "protocol_id": "retired_source_execution_cost_v1_2",
+  "protocol_id": "task5_execution_cost_v1_2",
   "frozen_date": "2026-09-28",
   "status": "EXECUTION-DESIGN-FROZEN",
   "supersedes": {
-    "protocol_id": "retired_source_execution_cost_v1_1",
+    "protocol_id": "task5_execution_cost_v1_1",
     "sha256": "d08e05de7f73626aa54a910f8929f15d8c1a9e065f1e2e007ffa0f2adb3129b4",
     "status": "EXECUTION-PROTOCOL-V1.1-SUPERSEDED-BY-V1.2",
     "note": "v1.1 文件保持字节不变作证据; 本 v1.2 为唯一活动协议。v1.2 相对 v1.1 的全部 delta = 场景枚举冻结 + Top1 语义拆分 + metrics 报告 schema + pin_map;数据输入契约条款逐字未变 (deep-equality 测试钉住)。"

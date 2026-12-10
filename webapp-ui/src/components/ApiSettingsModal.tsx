@@ -1,7 +1,7 @@
 // API 设置页 — Hermes ModelsPage 风格: 多 Provider 注册表(可命名接入任意 OpenAI 兼容端点)
 // Provider 卡片: 名称/端点/模型/key尾号 + 激活/测试/删除; 底部新建表单
 import { Bot, Check, KeyRound, Loader2, Pencil, PlugZap, Plus, RefreshCw, ShieldAlert, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { LlmConnectionTest, LlmSettings, ProviderRow } from '../lib/api'
 import { api } from '../lib/api'
 import { Btn, Panel, PanelHead } from '../components/ui'
@@ -29,6 +29,30 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
   const [test, setTest] = useState<LlmConnectionTest | null>(null)
   const [showBoundary, setShowBoundary] = useState(false)
 
+  const baseline=useRef(EMPTY_FORM)
+  const dirty=JSON.stringify(form)!==JSON.stringify(baseline.current)
+  const closeRef=useRef(()=>{})
+  const requestClose=()=>{
+    if(busy)return
+    if(dirty&&!window.confirm('有未保存的设置，确认放弃编辑并关闭？'))return
+    setForm(EMPTY_FORM);baseline.current=EMPTY_FORM;setEditing('');onClose()
+  }
+  closeRef.current=requestClose
+  useEffect(()=>{
+    if(!open||(!dirty&&!busy))return
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
+    const leave=(event:Event)=>{
+      if(busy || (dirty&&!window.confirm('有未保存的设置，确认放弃编辑并离开？'))){event.preventDefault();return}
+      setForm(EMPTY_FORM);baseline.current=EMPTY_FORM;setEditing('');onClose()
+    }
+    window.addEventListener('beforeunload',warn)
+    window.addEventListener('certalpha:navigate',leave)
+    return()=>{
+      window.removeEventListener('beforeunload',warn)
+      window.removeEventListener('certalpha:navigate',leave)
+    }
+  },[open,dirty,busy])
+
   const load = async () => {
     const [rows, settings] = await Promise.all([api.providers(), api.llmSettings()])
     setProviders(rows.providers)
@@ -39,23 +63,26 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
     if (!open) return
     setTest(null); setSaved(''); setErr('')
     load().catch((e) => setErr(`加载设置失败：${String(e.message ?? e)}`))
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fillForm = (p: ProviderRow) => {
+    if(dirty&&!window.confirm('放弃当前未保存的设置并编辑所选渠道？'))return
     setEditing(p.name)
-    setForm({
+    const loaded={
       name: p.name, base_url: p.base_url, api_key: '', model: p.model,
       temperature: p.temperature != null ? String(p.temperature) : '0.7',
       models: (p.models ?? []).join(', '),
       remember_key: Boolean(p.remember_key),
-    })
+    }
+    baseline.current=loaded;setForm(loaded)
     setErr(''); setSaved(''); setTest(null)
   }
 
   const fillSufe = () => {
+    if(dirty&&!window.confirm('放弃当前未保存的设置并载入预设？'))return
     const existing = providers.find((p) => p.base_url.startsWith('https://newapi.sufe.edu.cn/'))
     setEditing(existing?.name ?? '')
     setForm({ ...EMPTY_FORM, name: existing?.name ?? '财大',
@@ -86,7 +113,7 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
         activate,
       })
       setSaved(`${activate ? '已保存并激活' : '已保存'}「${form.name.trim()}」；尚未验证连接`)
-      setForm(EMPTY_FORM); setEditing('')
+      setForm(EMPTY_FORM); baseline.current=EMPTY_FORM; setEditing('')
       await load()
     } catch (e) {
       setErr(String((e as Error).message ?? e))
@@ -139,7 +166,7 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-6"
       role="dialog" aria-modal="true" aria-label="API 设置"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      onClick={(e) => { if (e.target === e.currentTarget) requestClose() }}>
       <div className="w-full max-w-4xl space-y-5">
       {/* 头部 + Provider 卡片列表 */}
       <Panel>
@@ -149,7 +176,7 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
           right={
             <div className="flex items-center gap-2">
               <KeyRound size={15} className="text-muted" aria-hidden />
-              <button type="button" onClick={onClose}
+              <button type="button" onClick={requestClose}
                 className="inline-flex items-center gap-1 rounded border border-line bg-panel2 px-2 py-1 text-xs text-muted transition-colors hover:border-bad/50 hover:text-bad"
                 aria-label="关闭设置">
                 <X size={13} /> 关闭
@@ -209,7 +236,7 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
               <button type="button" onClick={fillSufe} disabled={busy !== ''}
                 className="text-xs text-brand hover:underline disabled:opacity-50">填入财大 NewAPI</button>
               {editing && (
-                <button type="button" onClick={() => { setEditing(''); setForm(EMPTY_FORM); setErr('') }}
+                <button type="button" onClick={() => { if(dirty&&!window.confirm('确认放弃当前编辑？'))return;setEditing(''); setForm(EMPTY_FORM); baseline.current=EMPTY_FORM; setErr('') }}
                   disabled={busy !== ''}
                   className="text-xs text-muted hover:text-bad">取消编辑</button>
               )}

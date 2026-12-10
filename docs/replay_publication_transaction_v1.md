@@ -10,7 +10,7 @@ authorize a cloud run.
 
 ### Plan
 
-`retired_source_replay_publish.py plan` performs all of the following without modifying
+`task5_replay_publish.py plan` performs all of the following without modifying
 the canonical batch:
 
 1. verifies the raw return ZIP SHA and exact v2 manifest member set;
@@ -25,7 +25,7 @@ the canonical batch:
 Example:
 
 ```text
-python scripts/retired_source_replay_publish.py plan BATCH RETURN.zip RETURN.MANIFEST.json \
+python scripts/task5_replay_publish.py plan BATCH RETURN.zip RETURN.MANIFEST.json \
   --expect-zip-sha256 SHA_PRINTED_BY_COLLECTOR --output PLAN.json
 ```
 
@@ -38,7 +38,7 @@ directory, flushes it, atomically replaces the ledger, and verifies the final
 SHA. A repeated identical return produces `NOOP`.
 
 ```text
-python scripts/retired_source_replay_publish.py apply BATCH RETURN.zip RETURN.MANIFEST.json PLAN.json \
+python scripts/task5_replay_publish.py apply BATCH RETURN.zip RETURN.MANIFEST.json PLAN.json \
   --expect-zip-sha256 SHA_PRINTED_BY_COLLECTOR
 ```
 

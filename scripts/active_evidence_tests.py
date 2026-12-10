@@ -87,10 +87,15 @@ def _write_registry(tmp_path: Path, *, status: str = "ACTIVE") -> Path:
     return path
 
 
-def test_project_registry_has_required_fields():
+def test_project_registry_has_required_fields_and_revokes_old_d2_d3():
     registry = load_registry()
+    by_kind = {row["evidence_kind"]: row for row in registry["entries"]}
     for row in registry["entries"]:
         assert REQUIRED_ENTRY_FIELDS.issubset(row)
+    assert by_kind["D2_TEACHER_MODEL"]["status"] == "REVOKED"
+    assert by_kind["D3_EXPLANATORY_DISTILLATION"]["status"] == "REVOKED"
+    assert by_kind["D2_TEACHER_MODEL"]["data_source"] == "retired_task5"
+    assert by_kind["D3_EXPLANATORY_DISTILLATION"]["data_source"] == "retired_task5"
 
 
 def test_revoked_records_stay_excluded_and_isolation_evidence_is_not_published_as_effect():
@@ -103,18 +108,18 @@ def test_revoked_records_stay_excluded_and_isolation_evidence_is_not_published_a
         "active_completed": 1,
         "active_total": 1,
         "rate": 1.0,
-        "excluded_non_active": 0,
+        "excluded_non_active": 2,
     }
     assert summary["notices"] == [{
         "level": "critical",
         "code": "CSMAR_D2_D3_NOT_REBUILT",
-        "message": "旧 retired_source 版本已撤销；CSMAR 新链尚未重新形成教师模型与解释蒸馏证据。",
+        "message": "旧 Task5 版本已撤销；CSMAR 新链尚未重新形成教师模型与解释蒸馏证据。",
     }]
 
 
 def test_confirmation_contract_rejects_revoked_and_unknown_evidence():
-    with pytest.raises(EvidenceRegistryError, match="UNKNOWN_EVIDENCE"):
-        confirmation_evidence({"evidence_refs": ["removed-evidence-id"]})
+    with pytest.raises(EvidenceRegistryError, match="INELIGIBLE_EVIDENCE"):
+        confirmation_evidence({"evidence_refs": ["legacy-task5-d2-teacher-v1"]})
     with pytest.raises(EvidenceRegistryError, match="UNKNOWN_EVIDENCE"):
         confirmation_evidence({"evidence_refs": ["does-not-exist"]})
 

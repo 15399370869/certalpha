@@ -1,3 +1,4 @@
+import '../styles/research-lists.css'
 // 首页(方案 §10): 开始任务 / 继续未完成 / 最近结果 / 数据模式·服务状态·能力限制
 import { useEffect, useState } from 'react'
 import { FlaskConical, MessageSquare, RotateCcw, XCircle, FileSearch, ArrowUpRight, BookOpenText } from 'lucide-react'
@@ -89,6 +90,11 @@ export function HomePage() {
           <button type="button" onClick={() => goto('lab')} className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-4 py-2.5 text-sm text-ink hover:bg-panel2"><FlaskConical size={16} />输入公式</button>
         </div>
       </header>
+      <dl className="home-live-summary" aria-label="工作台状态摘要">
+        <div><dt>进行中任务</dt><dd>{activeState==='ready' ? act.length : activeState==='error' ? '暂不可用' : '读取中'}</dd><span>当前活动任务</span></div>
+        <div><dt>最近研究记录</dt><dd>{historyState==='ready' ? hist.length : historyState==='error' ? '暂不可用' : '读取中'}</dd><span>最多展示最近6条</span></div>
+        <div><dt>模型接口</dt><dd>{hasKey===null ? '待核验' : hasKey ? '已配置' : '未配置'}</dd><span>{hasKey===false ? '可使用本地离线研究' : '配置状态不代表连接测试通过'}</span></div>
+      </dl>
       <section className="research-route" aria-label="研究工作路径">
         <button type="button" onClick={() => goto('chat')}><MessageSquare size={19} aria-hidden /><span><strong>提出研究假设</strong><small>从机制、文献或公式开始</small></span><ArrowUpRight size={16} aria-hidden /></button>
         <button type="button" onClick={() => goto('lab')}><FlaskConical size={19} aria-hidden /><span><strong>进入因子实验室</strong><small>核对候选与验证口径</small></span><ArrowUpRight size={16} aria-hidden /></button>

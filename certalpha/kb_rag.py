@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+from pathlib import Path
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -18,12 +19,11 @@ import numpy as np
 from ._paths import NOTES_DIR as DEFAULT_NOTES_DIR
 # §六 单一来源分级表: paper_miner 的 SOURCE_TIER_MAP (arxiv/local_pdf/local_text) 不复制
 from .paper_miner import tier_for_source
-_INCLUDE = ("*.md",)
 _EXCLUDE_HINTS = ("gh_paper_search_results", "exp_", ".csv", "knowledge_cards")
 
 # ---------------------------------------------------------------------------
 # 语料注册表 (R16 优化 #1: 子目录知识库 ht_kb/gf_kb/ht_digests 等纳入检索)
-# 缺省覆盖: 注册表 data/kb_corpus.json 列出的子目录; 文件不存在时退回顶层 *.md。
+# 仅枚举 data/kb_corpus.json 登记的目录，缺失或无效时报错。
 # 注册表比盲目 **/*.md 更可控——data/ 下有中间产物目录(如 gf_pdf_text)不该全收。
 # ---------------------------------------------------------------------------
 _REGISTRY_NAME = "kb_corpus.json"
@@ -32,35 +32,48 @@ _REGISTRY_NAME = "kb_corpus.json"
 def _load_registry(notes_dir: str) -> list[dict]:
     """读语料注册表; 返回 [{dir, include, exclude}](dir 相对 notes_dir)。"""
     reg = os.path.join(notes_dir, _REGISTRY_NAME)
-    if not os.path.exists(reg):
-        return []
-    try:
-        with open(reg, encoding="utf-8") as f:
-            j = json.load(f)
-        return [{"dir": e.get("dir", "."),
-                 "include": tuple(e.get("include", ["*.md"])),
-                 "exclude": tuple(e.get("exclude", []))}
-                for e in j.get("dirs", [])]
-    except (json.JSONDecodeError, OSError):
-        return []
+    with open(reg, encoding="utf-8") as f:
+        j = json.load(f)
+    if not isinstance(j, dict) or not isinstance(j.get("dirs"), list):
+        raise ValueError("Invalid RAG corpus registry")
+    entries = []
+    root = Path(notes_dir).resolve()
+    for row in j["dirs"]:
+        if not isinstance(row, dict) or not isinstance(row.get("dir"), str) or not row["dir"].strip():
+            raise ValueError("Invalid RAG registry directory")
+        (root / row["dir"]).resolve().relative_to(root)
+        inc, exc = row.get("include", ["*.md"]), row.get("exclude", [])
+        if not all(isinstance(x, list) and all(isinstance(p, str) and p for p in x) for x in (inc, exc)):
+            raise ValueError("Invalid RAG registry patterns")
+        if any(Path(p).anchor or ".." in Path(p).parts for p in inc):
+            raise ValueError("RAG registry pattern outside corpus")
+        entries.append(dict(dir=row["dir"], include=inc, exclude=exc))
+    return entries
 
 
-def _iter_corpus_files(notes_dir: str) -> list[str]:
-    """按注册表递归枚举语料文件(去重); 无注册表时退回顶层 *.md。"""
+def _iter_corpus_files(notes_dir: str, *, purpose="local_index", usage=None) -> list[str]:
+    """Enumerate only explicitly registered scopes. An empty registry admits nothing."""
     from .literature_library import hidden_documents
-    hidden = hidden_documents(notes_dir)
+    entries = _load_registry(notes_dir)
+    if not entries:
+        return []
+    from .rag_usage import Usage
+    usage = usage or Usage(notes_dir)
+    hidden = hidden_documents(notes_dir, usage=usage)
+    root = Path(notes_dir).resolve()
     files: list[str] = []
     seen: set[str] = set()
-    entries = _load_registry(notes_dir) or [{"dir": ".", "include": _INCLUDE,
-                                             "exclude": ()}]
     for entry in entries:
         base = os.path.normpath(os.path.join(notes_dir, entry["dir"]))
         for pat in entry["include"]:
             for path in sorted(glob.glob(os.path.join(base, "**", pat), recursive=True)):
                 path = os.path.normpath(path)
+                Path(path).resolve().relative_to(root)
                 if path in seen:
                     continue
                 rel = os.path.relpath(path, notes_dir)
+                if not usage.allows(rel, purpose):
+                    continue
                 if rel.replace("\\", "/") in hidden:
                     continue
                 if any(h in rel for h in _EXCLUDE_HINTS):
@@ -374,14 +387,14 @@ def split_markdown(text: str, doc: str, max_chars: int = 1200,
     return out
 
 
-def load_corpus(notes_dir: str = DEFAULT_NOTES_DIR) -> list[Chunk]:
+def load_corpus(notes_dir: str = DEFAULT_NOTES_DIR, *, purpose="model_excerpt") -> list[Chunk]:
     """按语料注册表加载全部笔记并切块(缺省含 ht_kb/gf_kb/gf_texts/ht_digests 子库)。
 
     doc 字段用相对 notes_dir 的路径(如 "ht_kb/ht01.md"), 溯源可直达子目录。
     """
     all_chunks: list[Chunk] = []
     backfills = load_backfills(notes_dir)
-    for path in _iter_corpus_files(notes_dir):
+    for path in _iter_corpus_files(notes_dir, purpose=purpose):
         rel = os.path.relpath(path, notes_dir).replace("\\", "/")
         try:
             with open(path, "rb") as f:
@@ -453,22 +466,11 @@ class TfidfIndex:
         return float(self.idf[self.vocab[g]])
 
     # ------------------------------------------------------------------
-    def search(self, query: str, top_k: int = 5,
-               min_score: float = 1.5,
-               rel_floor: float = 0.3) -> list[tuple[Chunk, float]]:
-        """检索 top-k 命中。
+    def rank_all(self, query: str) -> list[tuple[Chunk, float]]:
+        """按分数降序返回全部候选，不做阈值过滤。
 
-        min_score : 绝对阈值。校准到本语料的"噪声天花板"之上。
-                    语料 391 文档 / 6451 chunks 实测(2026-09-03 重校准):
-                      垃圾探针 "zzz完全不存在的术语qqq" top 分 1.001
-                      虚字垃圾串 0.911 / 随机串 0.495
-                      真实查询分数带 2.96 ~ 6.56(最低的是"SLP拐点反转因子 广发")
-                    → 取 1.5 = 垃圾天花板 + 余量, 且距真实最低分留 2 倍安全边际。
-                    (旧值 1.0 按 286 文档校准; 语料再扩容后 IDF 摊薄,
-                     垃圾探针 1.001 恰好越过 → R2c 失败。阈值随语料规模漂移,
-                     每次大幅扩容都须重跑探针重校准。)
-        rel_floor : 相对阈值——命中分 < top_score × rel_floor 的丢弃。
-                    (W2c 修复: 兜底"部分强匹配"查询混入的低分尾巴。)
+        供 rag_evidence 的统一策略门控使用：门控需要看到候选的相对位置
+        和分数分布，再决定强证据/弱线索/拒绝，而不是先被一个绝对分数截断。
         """
         q_tf: dict[str, int] = {}
         for g in _char_ngrams(query):
@@ -489,13 +491,36 @@ class TfidfIndex:
                 if rv is not None:
                     s += rv * w
             scores[r] = s
-        order = np.argsort(-scores)[:top_k]
+        order = np.argsort(-scores)
+        return [(self.chunks[int(i)], round(float(scores[i]), 4)) for i in order]
+
+    def search(self, query: str, top_k: int = 5,
+               min_score: float | None = None,
+               rel_floor: float | None = None) -> list[tuple[Chunk, float]]:
+        """检索 top-k 命中。默认走统一策略门控，显式阈值则保持旧语义。
+
+        不传 `min_score`/`rel_floor` 时，使用 `rag_policy.RetrievalPolicy`：
+        按查询语种选择分数尺度，并要求词面重叠或逐字跨度，避免随语料扩容
+        漂移的绝对阈值（语料 6451→8475 chunks 后，旧 1.5 已挡不住垃圾探针
+        1.81）。传入任一阈值时，仍按旧的绝对/相对阈值执行，兼容既有调用。
+        """
+        if min_score is None and rel_floor is None:
+            from .rag_policy import DEFAULT_POLICY
+            hits = []
+            for chunk, sc in self.rank_all(query):
+                if DEFAULT_POLICY.accepts(query, chunk.text, sc):
+                    hits.append((chunk, sc))
+                    if len(hits) >= top_k:
+                        break
+            return hits
+        ranked = self.rank_all(query)
+        if not ranked:
+            return []
+        top = ranked[0][1]
         hits = []
-        top = float(scores[order[0]]) if len(order) else 0.0
-        for idx in order:
-            sc = float(scores[idx])
-            if sc >= min_score and sc >= top * rel_floor:
-                hits.append((self.chunks[int(idx)], round(sc, 4)))
+        for chunk, sc in ranked[:top_k]:
+            if sc >= (min_score if min_score is not None else 0.0) and sc >= top * (rel_floor if rel_floor is not None else 0.0):
+                hits.append((chunk, sc))
         return hits
 
 
@@ -514,5 +539,6 @@ def build_kb_digest(query: str, notes_dir: str = DEFAULT_NOTES_DIR,
     from .rag_evidence import build_evidence_packet, get_index, render_packet
     idx = index if index is not None else get_index(notes_dir, literature_only=False)
     packet = build_evidence_packet(query, idx, top_k=top_k,
-                                   per_chunk_chars=per_chunk_chars)
-    return render_packet(packet), packet["retrieved_docs"]
+                                   per_chunk_chars=per_chunk_chars,
+                                   fusion=True)
+    return render_packet(packet, notes_dir=getattr(idx, "notes_dir", None)), [e["doc"] for e in packet["entries"] if e.get("permissions",{}).get("model_excerpt",True)]

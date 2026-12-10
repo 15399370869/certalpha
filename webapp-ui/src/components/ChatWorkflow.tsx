@@ -1,3 +1,4 @@
+import {ObservationLinks} from './ObservationLinks'
 import { Check, ChevronRight, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ChatWorkflowState, WorkflowAction } from '../lib/api'
@@ -58,6 +59,7 @@ export function ChatWorkflow({ state, busy, actionBusy, onAction, onContinue }: 
       </button>
       {open && <div className="max-h-80 space-y-3 overflow-y-auto pb-2 pr-2 text-xs leading-6">
         <p className="whitespace-pre-wrap break-words"><strong>研究假设：</strong>{plan.hypothesis}</p>
+        <ObservationLinks refs={plan.observationRefs??[]}/>
         <dl className="grid grid-cols-1 gap-x-5 sm:grid-cols-2">{Object.entries(plan.scope).map(([key, value]) =>
           <div key={key} className="min-w-0"><dt className="inline text-muted">{scopeNames[key] || key}：</dt><dd className="inline break-words">{value}</dd></div>)}</dl>
         <ol className="divide-y divide-line">{plan.steps.map((step, i) => {

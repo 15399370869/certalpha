@@ -60,27 +60,29 @@ X_TTM(t)     = Σ_{j=0..3} X_single(t−j)
 
 ## 5. 字段语义清单（按能力合同实测清单冻结）
 
-### 5.1 static / demo 源（挂载 35，可生成 24；demo 同 static）
+### 5.1 static / demo 源（挂载 35，可生成 35；demo 同 static）
 
-| 类别 | 字段（24 可生成） | 说明 |
+| 类别 | 字段（35 可生成） | 说明 |
 |---|---|---|
 | flow | `revenue` `net_profit` `ocf` `op_cost` | 现值=年化近似，波 2 换 TTM |
 | ratio | `roe` `debt_ratio` `gross_margin` `bps` `pb` `pcf` `pe_ttm` `pe_static` `ps` `peg` | 由底层重算；pe_static 用上年 EPS 属显式标注口径 |
 | 价量 | `close` `high` `low` `open` `volume` `amount` | 当日 |
 | 市值 | `total_mv` `float_mv` | 每日 |
 | 事件 | `rating_num` `rpt_cnt_3m` | TTL 90 天档 |
-| 挂载不可生成（held_back 11） | `adj_net_profit` `asset_turnover` `cfps` `debt_equity` `equity_multiplier` `net_margin` `np_growth` `ocf_to_np` `rev_growth` `roa` `roe_adj` | 挂载事实允许读，AI 不得生成（合同 generatable 排除） |
+| 供应商财务字段 | `adj_net_profit` `asset_turnover` `cfps` `debt_equity` `equity_multiplier` `net_margin` `np_growth` `ocf_to_np` `rev_growth` `roa` `roe_adj` | 直接读取静态供应商字段，支持算子编译 |
 
-### 5.2 wind 源（挂载 34 = 价量 6 + 财务原生 24 + 派生 4；可生成 34）
+### 5.2 CSMAR 源（挂载 35 = 价量 6 + 财务原生 24 + 派生 5；可生成 35）
 
 | 类别 | 字段 | 数 |
 |---|---|---|
 | 价量（当日） | `close` `high` `low` `open` `volume` `amount` | 6 |
 | stock 存量 | `total_assets` `total_liab` `equity` `equity_parent` `minority_eq` `cash` `receiv` `inventory` `goodwill` `intangible` `defer_tax_ast` `lease_liab` `long_loan` `short_loan` `right_assets` `shares` `contract_liab` | 17 |
 | flow 流量 | `revenue` `net_profit` `ocf` `op_cost` `income_tax` `rd_exp` `capex` | 7 |
-| ratio 派生（方案 D） | `roe` `debt_ratio` `gross_margin` `bps` | 4 |
+| ratio 派生 | `roe` `debt_ratio` `gross_margin` `bps` `roa` | 5 |
 
-无 `pe_ttm` 等估值类（Wind 挂载无估值表）——合同如实拒绝，不伪造。
+无 `pe_ttm` 等估值类（此 CSMAR 合同无估值表）——合同如实拒绝，不伪造。
+
+CSMAR 的 ROA 分子取合并利润表净利润（FS_Comins.B002000000）还原单季后合计四季。分母取同一报告期及上年同季的合并资产总额（FS_Combas.A001000000）均值。所有分量按版本链取截至评价日已披露值，使用原有首披和更正公告日规则。分量缺失、季数不足或资产非正时返回缺失。收盘可使用当日公告，盘前按 PIT 接口滞后一交易日。静态源的同名字段沿用供应商口径。
 
 ## 6. 预注册验收用例（贴文 P1 必测清单 → 归属与判据）
 
@@ -107,4 +109,4 @@ X_TTM(t)     = Σ_{j=0..3} X_single(t−j)
 4. as-of 键用披露日，绝不用报告期末日。
 5. 缺失降级必须显式标注，不许静默切换分母。
 6. 单位/币种随字段携带（元/万元、CNY/HKD/USD），跨单位混算直接拒绝。
-7. static 的 held_back 字段"可读不可生成"是合同语义，不是数据缺失——错误文案会误导排查。
+7. 字段准入按数据源合同核对；字段已准入时，样本内仍可能因覆盖不足而缺失。

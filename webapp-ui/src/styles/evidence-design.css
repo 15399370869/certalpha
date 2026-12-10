@@ -1,0 +1,42 @@
+/* Evidence stays readable before its provenance details are expanded. */
+.evidence-workspace { min-width:0; overflow-wrap:anywhere; }
+.evidence-workspace > section { padding:24px; }
+.evidence-workspace p,.evidence-workspace li { font-size:13px; line-height:1.8; }
+.evidence-workspace h2 { font-size:16px; line-height:1.5; }
+.evidence-card { padding:24px; }
+.evidence-claims { gap:24px; }
+.evidence-claims > div { min-width:0; }
+.evidence-metrics > div { background:transparent; border:0; border-radius:0; }
+.evidence-metrics { border-block:1px solid var(--color-line); padding-block:8px; }
+.evidence-metrics > div + div { border-left:1px solid var(--color-line); }
+.evidence-metrics > div > div:first-child { font-size:12px; }
+.evidence-audit { margin-top:20px; border-top:1px solid var(--color-line); }
+.evidence-audit summary { cursor:pointer; min-height:44px; padding:12px 0; color:var(--color-muted); font-size:13px; }
+.evidence-audit summary:hover { color:var(--color-brand); }
+.evidence-fingerprints { margin-top:0; font-size:12px; }
+.evidence-file-meta { font-size:12px; line-height:1.8; }
+.evidence-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:16px; }
+.evidence-toolbar label { display:grid; gap:8px; color:var(--color-muted); font-size:13px; }
+.evidence-toolbar label:first-child { flex:1; min-width:220px; }
+.evidence-toolbar input,.evidence-toolbar select,.evidence-toolbar button { min-height:44px; padding:8px 12px; border:1px solid var(--color-line); border-radius:8px; background:var(--color-panel); color:var(--color-ink); }
+.evidence-toolbar button { cursor:pointer; font-size:13px; }
+.evidence-toolbar button:disabled { opacity:.5; cursor:default; }
+.evidence-toolbar p { flex-basis:100%; margin:0; color:var(--color-muted); }
+.evidence-protocol-grid { gap:16px; }
+.evidence-protocol-grid > div { padding:16px; }
+.evidence-workspace [role="alert"] { color:var(--color-ink); border-left:3px solid var(--color-warn); }
+.evidence-workspace [class*="text-red-"] { color:var(--color-warn); }
+.evidence-workspace [role="alert"] { background:var(--color-panel2); color:var(--color-ink); }
+.workspace-shell:has(.evidence-workspace) { min-width:0; }
+@media(max-width:1023px) {
+ .workspace-shell:has(.evidence-workspace) .workspace-topbar { flex-wrap:wrap; padding:12px; }
+ .evidence-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .evidence-metrics > div:nth-child(3) { border-left:0; }
+}
+@media(max-width:767px) {
+ .evidence-workspace > section,.evidence-card { padding:16px; }
+ .evidence-claims,.evidence-protocol-grid,.evidence-fingerprints { grid-template-columns:minmax(0,1fr); }
+ .evidence-toolbar label:first-child { min-width:0; flex-basis:100%; }
+ .evidence-toolbar label:nth-child(2) { flex:1; min-width:0; }
+ .evidence-toolbar input,.evidence-toolbar select { width:100%; min-width:0; }
+}

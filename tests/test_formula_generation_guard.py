@@ -99,6 +99,13 @@ def test_plain_text_fallback_is_also_guarded(tmp_path):
     assert '未通过校验' in session.send('给出候选')
 
 
+def test_explaining_an_invalid_quoted_formula_keeps_the_review(tmp_path):
+    session = make_session(tmp_path, [reply('这个公式用错了参数：`'+BAD+'`')])
+    result = session.send('请解释为什么这个公式无效')
+    assert BAD in result and '未通过静态校验' in result
+    assert session.client.calls == 1
+
+
 def test_repair_cannot_start_a_real_run(tmp_path):
     session = make_session(tmp_path, [reply('公式：`'+BAD+'`'),
         json.dumps({'action': 'gen_strategy_code', 'expression': GOOD, 'name': 'test'})])

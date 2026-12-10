@@ -581,7 +581,7 @@ def _resolve_universe_mask(bundle):
 
 
 def _real_panel(data_source: str = "static", start_date: str = "",
-                end_date: str = "", universe: str = "hs300"):
+                end_date: str = "", universe: str = "hs300", expression: str | None = None):
     """加载真实数据面板。
 
     data_source:
@@ -610,7 +610,12 @@ def _real_panel(data_source: str = "static", start_date: str = "",
             "listing_date", "is_suspended", "is_st", "has_market_row",
             "is_one_price_limit_up", "is_one_price_limit_down", "limit_status_known",
         }
-        _fields = sorted(set(DATA_SOURCE_FIELDS["csmar"]) | _execution_fields)
+        _available = set(DATA_SOURCE_FIELDS["csmar"])
+        if expression is not None:
+            import ast
+            names = {n.id for n in ast.walk(ast.parse(expression, mode="eval")) if isinstance(n, ast.Name)}
+            _available &= names | {"close","open","high","low","volume","amount"}
+        _fields = sorted(_available | _execution_fields)
         pit = get_panel(
             fields=_fields, universe=_universe,
             start=start_date or "20150101", end=end_date or pd.Timestamp.today().date(),
@@ -692,6 +697,7 @@ def main():
     ap.add_argument("--family", default="price_volume")
     ap.add_argument("--hypothesis", default="")
     ap.add_argument("--mechanism", default="")
+    ap.add_argument("--factor-params-json", default="{}")
     ap.add_argument("--workdir", required=True)
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--data-source", default="static",
@@ -801,13 +807,21 @@ def main():
     # 从表达式提取主窗口字面量作为参数族扰动对象(修复: 此前硬编码 window=21
     # 与表达式实际窗口不符, 导致 build_param_family_returns 无法 AST 绑定 → PBO 恒空)
     win = _dominant_window(args.expression) or 21
+    factor_params = json.loads(args.factor_params_json)
+    if not isinstance(factor_params, dict):
+        raise ValueError('factor params must be an object')
+    if 'trading_design' in factor_params:
+        from certalpha.trading_design import validate_design
+        strategy = validate_design(factor_params['trading_design'])
+        if strategy['label_horizon_days'] != _label_horizon:
+            raise ValueError('Strategy label horizon differs from registered evaluation protocol')
     spec = FactorSpec(
         factor_id=args.factor_id, hypothesis=args.hypothesis or args.name,
         economic_rationale=(args.hypothesis or args.name)
         + (f" ｜ 经济机制: {args.mechanism}" if args.mechanism else ""),
         expression=args.expression,
         params={"window": win, "family": args.family,
-                "mechanism": args.mechanism, "source": "workspace_offline"},
+                "mechanism": args.mechanism, "source": "workspace_offline", **factor_params},
         operator_whitelist=["rank", "delay", "ts_mean", "ts_std", "ts_delta",
                             "corr", "slp", "abs", "ts_sum", "ts_max", "ts_min",
                             "ts_quantile", "ts_count", "ema", "sign", "ts_rank",
@@ -956,13 +970,28 @@ def main():
             _ps_mask, _ps_mask_info = None, {"enabled": False,
                                              "reason": "演示面板", "universe_type": ""}
         else:
+            # Bound CSMAR source query as well as label construction to the mining window.
+            import pandas as pd
+            query_end=args.end_date
+            if args.data_source=="csmar" and not evaluation_only:
+                from certalpha.holdout import MINING_END
+                if not args.start_date or pd.Timestamp(args.start_date)<=pd.Timestamp(MINING_END):
+                    query_end=str(min(pd.Timestamp(args.end_date or MINING_END),pd.Timestamp(MINING_END)).date())
+                else:
+                    result.update(status="not_evaluated",execution_state="data_error",error_class="DATE_RANGE_OUTSIDE_MINING",
+                                  reason="日期区间位于挖掘期之后，未读取数据",evaluated=False,metrics={})
+                    print("##WS_RESULT## " + json.dumps(result,ensure_ascii=False));return
             bundle, panel, data_info = _real_panel(
                 data_source=args.data_source, start_date=args.start_date,
-                end_date=args.end_date, universe=args.universe)
+                end_date=query_end, universe=args.universe,expression=args.expression)
             # 时间轴切割(2026-09-08): 挖掘段预筛同样吃按日 PIT mask ——
             # 评估截面 = 当日真实成分(幸存名单按纳入日期逐期生效),
             # 杜绝"用今天才知道的成分挖历史信号"。
             _ps_mask, _ps_mask_info = _resolve_universe_mask(bundle)
+            if args.data_source=="csmar":
+                # The PIT API supplies daily membership even in a window with zero changes.
+                _ps_mask=panel["universe_member"].astype(bool)
+                _ps_mask_info={"enabled":True,"reason":"PIT panel universe_member","universe_type":data_info["universe_type"]}
             from certalpha._paths import CACHE_DIR
             from certalpha import manifests as mf
             from certalpha.panel_loader import build_fwd_returns
@@ -1001,6 +1030,13 @@ def main():
                 data_info["eligible_for_candidate_selection"] = False
         except Exception as e:  # noqa: BLE001 — 截断失败必须报警而非静默放行
             result["mining_truncate_error"] = f"{type(e).__name__}:{str(e)[:120]}"
+        if not evaluation_only and len(panel):
+            # Rebuild *after* clipping so the final h labels cannot reach sealed prices.
+            if str(panel.index.max())[:10] > MINING_END:
+                raise ValueError("Exploration panel exceeds mining cutoff")
+            fwd = build_fwd_returns(close.reindex(panel.index), _label_horizon,
+                open_=bundle.open_[bundle.codes].reindex(panel.index), timing="next_open")
+            data_info.update(start=str(panel.index.min())[:10], end=str(panel.index.max())[:10])
         result["data"] = data_info
         # 运行状态机 P0: 显式区间落在封存段后，物理截断会得到空面板。
         # 这不是因子经济失败，不得编译、记 trial 或训练搜索器。
@@ -1146,7 +1182,8 @@ def main():
             from certalpha.portfolio_execution import safe_portfolio_execution
             _scores = _probe * (-1 if spec.params.get("direction") == -1 else 1)
             result["portfolio_execution"] = safe_portfolio_execution(
-                _scores, panel, corporate_actions=getattr(locals().get("bundle"), "corporate_actions", None))
+                _scores, panel, corporate_actions=getattr(locals().get("bundle"), "corporate_actions", None),
+                trading_design=spec.params.get('trading_design'))
             require_execution_evidence(result["portfolio_execution"])
             # 只有编译、数据可用性、前视检查全部通过后，才形成真实评价试验。
             # 工程错误/静态失败不会进入 DSR 分母或智能搜索训练样本。
@@ -1157,6 +1194,10 @@ def main():
             _live(args.workdir, "预筛计算(RankIC/ICIR/覆盖度)", 25)
             pr = prescreen(factor_fn, panel, fwd, thresholds=th,
                            universe_mask=_ps_mask)
+            if not evaluation_only and pr.icir_valid:
+                from certalpha.branch_memory import feedback_record, scope_key
+                result['research_memory'] = feedback_record(pr,panel.index,_label_horizon,
+                    scope_key(args.data_source,data_info['universe'],selection))
             result["evaluation_state"] = prescreen_evidence_state(pr)
             result["universe_mask"] = _ps_mask_info
             # Both accepted and rejected evaluable candidates retain the same evidence.

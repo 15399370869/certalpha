@@ -788,6 +788,94 @@ def family_hierarchical_combine(
     }
 
 
+def rolling_ic_combine(
+    factor_matrix: dict[str, pd.DataFrame],
+    forward: pd.DataFrame,
+    ids: list[str],
+    label_horizon_days: int,
+    n_folds: int = 4,
+    min_train_days: int = 120,
+) -> tuple[pd.DataFrame, dict]:
+    """滚动 IC 加权组合: 将评价期分段, 每段使用该段开始前已到期标签的 IC 均值定权。
+
+    与 ic_weighted_combine (全样本静态权重) 的区别:
+      - 各段权重仅依赖该段开始前已到期的收益标签
+      - 段内权重固定, 段间可能变化
+      - 权重在 folds_used 段之间滚动更新
+
+    Parameters
+    ----------
+    factor_matrix : {fid: date×code panel}
+    forward       : date×code 前向收益面板
+    ids           : 因子 ID 列表
+    label_horizon_days : 标签到期所需交易日数
+    n_folds       : 滚动分段数
+    min_train_days: 每段最少训练历史天数
+
+    Returns
+    -------
+    combined : pd.DataFrame (date×code) — 滚动加权组合因子
+    meta     : dict — 各段权重/分段数等信息
+    """
+    if label_horizon_days < 1:
+        raise ValueError("label_horizon_days 必须 >= 1 个交易日")
+    idx = forward.index
+    if idx.has_duplicates or not idx.is_monotonic_increasing:
+        raise ValueError("forward 日期必须唯一且递增")
+
+    # 预计算各因子逐日 IC
+    ics: dict[str, pd.Series] = {}
+    for fid in ids:
+        panel = factor_matrix.get(fid)
+        if panel is None:
+            raise ValueError(f"因子 {fid} 不在 factor_matrix 中")
+        ics[fid] = daily_rank_ic(panel, forward).reindex(idx)
+
+    pieces: list[pd.DataFrame] = []
+    fold_weights: list[dict[str, float]] = []
+
+    for seg in np.array_split(np.arange(len(idx)), n_folds):
+        if not len(seg):
+            continue
+        stop = max(0, int(seg[0]) - label_horizon_days)
+        if stop < min_train_days:
+            continue
+        hist = {fid: ics[fid].iloc[:stop].dropna() for fid in ids}
+        if any(len(hist[fid]) < min_train_days for fid in ids):
+            continue
+        means = {fid: float(hist[fid].mean()) for fid in ids}
+        total_abs = sum(abs(means[fid]) for fid in ids)
+        if total_abs > 1e-12:
+            weights = {fid: abs(means[fid]) / total_abs for fid in ids}
+        else:
+            weights = {fid: 1.0 / len(ids) for fid in ids}
+        segment = idx[seg[0]:seg[-1] + 1]
+        pieces.append(ic_weighted_combine(factor_matrix, weights, ids).loc[segment])
+        fold_weights.append(weights)
+
+    if not pieces:
+        # 退化: 滚动训练不足, 回退到全样本等权
+        ew = {fid: 1.0 / len(ids) for fid in ids}
+        return ic_weighted_combine(factor_matrix, ew, ids), {
+            "method": "rolling_ic",
+            "note": "滚动训练不足, 回退到全样本等权",
+            "folds_used": 0, "folds_total": n_folds,
+            "label_horizon_days": label_horizon_days,
+            "fold_weights": [],
+        }
+
+    combined = pd.concat(pieces).sort_index()
+    combined = combined[~combined.index.duplicated(keep="first")]
+    return combined, {
+        "method": "rolling_ic",
+        "note": "每段使用该段开始前已到期标签的 IC 均值加权; 段内权重固定",
+        "folds_used": len(pieces),
+        "folds_total": n_folds,
+        "label_horizon_days": label_horizon_days,
+        "fold_weights": fold_weights,
+    }
+
+
 def load_market_benchmark(data_dir: str | None = None,
                           universe: str = "zz1000") -> pd.Series:
     """等权市场基准收益 (日频, 对数收益) — CSMAR 世界 (用户裁定 2026-09-13: 禁 akshare)。

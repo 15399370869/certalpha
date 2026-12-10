@@ -189,7 +189,7 @@ def panel_hash(panel: pd.DataFrame) -> str:
     values = panel.to_numpy(copy=False)
     _update_blob(h, "values_common_dtype", str(values.dtype).encode("ascii", errors="backslashreplace"))
     if values.dtype.hasobject:
-        # Object panels are not used by retired_source, but hash them without lossy str coercion.
+        # Object panels are not used by Task 5, but hash them without lossy str coercion.
         for start in range(0, len(panel), 256):
             tokens = [[_label_token(x) for x in row] for row in values[start:start + 256].tolist()]
             _update_blob(h, f"values_object_{start}", json.dumps(

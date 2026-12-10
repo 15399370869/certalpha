@@ -19,9 +19,14 @@ import uuid
 
 
 READ_ACTIONS = frozenset({
+    'costeer_factor',
     'reply', 'search_papers', 'random_paper', 'fetch_url', 'download_paper_pdf',
     'read_paper_section', 'locate_paper_quotes', 'list_factor_history',
-    'list_skills', 'read_skill', 'read_skill_resource', 'validate_formula',
+    'search_runs', 'get_run_detail', 'get_run_evaluation',
+    'find_factors', 'get_factor', 'get_data_manifest',
+    'find_runs', 'get_run', 'get_run_evidence', 'get_runtime_evidence',
+    'search_project', 'read_project_source',
+    'list_skills', 'read_skill', 'read_skill_resource', 'validate_formula', 'market_snapshot',
 })
 EFFECT_ACTIONS = frozenset({'mine_factor', 'gen_strategy_code', 'save_digest',
                             'assess_financial_entailment', 'run_truncation_demo'})
@@ -217,7 +222,7 @@ class ChatWorkflow:
                 resolved.append(cached)
         return resolved
 
-    def propose(self, plan):
+    def propose(self, plan, observation_refs=None):
         with self.lock:
             self._check_storage()
             if self.state['stage'] not in ('explore', 'plan'):
@@ -244,6 +249,8 @@ class ChatWorkflow:
                 raise WorkflowError('每个批准计划最多一次真实预筛；不允许批量搜索')
             canonical = {k: deepcopy(plan[k]) for k in ('goal', 'hypothesis', 'validation', 'deliverables', 'scope')}
             canonical['steps'] = normalized
+            if observation_refs:
+                canonical['observationRefs'] = deepcopy(observation_refs)
             for step in normalized:
                 command = step['command']
                 if command['action'] == 'mine_factor':

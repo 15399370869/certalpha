@@ -1,3 +1,5 @@
+import { matchesListSearch } from '../lib/listSearch'
+import '../styles/research-lists.css'
 // 因子实验室 — 待验证队列(首页送入 + 内置候选) + 三维原理验证报告 + 结论横幅
 // 数学: math_check 确定性检查; 金融/经济: 机制归类 + LLM 批判(原理闸门留痕)
 // 结论: ✅可进入回测 / ⚠️证据不足 / ❌不适合 — 一键发起回测(跳回测进程页)
@@ -46,6 +48,8 @@ export function LabPage() {
   const { launch, goto, pendingFactor, setPendingFactor } = useWorkspace()
   const [factors, setFactors] = useState<FactorCandidate[] | null>(null)
   const [generatedAt, setGeneratedAt] = useState('')
+  const [candidateQuery,setCandidateQuery] = useState('')
+  const visibleFactors = useMemo(()=>(factors || []).filter(f=>matchesListSearch([f.name,f.id,f.expression,f.family,f.mechanism],candidateQuery)),[factors,candidateQuery])
   const [busy, setBusy] = useState(true)  // mount 即加载态(effect 内同步 setBusy 的等价迁移, 消 set-state-in-effect)
   const [err, setErr] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -118,7 +122,7 @@ export function LabPage() {
         <div><dt>待验证</dt><dd>{labStats.pending}<small> 个</small></dd></div>
         <div><dt>当前窗口</dt><dd>{startDate || endDate ? `${startDate || '起始'} → ${endDate || '最新'}` : '全样本'}</dd></div>
       </dl>}
-      <details className="lab-methods" open><summary>验证流程与证据口径</summary>
+      <details className="lab-methods"><summary>验证流程与证据口径</summary>
       <div className="rounded-xl border border-line bg-panel/70 px-4 py-3">
         <div className="mb-2 flex items-center justify-between gap-3">
           <div className="text-xs font-semibold tracking-wide text-ink">因子验证路径</div>
@@ -203,11 +207,13 @@ export function LabPage() {
             </Btn>
           }
         />
+        <div className="list-search-bar"><label>搜索候选<input type="search" value={candidateQuery} onChange={e=>setCandidateQuery(e.target.value)} placeholder="名称、公式、家族或机制" /></label><p role="status">{factors===null ? '候选尚未读取' : `显示 ${visibleFactors.length} / ${factors.length} 个候选`}</p>{candidateQuery && <button type="button" onClick={()=>setCandidateQuery('')}>清空搜索</button>}</div>
         {busy && <CandidateLoading regenerating={regenerating} />}
         {err && <div className="load-error mx-5 mt-4" role="alert"><span>{err.startsWith('等待超过') ? '候选读取已超时，请重新读取结果。' : '暂时无法读取候选因子。'}</span><button type="button" onClick={() => load(false)}>重新读取</button><details><summary>技术详情</summary><p className="break-all">{err}</p></details></div>}
         <div className="grid grid-cols-1 gap-4 p-5 xl:grid-cols-2">
+          {factors && factors.length > 0 && visibleFactors.length === 0 && <div className="list-no-match"><strong>没有匹配的候选</strong><p>调整名称或公式关键词，也可以清空搜索查看全部候选。</p><button type="button" onClick={()=>setCandidateQuery('')}>显示全部候选</button></div>}
           {factors?.length === 0 && !busy && !err && <p className="col-span-full py-6 text-sm text-muted">候选池为空。可以重新生成候选，或从 AI 对话送入公式。</p>}
-          {factors?.map((f) => (
+          {visibleFactors.map((f) => (
             <article key={f.id} className="factor-candidate rounded-lg bg-panel2/45 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>

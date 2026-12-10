@@ -1,9 +1,14 @@
+import { ResearchSubagents, type ChildRole } from '../components/ResearchSubagents'
+
+import {ObservationLinks} from '../components/ObservationLinks'
+import '../styles/research-reading.css'
+import { streamConnected, subscribeWorkspace } from '../lib/workspaceEvents'
 // AI 对话页(主页面) — ZCode/Hermes 式首页: 时间问好 + 附件 + 居中大输入框 + 快捷chips
 // 双因子模式: 「AI 生成因子」(对话产出候选→送实验室) / 「我自己写因子」(三字段直送)
 // 实时: 轮询会话快照(1.2s); 事件流仅做展示不入历史(与 Hermes stream_events 同纪律)
 import { MessageSquare, BookOpenText, Bot, Check, ChevronRight, CircleUser, FileCode2, FlaskConical, FolderPlus, Loader2, Pencil, Send, Settings2, ShieldCheck, Square, Trash2, Wrench, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChatProgressRecord, ChatEvent, ChatGroupRow, ChatMessage, ChatSnapshot, ChatSessionRow, FactorEvidenceGrade, FactorLifecycle } from '../lib/api'
+import type { ObservationRef, ChatProgressRecord, ChatEvent, ChatGroupRow, ChatMessage, ChatSnapshot, ChatSessionRow, FactorEvidenceGrade, FactorLifecycle } from '../lib/api'
 import { api } from '../lib/api'
 import { sortSessions, activityLabel, shouldSendOnEnter, ATTACHMENT_ACCEPT } from '../lib/chatExperience'
 import { LoadingBlock } from '../components/LoadingBlock'
@@ -11,8 +16,11 @@ import { extractExpression, extractExpressions, resolveChatModel } from '../lib/
 import { useWorkspace } from '../state'
 import { ApiSettingsModal } from '../components/ApiSettingsModal'
 import { ChatProgress, secondsDuration } from '../components/ChatProgress'
+import { StrategyScope, StrategyEvidence } from '../components/StrategyScope'
+import { emptyStrategyDraft } from '../lib/strategyTask'
 import { ChatActions, lastQuestion } from '../components/ChatActions'
 import { ChatWorkflow } from '../components/ChatWorkflow'
+import ChatMemoryPanel from '../components/ChatMemoryPanel'
 import type { WorkflowAction } from '../lib/api'
 import { AssistantAnswer } from '../components/AssistantAnswer'
 import { replyContext } from '../lib/answerPresentation'
@@ -22,6 +30,14 @@ import { EvidenceGradeBadge } from '../components/EvidenceGradeBadge'
 import { Btn, Panel } from '../components/ui'
 
 const SID_KEY = 'certalpha_chat_sid'
+const DRAFT_KEY='certalpha_observation_draft_'
+function restoreDraft(owner:string):{text:string;refs:ObservationRef[]} {
+  try {const d=JSON.parse(localStorage.getItem(DRAFT_KEY+owner)||'null')
+    if(d && typeof d.text==='string' && Array.isArray(d.refs)) return d
+  } catch { /* no stored draft */ }
+  return {text:'',refs:[]}
+}
+function freshDraft(){const id='draft_'+crypto.randomUUID();sessionStorage.setItem(DRAFT_KEY,id);return id}
 const COLLAPSED_GROUPS_KEY = 'certalpha_chat_collapsed_groups_v1'
 const UNGROUPED_KEY = '__ungrouped__'
 const MAX_ATTACH = 4
@@ -44,9 +60,10 @@ type Item =
 type DeleteTarget =
   | { kind: 'session'; id: string; label: string }
   | { kind: 'group'; name: string; count: number }
+  | { kind: 'batch'; rows: { id: string; label: string }[] }
 
 export function ChatPage() {
-  const { goto, setPendingFactor, pendingChatPrompt, setPendingChatPrompt } = useWorkspace()
+  const { pendingChatPrompt, setPendingChatPrompt } = useWorkspace()
   const [showSessions, setShowSessions] = useState(false)
   const [sessionId, setSessionId] = useState(() =>
     localStorage.getItem(SID_KEY) ?? '')
@@ -72,6 +89,13 @@ export function ChatPage() {
     }
   })
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
+  const [batchMode, setBatchMode] = useState(false)
+  const [checkedChats, setCheckedChats] = useState<Set<string>>(new Set())
+  const [batchResult, setBatchResult] = useState('')
+  const [batchProgress, setBatchProgress] = useState(0)
+  // 删除会话时分别控制派生数据: 默认三者一起删, 用户可保留摘要/长期记忆
+  const [deleteScopes, setDeleteScopes] = useState({ summaries: true, memory: true })
+  const [memoryOpen, setMemoryOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [customModel, setCustomModel] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -79,10 +103,17 @@ export function ChatPage() {
   const [models, setModels] = useState<{ models: string[]; current: string; source: string }>(
     { models: [], current: '', source: '' })
   const [mode, setMode] = useState<ChatMode>('ai')
+  const [advancedChild, setAdvancedChild] = useState<ChildRole | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  const [child, setChild] = useState<ChildRole | null>(null)
+  const [draftRef,setDraftRef]=useState(()=>sessionStorage.getItem(DRAFT_KEY)||freshDraft())
+  const [observations,setObservations]=useState<ObservationRef[]>(()=>restoreDraft(sessionId||draftRef).refs)
   const [manual, setManual] = useState({ name: '', expression: '', family: 'reversal', mechanism: '' })
-  const [input, setInput] = useState('')
+  const [input,setInput]=useState(()=>restoreDraft(sessionId||draftRef).text)
+  const strategyMode = Boolean(snap?.strategyTask)
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [sending, setSending] = useState(false)
+  useEffect(()=>{if(sending)return;try {const k=DRAFT_KEY+(sessionId||draftRef); if(input||observations.length)localStorage.setItem(k,JSON.stringify({text:input,refs:observations}));else localStorage.removeItem(k)}catch{/* quota or disabled storage */}},[input,observations,draftRef,sessionId,sending])
   const [workflowBusy, setWorkflowBusy] = useState(false)
   const workflowBusyRef = useRef(false)
   const activeSessionRef = useRef(sessionId)
@@ -99,6 +130,7 @@ export function ChatPage() {
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [searchedQuery, setSearchedQuery] = useState('')
+  const [asOf, setAsOf] = useState('')
   const attachmentChars = attachments.reduce((sum, item) => sum + item.text.length, 0)
   const attachmentsFull = attachments.length >= MAX_ATTACH || attachmentChars >= MAX_ATTACH_TOTAL_CHARS
 
@@ -107,6 +139,7 @@ export function ChatPage() {
   const [lifecycle, setLifecycle] = useState<FactorLifecycle | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const modelRequestRef = useRef(0)
   const pollFailRef = useRef(0)                       // §6.3 轮询连续失败计数
   const reqRidRef = useRef<{ rid: string; msg: string } | null>(null)  // §6.3 请求编号
 
@@ -154,6 +187,16 @@ export function ChatPage() {
   ].filter(section => !sessionQuery.trim() || section.rows.length > 0), [visibleSessions, groups, sessionQuery])
 
   const groupKey = (name: string) => name || UNGROUPED_KEY
+  const eligibleChats = sessionSections
+    .filter(g => sessionQuery.trim() || !collapsedGroups.has(groupKey(g.name)))
+    .flatMap(g => g.rows).filter(s => s.status !== 'running' && !(s.id === sessionId && (running || sending)))
+  const selectedChats = eligibleChats.filter(s => checkedChats.has(s.id))
+  const toggleChat = (id: string) => setCheckedChats(current => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
   const toggleGroupVisibility = (name: string) => {
     const key = groupKey(name)
     setCollapsedGroups((current) => {
@@ -170,37 +213,44 @@ export function ChatPage() {
 
   useEffect(() => {
     let alive = true
+    let timer: ReturnType<typeof setTimeout>
+    let pending=false
+    let lastRevision=''
     const tick = async () => {
-      if (!sessionId) return
+      if (!sessionId || !alive || pending) return
+      pending=true
       const epoch = sendEpochRef.current
       try {
         const s = await api.chatSnapshot(sessionId)
-        if (alive && !sendingRef.current && epoch === sendEpochRef.current) {
+        if (s.id !== sessionId) throw new Error('会话响应身份不一致')
+        if (alive && s.id === sessionId && activeSessionRef.current === sessionId && !sendingRef.current && epoch === sendEpochRef.current) {
           setSnap(s)
           setSnapshotState('ready')
-          if (pollFailRef.current >= 3) {   // 恢复: 清连接中断横幅(只清本模块发的)
-            pollFailRef.current = 0
-            setErr((cur) => (cur.startsWith('连接中断') ? '' : cur))
-          }
+          pollFailRef.current = 0
+          setErr((cur) => (cur.startsWith('连接中断') ? '' : cur))
         }
+        if (alive && (s.status === 'running' || sendingRef.current)) timer = setTimeout(tick, streamConnected() ? 30000 : 1200)
       } catch {
         // §6.3: 连续失败显示"连接中断", 不无限转圈; 轮询继续, 服务端任务不受影响
-        if (!alive) return
+        if (!alive || activeSessionRef.current !== sessionId || epoch !== sendEpochRef.current) return
         setSnapshotState('error')
         pollFailRef.current += 1
+        timer = setTimeout(tick, Math.min(1000 * 2 ** Math.min(pollFailRef.current, 3), 8000))
         if (pollFailRef.current >= 3) {
           setErr(`连接中断：连续 ${pollFailRef.current} 次读取会话状态失败，正在重试（服务端任务可能仍在运行）`)
         }
-      }
+      } finally { pending=false }
     }
+    const unsubscribe=subscribeWorkspace(pulse=>{
+      const current=pulse.chats.find(row=>row.id===sessionId)
+      if(current && current.revision!==lastRevision && !pending){
+        lastRevision=current.revision;clearTimeout(timer);void tick()
+      }
+    })
     tick()
     loadSessions()
     api.chatModels().then((m) => alive && setModels(m)).catch(() => {})
-    if (running) {
-      const t = window.setInterval(tick, 1200)
-      return () => { alive = false; window.clearInterval(t) }
-    }
-    return () => { alive = false }
+    return () => { alive = false; unsubscribe(); window.clearTimeout(timer) }
   }, [sessionId, running, snapshotRetry]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -218,6 +268,11 @@ export function ChatPage() {
 
   const addFiles = async (files: FileList | null) => {
     if (!files?.length || readingAttachmentsRef.current || sendingRef.current) return
+    if (asOf) {
+      setErr('历史时点模式下不接受未核验时点的附件：请先清除时点再添加附件。')
+      if (fileRef.current) fileRef.current.value = ''
+      return
+    }
     readingAttachmentsRef.current = true
     setReadingAttachments(true)
     const next: Attachment[] = []
@@ -263,12 +318,29 @@ export function ChatPage() {
     if (workflowBusyRef.current && !approvedContinuation) return
     const msg = (text ?? input).trim()
     if ((!msg && attachments.length === 0) || sendingRef.current || readingAttachmentsRef.current || running) return
+    const priorUser = [...(snap?.messages ?? [])].reverse().find(m => m.role === 'user')
+    const role = regenerate ? (text === priorUser?.text && !approvedContinuation ? priorUser?.childRole : undefined) : (child ?? undefined)
+    if (role && (asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask || (!regenerate && attachments.length))) {
+      setErr('请在普通研究对话中使用子智能体，并先移除附件或退出子智能体。'); return
+    }
+    const submittedRefs = regenerate ? (text===lastQuestion(snap?.messages??[]) ? [...(snap?.messages??[])].reverse().find(m=>m.role==='user')?.observationRefs??[] : []) : observations
+    if(submittedRefs.length && (asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask)){setErr('当前主线时点或策略范围不接受问股观察');return}
+    const strategyTask = snap?.strategyTask?.parameters
     sendingRef.current = true
     sendEpochRef.current += 1
     const submittedTs = nowTs()
     setPendingMessageTs(submittedTs)
     setSending(true)
     setErr('')
+    // ── PIT 时点约束模式：客户端前置拒绝 ────────────────────────────
+    // asOf 置入时附件内容可能含未来资料，前端立即拦截，不让请求到达服务端
+    if (asOf && !regenerate && attachments.length) {
+      sendingRef.current = false
+      setPendingMessageTs('')
+      setSending(false)
+      setErr('[PIT 附件拒绝] 历史时点模式下不接受未核验时点的附件：附件内容可能包含未来资料。请移除附件，或清除时点后重试。粘贴的正文同样不构成该时点的历史证据。')
+      return
+    }
     const attached = !regenerate && attachments.length
       ? '\n\n' + attachments.map((a) => {
           const note = a.truncated
@@ -283,19 +355,22 @@ export function ChatPage() {
       id: prev?.id ?? 'pending', status: 'running', created: prev?.created ?? '',
       model: prev?.model ?? '', override: prev?.override ?? '',
       messages: [...(prev?.messages ?? []),
-        { role: 'user', text: msg + (attached ? `\n\n📎 已附加 ${attachments.length} 个附件` : ''), ts: submittedTs }],
-      events: [], progress: prev?.progress, workflow: prev?.workflow,
+        { role: 'user', childRole: role, text: msg + (attached ? `\n\n📎 已附加 ${attachments.length} 个附件` : ''), ts: submittedTs }],
+      events: [], progress: prev?.progress, workflow: prev?.workflow, strategyTask: prev?.strategyTask,
     }))
     try {
       // Explicit choice, existing session, then provider default; never list order.
       const effective = selectedModel || undefined
       // §6.3 requestId: 同文本重试复用编号 —— 服务端命中缓存直接回放, 不重复执行
-      const full = msg + attached
-      const rid = !regenerate && reqRidRef.current?.msg === full
+      const requestKey = JSON.stringify([sessionId, msg, effective, role, strategyTask, asOf, submittedRefs, attachments.map((a) => ({ name: a.name, originalChars: a.originalChars }))])
+      const rid = !regenerate && reqRidRef.current?.msg === requestKey
         ? reqRidRef.current.rid
         : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-      reqRidRef.current = { rid, msg: full }
-      const s = await api.chatSend(sessionId, full, effective, rid)
+      reqRidRef.current = { rid, msg: requestKey }
+      // §6.3 attachments 作为独立字段发送，PIT 模式下前后端均拒绝
+      const s = await api.chatSend(sessionId, msg, effective, rid, strategyTask, asOf ? asOf + 'T00:00:00+08:00' : undefined,
+        !regenerate && attachments.length ? attachments : undefined, submittedRefs, sessionId || draftRef, role)
+      if (!regenerate) {setObservations([]);localStorage.removeItem(DRAFT_KEY+(sessionId||draftRef))}
       reqRidRef.current = null
       setSessionId(s.id)
       localStorage.setItem(SID_KEY, s.id)
@@ -326,10 +401,10 @@ export function ChatPage() {
     setErr('')
     try {
       const s = await api.chatCancel(sessionId)
-      setSnap(s)
+      if (activeSessionRef.current === sessionId && s.id === sessionId) setSnap(s)
       loadSessions()
     } catch (e) {
-      setErr(String((e as Error).message ?? e))
+      if (activeSessionRef.current === sessionId) setErr(String((e as Error).message ?? e))
     } finally {
       stoppingRef.current = false
       setStopping(false)
@@ -351,9 +426,10 @@ export function ChatPage() {
   const switchModel = async (model: string) => {
     setPickerOpen(false)
     if (!sessionId) { setPendingModel(model); return }
+    const request = ++modelRequestRef.current
     try {
       const s = await api.chatSetModel(sessionId, model)
-      setSnap(s)
+      if (request === modelRequestRef.current && activeSessionRef.current === sessionId && s.id === sessionId) setSnap(s)
       loadSessions()
     } catch (e) {
       setErr(String((e as Error).message ?? e))
@@ -364,10 +440,14 @@ export function ChatPage() {
     if (sendingRef.current) return
     localStorage.removeItem(SID_KEY)
     setSessionId('')
+    setChild(null)
+    setAdvancedChild(null)
+    setDraftRef(freshDraft())
     setSnapshotState('ready')
     setSnap(null)
     setErr('')
     setInput('')
+    setObservations([])
     setAttachments([])
     setPendingModel('')
     setPickerOpen(false)
@@ -376,7 +456,13 @@ export function ChatPage() {
 
   const openSession = (sid: string) => {
     if (sendingRef.current || sid === sessionId) return
+    setChild(null)
+    setAdvancedChild(null)
+    setDraftRef(freshDraft())
     setSnapshotState('loading')
+    const d=restoreDraft(sid)
+    setObservations(d.refs)
+    setInput(d.text)
     setErr('')
     pollFailRef.current = 0
     setSnap(null)
@@ -447,13 +533,44 @@ export function ChatPage() {
     }
   }
 
+  const jumpToMessage = (messageId: string) => {
+    setMemoryOpen(false)
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`msg-${messageId}`)
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      else setErr(`未在当前对话找到消息 ${messageId}，可能已被删除或不在本会话`)
+    })
+  }
+
   const confirmDelete = async () => {
     if (!deleteTarget || deleting) return
     setDeleting(true)
     setErr('')
     try {
-      if (deleteTarget.kind === 'session') {
-        await api.chatDelete(deleteTarget.id)
+      if (deleteTarget.kind === 'batch') {
+        const removed = new Set<string>()
+        const failed = new Map<string, string>()
+        setBatchProgress(0)
+        for (const [i, row] of deleteTarget.rows.entries()) {
+          try {
+            await api.chatDelete(row.id, { dropSummaries: deleteScopes.summaries, dropMemory: deleteScopes.memory })
+            removed.add(row.id)
+          } catch (e) {
+            failed.set(row.id, row.label + '（' + String((e as Error).message ?? e) + '）')
+          }
+          setBatchProgress(i + 1)
+        }
+        for (const id of removed) localStorage.removeItem(DRAFT_KEY + id)
+        if (removed.has(activeSessionRef.current)) newChat()
+        setSessions(prev => prev.filter(s => !removed.has(s.id)))
+        setSearchRows(prev => prev.filter(s => !removed.has(s.id)))
+        setCheckedChats(new Set(failed.keys()))
+        setBatchMode(failed.size > 0)
+        setBatchResult(`已删除 ${removed.size} 条对话。` + (failed.size ? `未完成 ${failed.size} 条：${[...failed.values()].join('、')}` : ''))
+      } else if (deleteTarget.kind === 'session') {
+        await api.chatDelete(deleteTarget.id, {
+          dropSummaries: deleteScopes.summaries, dropMemory: deleteScopes.memory,
+        })
         if (deleteTarget.id === sessionId) newChat()
       } else {
         await api.chatGroupDelete(deleteTarget.name)
@@ -466,7 +583,7 @@ export function ChatPage() {
       setDeleteTarget(null)
       loadSessions()
     } catch (e) {
-      setErr(`${deleteTarget.kind === 'session' ? '删除对话' : '删除分组'}失败：${String((e as Error).message ?? e)}`)
+      setErr(`${deleteTarget.kind === 'group' ? '删除分组' : '删除对话'}失败：${String((e as Error).message ?? e)}`)
     } finally {
       setDeleting(false)
     }
@@ -494,15 +611,7 @@ export function ChatPage() {
   }
 
   const sendToLab = (expression: string, name: string, mechanism = '', family = 'reversal') => {
-    if (mode === 'ai') {
-      setInput(`请为候选 ${expression} 制定预筛计划，先明确名称、数据区间、股票池与验证标准，等待我批准。`)
-      return
-    }
-    setPendingFactor({
-      name: name || '对话因子', expression, family, mechanism,
-      hypothesis: `来自 AI 对话: ${expression}`, source: mode === 'manual' ? 'chat_manual' : 'chat_ai',
-    })
-    goto('lab')
+    setInput(`请为候选 ${name || '对话因子'}（${expression}，类型 ${family}，经济机制：${mechanism || '待补充'}）制定预筛计划，先明确数据区间、股票池与验证标准，等待我批准。`)
   }
 
   // 对话生成完整回测代码: 用户命名 → 生成 → 存入策略库 → 回测进程页完整显示
@@ -558,7 +667,24 @@ export function ChatPage() {
         : <p role="alert" className="text-xs text-bad">{err}</p>)}
       {mode === 'ai' ? (
         <>
+          {snap?.strategyTask ? <StrategyScope enabled setEnabled={() => {}} draft={emptyStrategyDraft()}
+            setDraft={() => {}} locked fixed={snap.strategyTask.parameters} /> :
+            <nav aria-label="研究子智能体" className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="mr-1 text-muted">挖因子主线</span><span aria-hidden="true" className="text-muted">/</span>
+              <span className="text-muted">子智能体</span>
+              {([['factor-iteration','因子迭代'],['stock-inquiry','问股票']] as const).map(([role,label]) =>
+                <button type="button" key={role} aria-pressed={child === role} disabled={sending || !!running || !!asOf || !!snap?.pit_as_of || strategyMode || attachments.length > 0}
+                  onClick={() => {setChild(role); setErr(''); composerRef.current?.focus()}}
+                  className={`rounded-full border px-3 py-1 focus-visible:outline-brand disabled:opacity-50 ${child === role ? 'border-brand bg-brand/10 text-brand' : 'border-line text-ink hover:border-brand'}`}>{label}</button>)}
+              {child && <>
+                <button type="button" disabled={sending || !!running} className="text-muted underline" onClick={() => setChild(null)}>返回普通对话</button>
+                <button type="button" disabled={sending || !!running} aria-haspopup="dialog" className="text-muted underline" onClick={() => setAdvancedChild(child)}>更多工具</button>
+              </>}
+            </nav>}
+          <ObservationLinks refs={observations} remove={sending ? undefined : id=>setObservations(xs=>xs.filter(x=>x.taskId!==id))}/>
+          {child && <p role="status" className="text-xs text-muted">{child === 'factor-iteration' ? '当前由因子迭代回答。描述想检验的假设，或继续修改上一条候选表达式。默认参考 CSMAR 沪深300 实验。' : '当前由问股票回答。输入股票简称或六位代码，可继续追问走势、风险或基本面。'}</p>}
           <textarea
+            ref={composerRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -566,7 +692,7 @@ export function ChatPage() {
             }}
             rows={2}
             disabled={sending}
-            placeholder="向 AI 研究助手提问… (Enter 发送, Shift+Enter 换行)"
+            placeholder={child === "factor-iteration" ? "例如：把上一版反转因子的观察窗口缩短到 10 天" : child === "stock-inquiry" ? "例如：分析贵州茅台最近的走势和回撤" : "向 AI 研究助手提问… (Enter 发送, Shift+Enter 换行)"}
             className="w-full resize-none rounded-lg border border-line bg-bg px-3 py-2 text-sm focus:border-brand"
             aria-label="对话输入框"
           />
@@ -583,12 +709,34 @@ export function ChatPage() {
               ))}
             </div>
           )}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <label htmlFor="chat-as-of" className="inline-flex items-center gap-1.5">
+              历史时点（北京时间零点）
+              <input id="chat-as-of" type="date" value={asOf}
+                onChange={(e) => { setAsOf(e.target.value); setErr('') }}
+                disabled={sending || attachments.length > 0 || !!child}
+                title={attachments.length
+                  ? '已添加附件时不能切换到历史时点模式；请先移除附件'
+                  : '指定后仅检索该时点已可获得的资料；附件与粘贴文本均不作为该时点证据'}
+                className="rounded border border-line bg-bg px-2 py-1 text-xs disabled:opacity-50"
+                aria-label="历史时点(日期)" />
+            </label>
+            {asOf && (
+              <>
+                <span role="status" className="text-warn">
+                  仅检索截至 {asOf} 北京时间 00:00 已可获得的资料。不接受附件，粘贴文本不构成该时点证据。
+                </span>
+                <button type="button" onClick={() => { setAsOf(''); setErr('') }}
+                  className="rounded px-1 text-muted hover:text-bad">清除时点</button>
+              </>
+            )}
+          </div>
           <div className="chat-composer-actions flex items-center gap-2">
             <button type="button" onClick={() => fileRef.current?.click()}
-              disabled={attachmentsFull || readingAttachments || sending}
+              disabled={attachmentsFull || readingAttachments || sending || Boolean(asOf) || !!child}
               aria-describedby="attachment-capacity"
               className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1 rounded border border-line bg-panel2 px-2 py-1 text-xs text-muted transition-colors hover:border-brand-dim hover:text-brand"
-              title="添加附件(文本文件: 论文摘录/研报笔记/CSV 摘要)" aria-label="添加附件">
+              title={child ? '子智能体接受文本问题；返回普通对话可添加附件' : asOf ? '历史时点模式下不接受附件；请先清除时点' : '添加附件(文本文件: 论文摘录/研报笔记/CSV 摘要)'} aria-label="添加附件">
               + 附件
             </button>
             <span id="attachment-capacity" className="text-xs text-muted" role="status">
@@ -631,7 +779,7 @@ export function ChatPage() {
               placeholder="经济机制, 如: 行为偏差(过度反应)" aria-label="经济机制" />
             <Btn variant="primary" onClick={submitManual}
               disabled={!manual.expression.trim() || !manual.name.trim()}>
-              <FlaskConical size={14} /> 送入实验室验证
+              <FlaskConical size={14} /> 制定预筛计划
             </Btn>
           </div>
         </>
@@ -642,9 +790,11 @@ export function ChatPage() {
   return (
     <div className={`chat-workspace ${showSessions ? 'sessions-open' : ''}`}>
       <div className="chat-tools">
-        <button type="button" className="chat-history-toggle" aria-expanded={showSessions} aria-controls="chat-sessions" onClick={() => setShowSessions(v => !v)}><BookOpenText size={15} />{showSessions ? '收起历史对话' : '历史对话'}</button>
+        <button type="button" className="chat-history-toggle" aria-expanded={showSessions} aria-controls="chat-sessions" onClick={() => { setShowSessions(v => !v); setBatchMode(false); setCheckedChats(new Set()); setBatchResult('') }}><BookOpenText size={15} />{showSessions ? '收起历史对话' : '历史对话'}</button>
         <span className="text-xs text-muted block">从假设开始，让每一步研究都有据可查</span>
         <button type="button" className="chat-history-toggle ml-auto" disabled={sending} onClick={newChat}><Pencil size={14} />新建对话</button>
+        {sessionId && <button type="button" className="chat-history-toggle" onClick={() => setMemoryOpen(true)}
+          aria-haspopup="dialog" title="记忆与上下文">记忆与上下文</button>}
       </div>
       {/* 会话侧栏 */}
       <aside id="chat-sessions" className={`chat-sessions min-h-0 flex-col rounded-xl border border-line bg-panel ${showSessions ? 'flex' : 'hidden'}`}>
@@ -658,13 +808,31 @@ export function ChatPage() {
               <FolderPlus size={15} />
             </button>
           </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" aria-pressed={batchMode} className="rounded border border-line px-2 py-1"
+              onClick={() => { setBatchMode(!batchMode); setDeleteScopes({summaries:true,memory:true}); setCheckedChats(new Set()); setBatchResult(''); setRenamingId('') }}>
+              {batchMode ? '退出多选' : '批量删除'}
+            </button>
+            {batchMode && <>
+              <button type="button" disabled={!eligibleChats.length} className="text-brand disabled:opacity-40"
+                onClick={() => setCheckedChats(selectedChats.length === eligibleChats.length ? new Set() : new Set(eligibleChats.map(s => s.id)))}>
+                {eligibleChats.length && selectedChats.length === eligibleChats.length ? '取消全选' : '全选可见对话'}
+              </button>
+              <button type="button" disabled={!selectedChats.length} className="rounded border border-line px-2 py-1 text-bad disabled:opacity-40"
+                onClick={() => { setBatchProgress(0); setDeleteTarget({ kind:'batch',
+                  rows:selectedChats.map(s => ({id:s.id, label:s.title || s.preview || '(空会话)'})) }) }}>
+                删除所选（{selectedChats.length}）
+              </button>
+            </>}
+          </div>
+          {batchResult && <p role="status" className="mt-1 break-words text-xs text-muted">{batchResult}</p>}
           <label htmlFor="chat-search" className="mt-3 block text-xs text-muted">搜索历史对话</label>
           <div className="mt-1 flex gap-1">
             <input id="chat-search" type="search" value={sessionQuery} maxLength={200}
-              onChange={e => { setSessionQuery(e.target.value); setSearchError('') }}
+              onChange={e => { setSessionQuery(e.target.value); setCheckedChats(new Set()); setSearchError('') }}
               placeholder="标题、分组或消息内容"
               className="min-w-0 flex-1 rounded border border-line bg-bg px-2 py-1.5 text-xs" />
-            {sessionQuery && <button type="button" aria-label="清除历史搜索" onClick={() => setSessionQuery('')} className="rounded px-1 text-muted"><X size={14} aria-hidden /></button>}
+            {sessionQuery && <button type="button" aria-label="清除历史搜索" onClick={() => { setSessionQuery(''); setCheckedChats(new Set()) }} className="rounded px-1 text-muted"><X size={14} aria-hidden /></button>}
           </div>
           {sessionQuery.trim() && <p className="mt-1 text-xs text-muted" role="status">{isSearching ? '正在搜索全部消息…' : searchError || `找到 ${visibleSessions.length} 条对话`}</p>}
           <label className="chat-sort-label">分组内排序
@@ -737,7 +905,14 @@ export function ChatPage() {
                   className={`chat-session-row group mb-1 w-full rounded-lg px-2.5 py-2 text-left transition-colors ${
                     s.id === sessionId ? 'bg-brand/12 text-brand' : 'text-muted hover:bg-panel2 hover:text-ink'
                   }`}>
-                  {renamingId === s.id ? (
+                  {batchMode ? (
+                    <label className="flex min-w-0 items-center gap-2 text-xs font-medium">
+                      <input type="checkbox" disabled={s.status === 'running' || (s.id === sessionId && (running || sending))}
+                        checked={checkedChats.has(s.id) && s.status !== 'running' && !(s.id === sessionId && (running || sending))}
+                        onChange={() => toggleChat(s.id)} />
+                      <span className="truncate">{s.title || s.preview || '(空会话)'}</span>
+                    </label>
+                  ) : renamingId === s.id ? (
                     <input autoFocus value={renameDraft}
                       onChange={(e) => setRenameDraft(e.target.value)}
                       onClick={(e) => e.stopPropagation()}
@@ -764,7 +939,10 @@ export function ChatPage() {
                           className="rounded p-1.5 text-muted hover:bg-panel hover:text-brand"><Pencil size={13} /></button>
                         <button type="button" aria-label="删除对话" title={s.status === 'running' ? '请先停止运行' : '删除对话'}
                           disabled={s.status === 'running'}
-                          onClick={() => setDeleteTarget({ kind: 'session', id: s.id, label: s.title || s.preview || '(空会话)' })}
+                          onClick={() => {
+                            setDeleteScopes({ summaries: true, memory: true })
+                            setDeleteTarget({ kind: 'session', id: s.id, label: s.title || s.preview || '(空会话)' })
+                          }}
                           className="rounded p-1.5 text-muted hover:bg-panel hover:text-bad disabled:cursor-not-allowed disabled:opacity-50 disabled:text-bad/40 disabled:bg-panel2"><Trash2 size={13} /></button>
                       </div>
                     </div>
@@ -855,7 +1033,7 @@ export function ChatPage() {
           <header className="relative flex items-center justify-between border-b border-line px-5 py-3">
             <div className="flex items-center gap-2">
               <Bot size={16} className="text-brand" aria-hidden />
-              <span className="text-sm font-semibold">AI 因子研究台</span>
+              <span className="text-sm font-semibold">{strategyMode ? '策略问股 · 条件与证据' : 'AI 因子研究台'}</span>
             </div>
             <div className="flex items-center gap-2 text-xs">
               {running ? (
@@ -931,19 +1109,21 @@ export function ChatPage() {
           </header>
 
           <div className="chat-transcript min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
-            <ChatWorkflow state={snap?.workflow} busy={running || sending} actionBusy={workflowBusy}
+            {!strategyMode && <ChatWorkflow state={snap?.workflow} busy={running || sending} actionBusy={workflowBusy}
               onAction={action => { void workflowAction(action) }}
-              onContinue={() => { void send('继续当前已批准计划中的未完成步骤，不重复任何已尝试步骤。', true) }} />
-            <HypothesisContractCard onStart={() => setInput('请围绕以下主题生成带可信经济理论与来源证据的因子假设：')} />
+              onContinue={() => { void send('继续当前已批准计划中的未完成步骤，不重复任何已尝试步骤。', true) }} />}
+            {!strategyMode && <details className="chat-research-guide"><summary>研究假设要求与证据口径</summary><HypothesisContractCard onStart={() => setInput('请围绕以下主题生成带可信经济理论与来源证据的因子假设：')} /></details>}
             {lifecycle && <FactorLifecycleCard lifecycle={lifecycle} />}
             {items.map((it, i) =>
               it.kind === 'msg'
-                ? <MessageBubble key={`m${i}`} m={it.m} pending={sending && it.m.role === 'user' && it.m.ts === pendingMessageTs}
-                    context={replyContext(it.m, snap?.messages ?? [], snap?.events ?? [])}
-                    latestExpression={candidateExpression}
-                    latestGrade={lifecycle?.evidence_grade}
-                    onSendToLab={(expression) => sendToLab(expression, 'AI 对话因子')}
-                    onGenCode={genCodeFromExpr} />
+                ? <div key={`m${i}`} id={it.m.id ? `msg-${it.m.id}` : undefined} data-mid={it.m.id || undefined}>
+                    <MessageBubble m={it.m} pending={sending && it.m.role === 'user' && it.m.ts === pendingMessageTs}
+                      context={replyContext(it.m, snap?.messages ?? [], snap?.events ?? [])}
+                      latestExpression={candidateExpression}
+                      latestGrade={lifecycle?.evidence_grade}
+                      onSendToLab={(expression) => sendToLab(expression, 'AI 对话因子')}
+                      onGenCode={genCodeFromExpr} />
+                  </div>
                 : it.kind === 'progress' ? <ChatProgress key={it.p.id} record={it.p} />
                 : <EventLine key={`e${i}`} ev={it.e} model={snap?.model} />,
             )}
@@ -967,6 +1147,20 @@ export function ChatPage() {
         </Panel>
       )}
 
+      <ResearchSubagents key={sessionId || draftRef} parentRef={sessionId || draftRef} active={advancedChild} observations={asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask ? [] : observations}
+        close={() => setAdvancedChild(null)} settings={() => { setAdvancedChild(null); setSettingsOpen(true) }}
+        onReturn={asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask || sending ? undefined : (text,ref) => {
+          if(ref && !observations.some(r=>r.taskId===ref.taskId) && observations.length>=8){setErr("每条消息最多八次观察");setAdvancedChild(null);return}
+          if(ref) setObservations(xs=>xs.some(x=>x.taskId===ref.taskId)?xs:[...xs,ref])
+          setInput(previous => [previous, text].filter(Boolean).join('\n\n'))
+          setChild(null)
+          setAdvancedChild(null)
+        }} />
+      {memoryOpen && sessionId && (
+        <ChatMemoryPanel sessionId={sessionId} onClose={() => setMemoryOpen(false)}
+          onJump={jumpToMessage} />
+      )}
+
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4"
           role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !deleting) setDeleteTarget(null) }}>
@@ -976,13 +1170,33 @@ export function ChatPage() {
               <span className="rounded-lg bg-bad/10 p-2 text-bad"><Trash2 size={17} /></span>
               <div className="min-w-0 flex-1">
                 <h2 id="chat-delete-title" className="text-sm font-semibold text-ink">
-                  {deleteTarget.kind === 'session' ? '永久删除这条对话？' : '删除这个分组？'}
+                  {deleteTarget.kind === 'batch' ? `永久删除所选的 ${deleteTarget.rows.length} 条对话？` : deleteTarget.kind === 'session' ? '永久删除这条对话？' : '删除这个分组？'}
                 </h2>
                 <p className="mt-1 break-words text-xs leading-relaxed text-muted">
                   {deleteTarget.kind === 'session'
                     ? `“${deleteTarget.label}”的消息历史将从本机删除，无法在工作台中恢复；因子运行记录和 RAG 文档不会被删除。`
+                    : deleteTarget.kind === 'batch' ? '所列对话的原文将从本机删除，无法在工作台中恢复。其他对话、因子运行记录和 RAG 文档不受影响。'
                     : `分组“${deleteTarget.name}”将被删除，其中 ${deleteTarget.count} 条对话会移回“未分组”，对话内容不会删除。`}
                 </p>
+                {deleteTarget.kind === 'batch' && <ul aria-label="待删除对话" className="mt-2 max-h-28 overflow-y-auto rounded border border-line p-2 text-xs">
+                  {deleteTarget.rows.map(row => <li key={row.id} className="break-words">{row.label}</li>)}
+                </ul>}
+                {deleteTarget.kind !== 'group' && (
+                  <div className="mt-3 space-y-1.5 rounded-lg border border-line bg-bg/60 p-2.5 text-xs text-muted">
+                    <p className="font-medium text-ink">派生数据</p>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" disabled={deleting} checked={deleteScopes.summaries}
+                        onChange={(e) => setDeleteScopes({ ...deleteScopes, summaries: e.target.checked })} />
+                      删除由该对话生成的摘要
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" disabled={deleting} checked={deleteScopes.memory}
+                        onChange={(e) => setDeleteScopes({ ...deleteScopes, memory: e.target.checked })} />
+                      删除由该对话产生的长期记忆
+                    </label>
+                    <p className="text-[11px]">取消勾选会保留这些派生数据；原文删后，摘要将失去原文依据。</p>
+                  </div>
+                )}
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -991,7 +1205,7 @@ export function ChatPage() {
               <button type="button" disabled={deleting} onClick={confirmDelete}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-bad px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
                 {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                {deleteTarget.kind === 'session' ? '删除对话' : '删除分组'}
+                {deleteTarget.kind === 'batch' && deleting ? `删除中 ${batchProgress}/${deleteTarget.rows.length}` : deleteTarget.kind === 'group' ? '删除分组' : '删除对话'}
               </button>
             </div>
           </div>
@@ -1024,7 +1238,9 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
       <div className="flex justify-end">
         <div className="flex max-w-[78%] items-start gap-2">
           <div className={`whitespace-pre-wrap rounded-lg rounded-tr-sm border px-3.5 py-2 text-sm leading-relaxed ${pending ? 'chat-pending-message' : 'border-brand-dim/50 bg-brand/10 text-ink'}`}>
+            {m.childRole && <div className="mb-1 text-xs font-medium text-brand">发给{m.childRole === 'factor-iteration' ? '因子迭代' : '问股票'}</div>}
             {m.text}
+            <ObservationLinks refs={m.observationRefs??[]} />
             {pending && <div className="mt-2 flex items-center gap-1.5 text-xs" role="status"><Loader2 size={12} className="animate-spin" aria-hidden />发送中… <time dateTime={m.ts}>{new Date(m.ts).toLocaleTimeString('zh-CN', { hour12: false })}</time></div>}
           </div>
           <CircleUser size={18} className="mt-1 shrink-0 text-muted" aria-hidden />
@@ -1036,13 +1252,16 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
   const hasExpr = !isErr && !!expression
   return (
     <div className="flex justify-start">
-      <div className="flex max-w-[82%] items-start gap-2">
+      <div className="chat-answer-row flex items-start gap-2">
         <Bot size={18} className="mt-1 shrink-0 text-brand" aria-hidden />
-        <div className="space-y-2">
-          <div className={`rounded-lg rounded-tl-sm border px-3.5 py-2 text-sm leading-relaxed ${
+        <div className="chat-answer-content space-y-2">
+          <div className={`chat-answer-surface rounded-lg border px-3.5 py-2 text-sm leading-relaxed ${
             isErr ? 'border-bad/30 bg-bad/5 text-bad/90' : 'border-line bg-panel2 text-ink/90'
           }`}>
-            {isErr ? <div className="whitespace-pre-wrap">{m.text}</div> : <AssistantAnswer text={m.text} question={context.question} sources={context.sources} />}
+            {m.childRole && <div className="mb-2 text-xs font-medium text-brand">{m.childRole === 'factor-iteration' ? '因子迭代' : '问股票'}</div>}
+            {m.childRole === 'stock-inquiry' && <ObservationLinks refs={m.observationRefs??[]} />}
+            {m.costeer && <details className="my-2"><summary>Co-STEER 表达式开发记录</summary><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(m.costeer,null,2)}</pre></details>}
+            {isErr ? <div className="whitespace-pre-wrap">{m.text}</div> : <AssistantAnswer text={m.text} question={context.question} sources={context.sources} model={m.model} repliedAt={m.ts} />}
             {m.model && !isErr && (
               <div className="mt-1.5 border-t border-line/60 pt-1 font-mono text-xs text-muted">
                 {m.model === 'tool_result' ? '系统工具记录' : m.model}
@@ -1078,6 +1297,69 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
 }
 
 function EventLine({ ev, model }: { ev: ChatEvent; model?: string }) {
+  if (ev.type === 'pit_evidence') {
+    const statusColors: Record<string, string> = {
+      pending: 'text-warn',
+      found: 'text-ok',
+      rejected: 'text-bad',
+      error: 'text-bad',
+    }
+    const statusLabels: Record<string, string> = {
+      pending: '检索中…',
+      found: '已找到',
+      rejected: '已拒绝',
+      error: '错误',
+    }
+    return (
+      <div className="rounded-lg border border-line/60 bg-panel2/30 px-3 py-2 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-medium text-warn">📅 PIT 时点约束</span>
+          <span className="font-mono text-muted">{ev.as_of}</span>
+          <span className={`${statusColors[ev.status] || 'text-muted'} font-medium`}>
+            {statusLabels[ev.status] || ev.status}
+          </span>
+        </div>
+        {ev.error && <p className="text-xs text-bad">{ev.error}</p>}
+        {ev.reason && <p className="text-xs text-muted">原因: {ev.reason}</p>}
+        {ev.zero_reason && <p className="text-xs text-muted">{ev.zero_reason}</p>}
+        {ev.summary && <p className="text-xs text-muted">{ev.summary}</p>}
+        {ev.n_entries != null && <p className="text-xs text-muted">命中 {ev.n_entries} 条证据块</p>}
+        {ev.docs && ev.docs.length > 0 && (
+          <div className="text-xs text-muted">
+            <span className="font-medium">涉及文档: </span>
+            {ev.docs.join(', ')}
+          </div>
+        )}
+        {ev.entries && ev.entries.length > 0 && (
+          <div className="space-y-1 pt-1">
+            <p className="text-xs font-medium text-muted">证据条目（时点 / 版本 / 摘录）</p>
+            {ev.entries.map((item) => (
+              <details key={item.evidence_id + item.chunk_id} className="rounded border border-line/50 bg-bg/40 px-2 py-1">
+                <summary className="cursor-pointer text-xs text-muted">
+                  <span className="font-mono text-brand">[{item.evidence_id}]</span>{' '}
+                  {item.doc}{item.heading ? ` :: ${item.heading}` : ''}
+                </summary>
+                <div className="mt-1 space-y-0.5 text-xs text-muted">
+                  <p>可获得时间: <span className="font-mono">{item.available_at || 'UNKNOWN'}</span>；发布时间: <span className="font-mono">{item.published_at || 'UNKNOWN'}</span></p>
+                  <p>版本 SHA256: <span className="font-mono break-all">{item.document_sha256 ? item.document_sha256.slice(0, 16) + '…' : 'UNKNOWN'}</span></p>
+                  <p>范围：{item.scope_status || '未标注'}{item.char_start != null && item.char_end != null ? `；文本块 [${item.char_start}, ${item.char_end})` : ''}</p>
+                  {item.fragments?.map(f => <div key={f.char_start}>
+                    <p>引文 [{f.char_start}, {f.char_end}) · {f.page_number ? `第 ${f.page_number} 页（${f.page_verified ? '已核验' : '分页文本定位，未核验'}）` : f.page_locator === 'ambiguous' ? '页码不唯一' : '未定位页码'}</p>
+                    <p className="whitespace-pre-wrap break-words text-ink/80">{f.text}</p>
+                  </div>)}
+                  {!item.fragments?.length && item.excerpt && (
+                    <p className="whitespace-pre-wrap break-words text-ink/80">{item.excerpt}{item.excerpt_truncated ? '…' : ''}</p>
+                  )}
+                </div>
+              </details>
+            ))}
+            {ev.entries_truncated && <p className="text-xs text-muted">仅展示前 10 条，其余未列出。</p>}
+          </div>
+        )}
+      </div>
+    )
+  }
+  if (ev.type === 'strategy_observation') return <StrategyEvidence result={ev.result} />
   const [open, setOpen] = useState(false)
   if (ev.type === 'tool_start') return <p className="text-xs text-muted">正在执行：{ev.action}</p>
   if (ev.type === 'switch') {

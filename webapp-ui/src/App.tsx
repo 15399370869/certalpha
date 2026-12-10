@@ -1,22 +1,29 @@
+import './styles/unslop-workspace.css'
+const MarketToolsPage = lazy(() => import('./pages/MarketTools').then(module => ({default:module.MarketToolsPage})))
+import { Component, lazy, Suspense } from 'react'
+import type { ReactNode } from 'react'
 // App 布局: 左侧固定导航 + 顶部栏 + 页面切换
 // 首页(任务入口/继续未完成/最近结果/模式状态) + 对话/实验室/进程/历史/RAG + 任务详情 + 研究证据
+const MultifactorLabPage = lazy(() => import('./pages/MultifactorLab').then(module => ({default:module.MultifactorLabPage})))
+const UsagePage = lazy(() => import('./pages/Usage').then(module => ({default:module.UsagePage})))
 import { Sidebar, TopBar } from './components/chrome'
-import { ChatPage } from './pages/ChatPage'
-import { EvidencePage } from './pages/Evidence'
-import { HistoryPage } from './pages/History'
-import { HomePage } from './pages/Home'
-import { LabPage } from './pages/Lab'
-import { RagPage } from './pages/Rag'
-import { RunsPage } from './pages/Runs'
-import { TaskDetailPage } from './pages/TaskDetail'
+const ChatPage = lazy(() => import('./pages/ChatPage').then(module => ({default:module.ChatPage})))
+const EvidencePage = lazy(() => import('./pages/Evidence').then(module => ({default:module.EvidencePage})))
+const HistoryPage = lazy(() => import('./pages/History').then(module => ({default:module.HistoryPage})))
+const HomePage = lazy(() => import('./pages/Home').then(module => ({default:module.HomePage})))
+const LabPage = lazy(() => import('./pages/Lab').then(module => ({default:module.LabPage})))
+const RagPage = lazy(() => import('./pages/Rag').then(module => ({default:module.RagPage})))
+const RunsPage = lazy(() => import('./pages/Runs').then(module => ({default:module.RunsPage})))
+const TaskDetailPage = lazy(() => import('./pages/TaskDetail').then(module => ({default:module.TaskDetailPage})))
 import { WorkspaceProvider, useWorkspace } from './state'
-import { PaperTradingPage } from './pages/PaperTrading'
-import { OnlineShadowPage } from './pages/OnlineShadow'
+const PaperTradingPage = lazy(() => import('./pages/PaperTrading').then(module => ({default:module.PaperTradingPage})))
 
 function Body() {
   const { page, taskRunId } = useWorkspace()
   switch (page) {
-    case 'shadow': return <OnlineShadowPage />
+    case 'multifactor': return <MultifactorLabPage />
+    case 'market': return <MarketToolsPage />
+    case 'usage': return <UsagePage />
     case 'paper': return <PaperTradingPage />
     case 'home': return <HomePage />
     case 'chat': return <ChatPage />
@@ -29,6 +36,22 @@ function Body() {
   }
 }
 
+class PageBoundary extends Component<{children:ReactNode},{error:boolean}> {
+  state={error:false}
+  static getDerivedStateFromError(){return {error:true}}
+  render(){
+    if(this.state.error)return <section role="alert" className="rounded border border-warn p-4">
+      <h1 className="font-semibold">此页面暂时无法显示</h1>
+      <p className="mt-2 text-sm text-muted">可以切换其他页面，或重新加载当前页面。</p>
+      <button type="button" className="mt-3 text-brand underline" onClick={()=>window.location.reload()}>重新加载页面</button>
+    </section>
+    return this.props.children
+  }
+}
+function PageContent(){
+  const {page,taskRunId}=useWorkspace()
+  return <PageBoundary key={page+taskRunId}><div className="research-page" data-research-page={page}><Suspense fallback={<p role="status">正在加载页面…</p>}><Body /></Suspense></div></PageBoundary>
+}
 export default function App() {
   return (
     <WorkspaceProvider>
@@ -37,7 +60,7 @@ export default function App() {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
           <main id="workspace-main" className="workspace-main min-w-0 flex-1 overflow-y-auto px-6 py-5">
-            <Body />
+            <PageContent />
           </main>
           <footer className="workspace-footer border-t border-line py-2 text-center text-xs text-muted px-6">
             历史回测不代表未来收益，CertAlpha 不构成投资建议，也不会自动下单。

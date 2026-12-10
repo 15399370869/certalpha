@@ -25,7 +25,7 @@
 - 输出多样性：相对已接受因子库的逐日截面绝对秩相关；
 - 行为画像：牛熊、高低波动及年份，供研究导航使用。
 
-适配器不会读取 retired_source 数据，不会回退到合成面板。任一数据文件、清单、协议、字段、方向或样本充足度不满足时，返回 `research_verdict=insufficient` 和 `fallback_used=false`。
+适配器不会读取 Task5 数据，不会回退到合成面板。任一数据文件、清单、协议、字段、方向或样本充足度不满足时，返回 `research_verdict=insufficient` 和 `fallback_used=false`。
 
 ## 3. 已接受因子输出库
 

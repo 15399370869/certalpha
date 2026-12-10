@@ -39,3 +39,55 @@
 后续需要在真实库建立人工标注查询集，分库规模校准拒答阈值，并用独立查询集验证。不得为了让上述夹具变绿降低生产阈值；不将检索质量或工程修复等同于因子通过率、样本外增量或认证。
 
 旧脚本 `python tests/test_paper_miner.py` 在 D5“笔记含验证通过标记”断言失败；在未修改的 D 盘基线重复执行得到相同失败，发生于 RAG 加载前的笔记生成检查。该遗留断言未在本任务中修改，也未计为通过。
+
+## v1.1 检索门控、语料去重、页码与评测骨架（2026-12-02）
+
+本节的数字均来自本机当日对 `data/` 的只读运行；检索命中仍是探索线索，`formal_claim_support=False`、`claim_validation="NOT_CHECKED"` 不变。
+
+- **统一门控** `certalpha/rag_policy.py`：绝对下限 `0.18`、相对下限 `0.5`；中文查询强阈值 `3.0`，有 4 字逐字跨度时 `1.5`；英文/拉丁查询强阈值 `0.6`，有 5 字符逐字跨度时 `0.4`。弱命中只记录 `retrieval_confidence="weak"`，默认不进入证据包；z 分数只记录，不作为门控（垃圾查询同样能产生高 z）。`kb_rag.TfidfIndex.search` 不传阈值时改用该策略，显式传 `min_score`/`rel_floor` 时保持旧语义。
+- **语料去重** `certalpha/rag_hygiene.py`：仅在索引构建时移除完全相同的块文本（保留策展卡片优先于 `papermine_original_*`）。生产白名单索引由 6,962 块降至 6,684 块（-278 块，-4.0%），文档数 338 不变；近似重复只报告、不删除。
+- **页码映射** `certalpha/rag_pages.py`：从笔记头部 `**PDF**:` 字段定位 `rag_pdfs/<pdf>.pages.json`，只用规范化后的逐字文本匹配，不做模糊或比例猜测；返回 `page_number`、`page_locator` 与 `page_verified=False`。在 5,778 个 `papermine_*` 块上命中 5,617 个（97.2%）；未命中的片段保留字符偏移，不伪造页码。
+- **评测骨架** `scripts/rag_eval.py`：只对 `labeled: true` 的记录计分，支持 `expected_docs: []` 的拒答用例、Recall@k、MRR、nDCG@10 与拒答准确率；`--emit-template` 只生成待人工标注的候选，不伪造标签。`certalpha_runs/rag_eval_v1/seed.jsonl` 是基于既有回归测试挑选的 5 条种子（4 正 1 负），本次 Recall@4=1.0、MRR=1.0、nDCG@10=1.0、拒答=1/1；该结果只证明这 5 条种子在当前语料上可复现，不构成独立人工标注基准或泛化证据。
+- **孤儿 sidecar**：`python -m certalpha.rag_hygiene --root <data>` 默认 dry-run，报告 92 个 `.pages.json` + 92 个 `.method_spec.json` 可移入 `_orphan_trash/<timestamp>/`；本次未执行 `--apply`，未删除任何文件。
+
+已知限制：阈值仍会随语料规模漂移，扩库后须用本模块的探针与标注集重校准；页码依赖 sidecar 质量与文本完全一致，图表/公式页可能未命中；去重只处理完全重复。
+
+## v1.2 文档摘要、同义词/RRF 与检索日志（2026-12-02）
+
+- **文档摘要** `certalpha/rag_summary.py`：按文档汇总标题、章节与条件/局限/证据级行，生成 700 字以内的抽取式摘要；不调用模型、不改写原文。摘要进入独立索引，仅用于提升文档候选，不进入主证据索引，也不会被当作原文片段引用。生产白名单 336 份文档有摘要，平均 460 字；`INDEX.md`/`README.md` 不作为摘要源。
+- **同义词与 RRF** `certalpha/rag_fusion.py`：使用一份小而可审计的双向金融词表（动量/momentum、风险中性/risk neutral、幸存者偏差/survivorship bias 等）生成最多 4 个查询变体，用 RRF 合并。**原始查询排名被完整保留**，扩展与摘要只追加原始查询未覆盖的文档；扩展命中的证据置信度最高记为 `weak`，摘要补入的文档同样只作弱线索。`build_context` 与 `build_kb_digest` 已启用融合；严格证据包默认不启用，可用 `fusion=True` 显式开启。
+- **检索日志** `certalpha/rag_log.py`：仅当 `CERTALPHA_RAG_LOG` 指向文件时启用；默认只写查询 SHA-256、语料/策略版本、耗时、top 文档与分数，不写原文片段；设置 `CERTALPHA_RAG_LOG_QUERY=1` 才记录原始查询。写日志失败不影响检索。
+- **回归**：RAG 相关 11 个 pytest 模块 168 passed；`tests/test_kb_rag.py` 18/18 PASS。5 条种子集在关闭/开启融合时均为 Recall@4=1.0、MRR=1.0、nDCG@10=1.0、拒答 1/1；这只说明融合没有破坏原有排序，**不构成融合提升召回的证据**。
+
+仍待后续：逐条 claim 表、摘要质量的人工评估、同义词表扩充。claim 表涉及逐条主张核验，未在本轮擅自放开。
+
+## v1.3 近似重复报告与检索运维报告（2026-12-02）
+
+- **近似重复** `certalpha/rag_hygiene.near_duplicate_pairs`：对每篇文档取规范化后的字符 5-gram，按内容哈希采样最多 256 个 shingle，计算近似 Jaccard；**只报告，不删除、不自动合并**。生产白名单 338 篇文档共比较 10,727 对；阈值 0.85 时报告 1 对（`papermine_2020-09-10_Is_Factor_Momentum...` 与 `papermine_original_05b62...`，0.9542），阈值 0.5 时报告 2 对。采样值明确标注 `sampled=true`，不是精确全量 Jaccard。
+- **运维报告** `scripts/rag_ops_report.py`：只读组合语料清单、索引/去重统计、摘要统计、近似重复与检索日志分析，输出 JSON；生产本次快照为 90 个 PDF（80 个唯一 SHA、8 个重复组）、338 篇白名单文档、6,684 个块、336 篇摘要。报告样例在 `certalpha_runs/rag_ops_v1/report.json`。
+- **日志分析** `certalpha/rag_log.analyze_logs`：统计记录数、零结果率、耗时 mean/p50/p95/max、top 文档、零结果查询哈希与时间范围；不读取原文，不触发检索。
+- **回归**：RAG 相关 12 个 pytest 模块 **171 passed**；`tests/test_kb_rag.py` 仍为 18/18。
+
+已知限制：近似重复使用采样，边界样本可能漏报或低估；不自动合并任何文档，是否合并需人工确认；日志分析只对已启用 `CERTALPHA_RAG_LOG` 的查询有效。
+
+## v1.4 只读候选主张表（2026-12-02）
+
+- **实现** `certalpha/rag_claims.py`：从证据包的 `fragments` 按句子切分，保留逐字 `quote`、文档字符偏移 `quote_offsets`、页码（可空）、章节、检索分数与来源等级。每条 `claim_id` 由文档 SHA + 偏移 + 规范化文本哈希生成，文本变化即变 ID。
+- **治理边界**：所有行固定 `claim_validation=NOT_CHECKED`、`entailment_label=NOT_CHECKED`、`human_review_status=PENDING`、`formal_claim_support=False`、`knowledge_claim_ready=False`。`pdf_sha256` 留空（证据包只有 Markdown 文档哈希，不能冒充 PDF 哈希），缺页码写入 `blocking_reasons`，不做猜测。
+- **抽取质量**：过滤发布日期/作者/PDF/模型/数据等元数据行、短横线片段、`[摘要级]`转述与 `★` 笔记脚手架；每篇最多 8 条，避免单篇占满。真实查询“低波动异象 因子失效”得到 9 条候选（风险提示、度量指标、因子海选、实证结论等）。
+- **接口**：`build_claim_table(packet)`、`render_claim_table(table)`、`scripts/rag_claims.py --query ... [--json] [--out]`。本表是 `knowledge_model` 的**候选输入**，不是已通过 `validate_claim` 的正式 claim：后者还要求 PDF 页码/page store、`financial_nli`、人工批准等硬条件。
+- **回归**：RAG 相关 13 个 pytest 模块 **179 passed**；`tests/test_kb_rag.py` 仍为 18/18。
+
+已知限制：句子切分与角色识别是规则法，可能把笔记评论当成实证主张；页码未定位的行不能直接进入知识模型；未做蕴含判断、未写 claim review ledger、未自动提升任何主张。
+
+## v1.5 Cross-Encoder NLI 只读冲突审计（2026-12-02）
+
+- **后端** `certalpha/rag_conflicts.py`：使用 `transformers` 直接加载三分类 cross-encoder（默认 `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli`，支持中文；也接受 `--model` 指向本地目录或你给出的英文模型）。严格校验模型必须只有 `entailment/neutral/contradiction` 三标签；标签缺失或数量不符直接 `NLIUnavailable`，不猜测、不把关键词规则伪装成 NLI。
+- **审计范围**：从候选主张表取句，默认只比较**不同文档**的 claim；双向打分，取两个方向的最高矛盾概率；`max_pairs` 截断并显式标记。输出包含双方 `claim_id`、逐字 quote、offsets、页码、模型 fingerprint、逐方向分数。
+- **只读边界**：每条 finding 固定 `review_required=True`、`retrieval_action="NONE"`；报告 `corpus_mutation=False`、`retrieval_rerank=False`、`formal_claim_support=False`。不删除、不降权、不改写、不重排检索结果，也不进入 `validate_claim`。
+- **误报隔离**：真实查询暴露“风险提示=因子可能失效”与“样本内因子有效”会被 NLI 判成矛盾。此类 `FAILURE_CONDITION` 对 `EMPIRICAL_RESULT/METHOD_SPECIFICATION/DATA_SCOPE/OTHER` 的 pair 单独归为 `CONDITIONAL_CAVEAT`，不计入 `contradiction_count`，但仍保留在 `conditional_caveats` 供人工复核。
+- **真实运行**：查询“低波动异象 因子失效”，top-k=6、9 条候选、20 个 pair（截断）；直接矛盾 **0**，条件性风险 **4**；模型 fingerprint 为本地 `certalpha_runs/rag_nli_model`。样例见 `certalpha_runs/rag_ops_v1/conflicts_sample.json`。
+- **接口**：`CrossEncoderNLI`、`audit_conflicts(packet, scorer, ...)`、`render_conflict_report(report)`；CLI `python scripts/rag_conflicts.py --query ... --model <本地目录> [--json] [--out]`。依赖为可选：`transformers`、`torch`、`sentencepiece`（本机已安装 `transformers 4.57.6`、`torch 2.14.1+cpu`、`sentencepiece 0.2.3`）。
+- **回归**：RAG 相关 14 个 pytest 模块 **187 passed**；`tests/test_kb_rag.py` 仍为 18/18。
+
+已知限制：通用多语言 NLI 未在金融语料上微调，`CONDITIONAL_CAVEAT` 规则是启发式而非事实裁决；当前只做小规模 top-k 配对，未做全语料两两扫描；模型权重是本地运行缓存，已加入 `.gitignore`，不随代码交付。

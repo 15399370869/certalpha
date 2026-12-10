@@ -14,7 +14,7 @@
   "formal_fusion": {
    "status": "BLOCKED-BY-G16-AND-AUTHORIZATION",
    "preflight": {
-    "path": "D:\\Quantity Finance\\ai挖掘因子\\retired_source_data\\fusion\\PREFLIGHT_V2_LATEST.json",
+    "path": "D:\\Quantity Finance\\ai挖掘因子\\task5_data\\fusion\\PREFLIGHT_V2_LATEST.json",
     "available": true,
     "file_sha256": "92339b1f7bb71f9cdd3d8d8feb96d12fd67caa760879d6268e3e7688869d0c72",
     "overall": "FAIL",

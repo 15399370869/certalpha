@@ -451,6 +451,51 @@ def _normalize_rp(rp: pd.Series) -> pd.Series:
     return out
 
 
+# ROA 分子用合并净利润（含少数股东损益），区别于公开的归母净利润 net_profit。
+_ROA_NET_INCOME = "_roa_net_income"
+_ROA_NET_INCOME_SOURCE = ("FS_Comins", "B002000000")
+ROA_RAW_FIELDS = "FS_Comins.B002000000 + FS_Combas.A001000000"
+ROA_RULE = (
+    "Typrep=A；合并净利润四个单季合计 / 最近利润报告期及上年同季期末总资产的平均值；"
+    "分子分母按报告期匹配；首披及更正分别按各自可见日期生效；输入不足或资产非正时缺失"
+)
+
+
+def _asof_roa(profit_events, asset_events, dates, code_list):
+    """Advance both statement version chains before calculating each day's ROA."""
+    events = pd.concat(
+        [profit_events.assign(is_profit=True), asset_events.assign(is_profit=False)],
+        ignore_index=True,
+    ).sort_values("eff", kind="stable")
+    rows = []
+    for code, group in events.groupby("code", sort=False):
+        profits, assets = {}, {}
+        latest = None
+        for day, daily in group.groupby("eff", sort=False):
+            for period, value, is_profit in zip(
+                daily["rp"].to_numpy(dtype="datetime64[ns]"),
+                daily["value"].to_numpy(),
+                daily["is_profit"].to_numpy(),
+            ):
+                if is_profit:
+                    profits[period] = value
+                    latest = period if latest is None else max(latest, period)
+                else:
+                    assets[period] = value
+            if latest is None:
+                continue
+            _, previous_quarters, _ = _window_keys(latest)
+            current = assets.get(latest, np.nan)
+            prior = assets.get(previous_quarters[-1], np.nan)
+            roa = np.nan
+            if np.isfinite(current) and current > 0 and np.isfinite(prior) and prior > 0:
+                roa = _window_ttm(profits, latest) / (0.5 * current + 0.5 * prior)
+            # Preserve NaN as an event when a new profit period lacks matched assets.
+            rows.append((code, day, roa))
+    return _asof_ffill(pd.DataFrame(rows, columns=["code", "eff", "value"]),
+                       dates, code_list)
+
+
 def load_finance_panels_b(dates, codes):
     """CSMAR 原生三表 → as-of 财务宽面板 + meta (PIT 版本链, 2026-10-07)。
 
@@ -511,9 +556,13 @@ def load_finance_panels_b(dates, codes):
     nat = np.iinfo(np.int64).min          # == datetime64('NaT') 的底层值
     out: dict[str, pd.DataFrame] = {}
     _equity_long: pd.DataFrame | None = None
-    for fld, (tbl, col) in FIN_CSMAR_FIELDS.items():
+    roa_events = {}
+    source_fields = {**FIN_CSMAR_FIELDS, _ROA_NET_INCOME: _ROA_NET_INCOME_SOURCE}
+    for fld, (tbl, col) in source_fields.items():
         t = cache[tbl]
         if col not in t.columns:
+            if fld == _ROA_NET_INCOME:
+                continue
             out[fld] = pd.DataFrame(np.nan, index=dates, columns=code_list,
                                     dtype="float32")
             continue
@@ -551,6 +600,14 @@ def load_finance_panels_b(dates, codes):
         migrated = base.groupby(["code", "eff"])["_supplement_applied"].transform("any")
         base['_migration_rp'] = base['rp'].where(migrated, pd.Timestamp('1900-01-01'))
         base = base.sort_values(["eff", "_migration_rp", "_v"], kind="mergesort")
+        if fld in ("total_assets", _ROA_NET_INCOME):
+            scope = base["code"].isin(code_list) & base["eff"].le(dates.max())
+            scope &= base["rp"].dt.is_quarter_end
+            # Different periods can be disclosed on the same day. ROA needs both.
+            roa_events[fld] = base.loc[scope, ["code", "eff", "rp", "value"]].drop_duplicates(
+                ["code", "eff", "rp"], keep="last")
+            if fld == _ROA_NET_INCOME:
+                continue
         base = base.drop_duplicates(["code", "eff"], keep="last")
         # 流量字段 → TTM 事件链 (冻结公式 ttm_from_ytd); 时点字段 → as-of 直读。
         # (方案D 年化 hack 已删: TTM 取代线性年化, 2026-10-07 P1 用例4/5)
@@ -577,6 +634,11 @@ def load_finance_panels_b(dates, codes):
             .astype("float32")
 
     derived: dict[str, pd.DataFrame] = {}
+    if {_ROA_NET_INCOME, "total_assets"} <= roa_events.keys():
+        derived["roa"] = _asof_roa(
+            roa_events[_ROA_NET_INCOME], roa_events["total_assets"], dates, code_list)
+    else:
+        derived["roa"] = pd.DataFrame(np.nan, index=dates, columns=code_list, dtype="float32")
     if out.get("net_profit") is not None and "equity_parent" in out \
             and _equity_long is not None:
         # 冻结公式 (field_semantics.roe_ttm): NetProfit_TTM / ((Eq_t + Eq_{t-4Q})/2)
@@ -593,6 +655,7 @@ def load_finance_panels_b(dates, codes):
     out.update(derived)
     out_meta["fields"] = sorted(set(FIN_CSMAR_FIELDS) | set(derived))
     out_meta["derived_fields"] = {
+        "roa": f"{ROA_RAW_FIELDS}；{ROA_RULE}",
         "roe": "归母净利润TTM(单季差分+4季滚动) ÷ ((Equity_t + Equity_{t-4Q})/2) 冻结公式",
         "debt_ratio": "总负债 ÷ 总资产",
         "gross_margin": "(营业总收入 − 营业成本) ÷ 营业总收入",

@@ -810,6 +810,93 @@ def walkforward_weight_premium(
     return out
 
 
+def rolling_ic_combine(
+    factor_matrix: dict[str, pd.DataFrame],
+    forward: pd.DataFrame,
+    ids: list[str],
+    label_horizon_days: int,
+    n_folds: int = 4,
+    min_train_days: int = 120,
+) -> tuple[pd.DataFrame, dict]:
+    """滚动 IC 加权组合：将评价期分段，每段使用该段开始前已到期的标签计算 IC 权重。
+
+    与 `walkforward_weight_premium` 的区别：
+      - 返回组合因子面板 (与 ic_weighted_combine/dirichlet_combine 同形式)
+      - 无 "事后 vs 滚动" 比较，只有滚动权重组合
+      - 各段首日从训练窗口累积已到期标签，权重在段内不变
+
+    适用于 pipeline Step3 的家族组内/组间合成。
+
+    Returns
+    -------
+    combined : pd.DataFrame, date×code, 滚动加权后的组合因子
+    meta     : dict, 含 folds / fold_weights / note 等诊断信息
+    """
+    if label_horizon_days < 1:
+        raise ValueError("label_horizon_days 必须 >= 1 个交易日")
+    idx = forward.index
+    if idx.has_duplicates or not idx.is_monotonic_increasing:
+        raise ValueError("forward 日期必须唯一且递增")
+
+    # 预计算各因子逐日 IC (共享 forward 面板)
+    ics: dict[str, pd.Series] = {}
+    for fid in ids:
+        panel = factor_matrix.get(fid)
+        if panel is None:
+            raise ValueError(f"因子 {fid} 不在 factor_matrix 中")
+        ics[fid] = _panel_daily_ic(panel, forward).reindex(idx)
+
+    pieces: list[pd.DataFrame] = []
+    fold_weights: list[dict[str, float]] = []
+
+    for seg in np.array_split(np.arange(len(idx)), n_folds):
+        if not len(seg):
+            continue
+        stop = max(0, int(seg[0]) - label_horizon_days)
+        if stop < min_train_days:
+            continue
+        hist = {fid: ics[fid].iloc[:stop].dropna() for fid in ids}
+        if any(len(hist[fid]) < min_train_days for fid in ids):
+            continue
+        means = {fid: float(hist[fid].mean()) for fid in ids}
+        total_abs = sum(abs(means[fid]) for fid in ids)
+        if total_abs > 1e-12:
+            weights = {fid: abs(means[fid]) / total_abs for fid in ids}
+        else:
+            weights = {fid: 1.0 / len(ids) for fid in ids}
+        segment = idx[seg[0]:seg[-1] + 1]
+        pieces.append(ic_weighted_combine(factor_matrix, weights, ids).loc[segment])
+        fold_weights.append(weights)
+
+    if not pieces:
+        # 退化：滚动训练不足，回退到全样本等权
+        ew = {fid: 1.0 / len(ids) for fid in ids}
+        meta: dict = {
+            "method": "rolling_ic",
+            "note": "滚动训练不足，回退到全样本等权",
+            "n_folds": n_folds,
+            "folds_used": 0,
+            "folds_total": n_folds,
+            "fold_weights": [],
+            "label_horizon_days": label_horizon_days,
+        }
+        return ic_weighted_combine(factor_matrix, ew, ids), meta
+
+    combined = pd.concat(pieces).sort_index()
+    # 去重（段边界可能重叠一行）
+    combined = combined[~combined.index.duplicated(keep="first")]
+    meta = {
+        "method": "rolling_ic",
+        "note": "每段使用该段开始前已到期标签的 IC 均值加权；段内权重固定",
+        "n_folds": n_folds,
+        "folds_used": len(pieces),
+        "folds_total": n_folds,
+        "label_horizon_days": label_horizon_days,
+        "fold_weights": fold_weights,
+    }
+    return combined, meta
+
+
 # ────────────────────────────────────────────────────────────────
 # R22 组合优化 (用户六条建议落地)
 # ────────────────────────────────────────────────────────────────

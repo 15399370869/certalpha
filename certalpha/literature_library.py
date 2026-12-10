@@ -107,14 +107,16 @@ def _field(text, label):
     return m.group(1).strip() if m else ''
 
 
-def hidden_documents(root, state=None):
+def hidden_documents(root, state=None, *, usage=None):
     state = read_state(root) if state is None else state
     active = [row for row in state['trash'] if row['active']]
     hidden = {doc for row in active for doc in row['hidden_docs']}
     removed_pdfs = {row['pdf'] for row in active if row['scope'] == 'pdf'}
     if removed_pdfs:
+        from .rag_usage import Usage
+        usage = usage or Usage(root)
         hidden.update(p.name for p in Path(root).glob('*.md')
-                      if _field(p.read_text(encoding='utf-8'), 'PDF') in removed_pdfs)
+                      if usage.allows(p.name) and _field(p.read_text(encoding='utf-8'), 'PDF') in removed_pdfs)
     return hidden
 
 
@@ -131,7 +133,9 @@ def pdf_removed(root, name, state=None):
     if not any(r.get('pdf') == name for r in active):
         return False
     hidden = deleted_articles(root, state)
-    return not any(p.name not in hidden and _field(p.read_text(encoding='utf-8'), 'PDF') == name
+    from .rag_usage import Usage
+    usage = Usage(root)
+    return not any(p.name not in hidden and usage.allows(p.name) and _field(p.read_text(encoding='utf-8'), 'PDF') == name
                    for p in Path(root).glob('*.md'))
 
 
@@ -139,6 +143,10 @@ def ingest_original(source, shared_root):
     """Reverify local originals; model summaries never enter the original card."""
     from .knowledge_model import read_pdf_page_store
     from .paper_method_spec import build_paper_method_spec, validate_paper_method_spec
+    from .rag_usage import Usage
+    usage = Usage(shared_root)
+    if usage.managed and not usage.allows('papermine_original_'+str(source.get('pdf_sha256',''))+'.md'):
+        raise ValueError('当前使用权限仅限元数据，未摄入原件')
     page_path = Path(str(source.get('page_store_path') or ''))
     if not page_path.is_file():
         raise ValueError('缺少已校验的分页正文')
@@ -227,6 +235,10 @@ def deletion_preview(root, doc, scope='article'):
         raise ValueError('仅允许删除文章库中的文档')
     if scope not in ('article', 'pdf'):
         raise ValueError('删除范围非法')
+    from .rag_usage import Usage
+    usage = Usage(root)
+    if not usage.allows(doc):
+        raise ValueError('当前使用权限不允许读取待删除文档正文')
     text = path.read_text(encoding='utf-8')
     pdf = _field(text, 'PDF')
     if scope == 'pdf' and not pdf:
@@ -236,9 +248,9 @@ def deletion_preview(root, doc, scope='article'):
         name = _field(text, label)
         if name:
             asset = _safe_file(root / 'rag_pdfs', name, suffix)
-            files.append(dict(name='rag_pdfs/' + name, sha256=_sha(asset.read_bytes()) if asset.exists() else None, kind=label))
+            files.append(dict(name='rag_pdfs/' + name, sha256=_sha(asset.read_bytes()) if asset.exists() and usage.allows(asset.relative_to(root)) else None, kind=label))
     related = sorted(p.name for p in root.glob('*.md')
-                     if pdf and _field(p.read_text(encoding='utf-8'), 'PDF') == pdf)
+                     if pdf and usage.allows(p.name) and _field(p.read_text(encoding='utf-8'), 'PDF') == pdf)
     plan = dict(doc=doc, scope=scope, pdf=pdf, files=files,
                 affected_docs=related if scope == 'pdf' else [doc],
                 related_docs=related, storage_policy='SOFT_DELETE_KEEP_EVIDENCE',
@@ -286,6 +298,9 @@ def save_machine_draft(root, paper_doc, text, origin):
     original = _safe_file(root, paper_doc, '.md')
     if not original.is_file():
         raise ValueError('关联原始文献不存在')
+    from .rag_usage import Usage
+    if not Usage(root).allows(paper_doc):
+        raise ValueError('当前使用权限不能读取原件')
     title = original.read_text(encoding='utf-8').splitlines()[0].lstrip('# ').removeprefix('原始文献: ')
     identity = _sha(_bytes([paper_doc, text, origin]))
     name = f'reading_notes_chat_draft_{identity}.md'

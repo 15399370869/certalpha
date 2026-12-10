@@ -1,3 +1,4 @@
+import { subscribeWorkspace, streamConnected } from './lib/workspaceEvents'
 // 全局工作区状态: 四页导航 + 运行记录轮询 + 跨页因子传递(首页→实验室)
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -25,7 +26,7 @@ export interface PendingCode {
   source: 'chat' | 'export'
 }
 
-const TERMINAL: RunStatus[] = ['success', 'rejected', 'needs_revision', 'duplicate', 'failed']
+const TERMINAL: RunStatus[] = ['success', 'rejected', 'needs_revision', 'duplicate', 'failed', 'cancelled', 'interrupted', 'timeout', 'blacklisted', 'not_evaluated']
 
 interface WorkspaceState {
   page: PageId
@@ -56,10 +57,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const taskRunId = page === 'task' ? route.runId : null
   const activeRunId = page === 'runs' || page === 'history' ? route.runId : null
   const navigate = useCallback((next: WorkspaceRoute) => {
+    if(!window.dispatchEvent(new Event('certalpha:navigate',{cancelable:true})))return
     setRoute(writeRoute(window, next))
   }, [])
+  const routeRef=useRef(route)
+  routeRef.current=route
   useEffect(() => {
-    const restore = () => setRoute(writeRoute(window, readRoute(window.location.href), true))
+    const restore = () => {
+      if(!window.dispatchEvent(new Event('certalpha:navigate',{cancelable:true}))){
+        writeRoute(window,routeRef.current)
+        return
+      }
+      setRoute(writeRoute(window, readRoute(window.location.href), true))
+    }
     restore()
     window.addEventListener('popstate', restore)
     return () => window.removeEventListener('popstate', restore)
@@ -113,25 +123,39 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => { alive = false }
   }, [])
 
-  // 活跃运行轮询: 只要有非终态运行就持续刷新(验收: 明确的任务进度)
-  useEffect(() => {
-    const tick = async () => {
-      setRuns((prev) => {
-        const pending = prev.filter((r) => !TERMINAL.includes(r.status))
-        if (pending.length === 0) return prev
-        pending.forEach(async (p) => {
-          try {
-            const fresh = await api.run(p.runId)
-            setRuns((cur) => cur.map((r) => (r.runId === fresh.runId ? fresh : r)))
-          } catch { /* 单次轮询失败忽略, 下一轮重试 */ }
-        })
-        return prev
-      })
-      pollRef.current = window.setTimeout(tick, 1500)
+  const runsRef=useRef(runs)
+  runsRef.current=runs
+  useEffect(()=>{
+    let alive=true
+    const inFlight=new Set<string>()
+    const revisions=new Map<string,string>()
+    const refresh=async(id:string)=>{
+      if(inFlight.has(id))return
+      inFlight.add(id)
+      try{
+        const fresh=await api.run(id)
+        if(alive)setRuns(current=>[fresh,...current.filter(row=>row.runId!==id)])
+      }catch{revisions.delete(id)}
+      finally{inFlight.delete(id)}
     }
-    pollRef.current = window.setTimeout(tick, 1200)
-    return () => { if (pollRef.current) window.clearTimeout(pollRef.current) }
-  }, [])
+    const unsubscribe=subscribeWorkspace(pulse=>{
+      for(const task of pulse.tasks){
+        if(revisions.get(task.id)!==task.revision){
+          revisions.set(task.id,task.revision)
+          if(runsRef.current.some(row=>row.runId===task.id)||['queued','running'].includes(task.status))void refresh(task.id)
+        }
+      }
+    })
+    let count=0
+    const tick=async()=>{
+      count++
+      if(!streamConnected()||count%20===0)
+        await Promise.all(runsRef.current.filter(row=>!TERMINAL.includes(row.status)).map(row=>refresh(row.runId)))
+      if(alive)pollRef.current=window.setTimeout(tick,1500)
+    }
+    void tick()
+    return()=>{alive=false;unsubscribe();if(pollRef.current)clearTimeout(pollRef.current)}
+  },[])
 
   const activeRun = useMemo(
     () => runs.find((r) => r.runId === activeRunId) ?? null,

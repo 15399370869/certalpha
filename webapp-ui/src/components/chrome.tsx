@@ -1,26 +1,31 @@
 // 左侧导航 + 顶部栏 — 首页/AI 对话/因子实验室/回测进程/历史结果/RAG/研究证据
 import { useEffect, useState } from 'react'
 import {
-  BookOpen, FlaskConical, History, Home, ListChecks, MessageSquare,
-  Play, RefreshCw, ScanSearch, ShieldAlert, Sun, Moon,
+  BookOpen, History, ListChecks, MessageSquare, Layers3,
+  TrendingUp, Play, RefreshCw, ScanSearch, ShieldAlert, Sun, Moon,
 } from 'lucide-react'
 import { api } from '../lib/api'
 import { useWorkspace, type PageId } from '../state'
 
 const NAV: { id: PageId; label: string; icon: typeof ListChecks }[] = [
-  { id: 'home', label: '首页', icon: Home },
+  { id: 'market', label: '行情工具', icon: TrendingUp },
   { id: 'chat', label: 'AI 对话', icon: MessageSquare },
-  { id: 'lab', label: '因子实验室', icon: FlaskConical },
+  { id: 'multifactor', label: '多因子组合', icon: Layers3 },
   { id: 'runs', label: '回测进程', icon: Play },
   { id: 'paper', label: '模拟交易', icon: ListChecks },
-  { id: 'shadow', label: 'D2 影子模型', icon: ScanSearch },
   { id: 'history', label: '历史结果', icon: History },
   { id: 'rag', label: 'RAG 文章库', icon: BookOpen },
-  { id: 'evidence', label: '研究证据', icon: ShieldAlert },
+]
+
+const NAV_GROUPS = [
+  {label:'研究', ids:['chat','multifactor','rag']},
+  {label:'运行', ids:['runs','paper']},
+  {label:'数据与证据', ids:['market','history']},
 ]
 
 export function Sidebar() {
   const { page, goto } = useWorkspace()
+  const [navOpen, setNavOpen] = useState(false)
   return (
     <aside id="workspace-navigation" className="workspace-sidebar flex w-52 shrink-0 flex-col border-r border-line bg-panel/60">
       <div className="flex items-center gap-2.5 justify-start px-5 py-5">
@@ -32,14 +37,15 @@ export function Sidebar() {
           <div className="mt-0.5 text-xs text-muted">因子研究与证据</div>
         </div>
       </div>
-      <nav className="flex-1 space-y-1 px-3" aria-label="主导航">
-        {NAV.map(({ id, label, icon: Icon }) => {
+      <button className="workspace-nav-toggle" type="button" aria-expanded={navOpen} aria-controls="workspace-nav-items" onClick={()=>setNavOpen(!navOpen)}><span>导航 · {NAV.find(item=>item.id===page)?.label || '工作台'}</span><span>{navOpen ? '收起' : '展开'}</span></button>
+      <nav id="workspace-nav-items" data-expanded={navOpen} className="flex-1 space-y-1 px-3" aria-label="主导航">
+        {NAV_GROUPS.map(group => <div className="workspace-nav-group" role="group" aria-label={group.label} key={group.label}><p className="workspace-nav-label">{group.label}</p>{group.ids.flatMap(id => NAV.filter(item => item.id === id)).map(({ id, label, icon: Icon }) => {
           const active = page === id
           return (
             <button
               key={id}
               type="button"
-              onClick={() => goto(id)}
+              onClick={() => { goto(id); setNavOpen(false) }}
               aria-current={active ? 'page' : undefined}
               title={label}
               aria-label={label}
@@ -54,14 +60,14 @@ export function Sidebar() {
               <span className="inline">{label}</span>
             </button>
           )
-        })}
+        })}</div>)}
       </nav>
       <div className="sidebar-note block"><ShieldAlert size={15} aria-hidden /><span>让研究过程可追溯</span></div>
     </aside>
   )
 }
 
-type Counts = { p: number; c: number; r: number } | null
+type Counts = { p: number; c: number; r: number; sp: number; sc: number } | null
 
 /**
  * §10 顶栏真实状态:
@@ -82,10 +88,14 @@ function StatusChips() {
         const h = await api.history()
         if (!alive) return
         const rows = h.rows ?? []
+        const eff = (r: { research_verdict_effective?: string; research_verdict?: string }) =>
+          r.research_verdict_effective || r.research_verdict || ''
         setCounts({
-          p: rows.filter((r) => r.research_verdict === 'prescreen_passed').length,
-          c: rows.filter((r) => r.research_verdict === 'confirm_passed').length,
-          r: rows.filter((r) => r.research_verdict === 'needs_revision').length,
+          p: rows.filter((r) => eff(r) === 'prescreen_passed').length,
+          c: rows.filter((r) => eff(r) === 'confirm_passed').length,
+          r: rows.filter((r) => eff(r) === 'needs_revision').length,
+          sp: rows.filter((r) => r.research_verdict === 'prescreen_passed').length,
+          sc: rows.filter((r) => r.research_verdict === 'confirm_passed').length,
         })
         setHistOk(true)
       } catch {
@@ -109,7 +119,7 @@ function StatusChips() {
       <span
         role="status"
         title={hasPass
-          ? `台账研究判定计数: 预筛通过 ${counts!.p} · 确认通过 ${counts!.c} · 需修订 ${counts!.r}(预筛通过不等于正式有效)`
+          ? `台账有效判定(未落库时读取即派生): 预筛通过 ${counts!.p} · 确认通过 ${counts!.c} · 需修订 ${counts!.r}；其中存储判定：预筛 ${counts!.sp} · 确认 ${counts!.sc}(预筛通过不等于正式有效)`
           : '核验状态按任务逐项判定, 页面不再显示固定「已核验」'}
         className={`status-summary inline-flex min-w-0 items-center gap-1.5 rounded border px-2 py-1 ${
           !histOk
@@ -129,8 +139,8 @@ function StatusChips() {
       {nActive > 0 && (
         <button
           type="button"
-          onClick={() => goto('home')}
-          title="有任务在排队或运行中 — 点击首页查看与取消"
+          onClick={() => goto('runs')}
+          title="有任务在排队或运行中 — 点击回测进程查看"
           className="inline-flex items-center gap-1.5 rounded border border-brand/50 bg-brand/10 px-2 py-0.5 text-brand transition-colors hover:bg-brand/20"
         >
           <RefreshCw size={13} className="animate-spin [animation-duration:3s]" />

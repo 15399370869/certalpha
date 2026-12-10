@@ -96,6 +96,7 @@ check("A2b 非严格模式 → 降级继续(不阻断)",
 from certalpha.kb_rag import TfidfIndex, load_corpus, build_kb_digest
 with tempfile.TemporaryDirectory() as td:
     Path(td, "a.md").write_text("# 量子计算\n" + "量子比特退相干 " * 200, encoding="utf-8")
+    Path(td, "kb_corpus.json").write_text('{"dirs":[{"dir":"."}]}', encoding="utf-8")
     idx = TfidfIndex(load_corpus(td))
     digest, docs = build_kb_digest("A股 动量因子 反转", index=idx, top_k=3)
     no_evidence = (docs == []) or ("无相关条目" in digest)

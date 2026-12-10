@@ -1,0 +1,16 @@
+/* The close panel must also fit installations with the older desktop-only shell. */
+@media (max-width: 767px) {
+  .workspace-shell:has(#close-automation-heading) { min-width: 0; }
+  .workspace-shell:has(#close-automation-heading) .workspace-sidebar { width: 56px; }
+  .workspace-shell:has(#close-automation-heading) .workspace-sidebar > div:first-child { padding: 12px; }
+  .workspace-shell:has(#close-automation-heading) .workspace-sidebar > div:first-child > div:last-child,
+  .workspace-shell:has(#close-automation-heading) .workspace-sidebar nav button span,
+  .workspace-shell:has(#close-automation-heading) .sidebar-note { display: none; }
+  .workspace-shell:has(#close-automation-heading) .workspace-sidebar nav { padding-inline: 4px; }
+  .workspace-shell:has(#close-automation-heading) .workspace-sidebar nav button { justify-content: center; padding-inline: 0; }
+  .workspace-shell:has(#close-automation-heading) .workspace-main { padding: 16px; scrollbar-gutter: auto; }
+  .workspace-shell:has(#close-automation-heading) .workspace-topbar { padding-inline: 12px; }
+  .workspace-shell:has(#close-automation-heading) .workspace-topbar > div:first-child span:last-child,
+  .workspace-shell:has(#close-automation-heading) .workspace-status { display: none; }
+  .workspace-shell:has(#close-automation-heading) .topbar-actions { gap: 8px; }
+}

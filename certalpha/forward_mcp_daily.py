@@ -21,9 +21,13 @@ def version(campaign,day):
         path=campaign/name/day/'latest.json'
         if path.exists():
             r=read(path);payload[name]={k:sha(Path(v)/'success.json') for k,v in r.get('selected',{}).items()}
+    receipt=campaign/'csmar_action_sources'/day/'latest.json'
+    if receipt.exists():
+        evidence=read(receipt)
+        payload['csmar_actions']={str(receipt):sha(receipt),**{p:sha(Path(p)) for p in evidence['sha256']}}
     payload['primary']={str(k):sha(p) for k,(p,_) in primary_index(campaign,day).items()}
     repo=Path(__file__).resolve().parents[1]
-    payload['code']={n:sha(repo/'certalpha'/n) for n in ('forward_mixed_inputs.py','forward_mcp_priority.py','forward_market_inputs.py')}
+    payload['code']={n:sha(repo/'certalpha'/n) for n in ('forward_mixed_inputs.py','forward_csmar_actions.py','forward_mcp_priority.py','forward_market_inputs.py','forward_csmar_history.py')}
     payload['roster']=sha(campaign/'daily_sources'/day/'current_roster.json')
     payload['csmar']={str(p):sha(p) for table in ('CD_Dividend','TRD_Dalyr') for p in (repo/'data_csmar'/table).glob('*.parquet')
                       if table=='CD_Dividend' or p.name[:4] in (str(int(day[:4])-1),day[:4])}
@@ -31,7 +35,8 @@ def version(campaign,day):
 
 
 def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
-    active,runtime,campaign,contract=service.checked_active(active_path);stamp=now();day=stamp.date().isoformat()
+    from .forward_signal_timing import market_day,deadline
+    active,runtime,campaign,contract=service.checked_active(active_path);stamp=now();day=market_day(contract,stamp)
     state=service.session_state(contract,stamp)
     if state!='READY':return dict(status=state,day=day,ledger=ledger_status(campaign))
     root=campaign/'after_close_service';root.mkdir(exist_ok=True)
@@ -40,8 +45,8 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
         out=root/day/('attempt_'+str(time.time_ns()));out.mkdir(parents=True)
         repo=Path(__file__).resolve().parents[1];stages={};reused=[]
         def stage(name,script,args,limit):
-            seconds=(stamp.replace(hour=23,minute=0,second=0,microsecond=0)-now()).total_seconds()
-            if now().date().isoformat()!=day or seconds<=0:stages[name]=2;return 2
+            seconds=(deadline(contract,day)-now()).total_seconds()
+            if market_day(contract,now())!=day or seconds<=0:stages[name]=2;return 2
             cmd=[sys.executable,'-u',str(repo/'scripts'/script),*map(str,args)]
             stages[name]=runner(cmd,out/(name+'.log'),min(seconds,limit));return stages[name]
         def reuse(name,path):
@@ -66,7 +71,7 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
             if not path.exists():return False
             r=read(path);return r.get('day')==day and r.get('roster_sha256')==sha(roster) and r.get('requested',0)>0 and r.get('captured')==r['requested']
         if full(dated):reuse('dated',dated)
-        else:stage('dated','collect_forward_dated_bars.py',['--roster',roster,'--day',day,'--fallback',fallback,'--out',dated.parent,'--budget-seconds',market_budget],market_budget+180)
+        else:stage('dated','collect_forward_dated_bars.py',['--active',active_path,'--roster',roster,'--day',day,'--fallback',fallback,'--out',dated.parent,'--budget-seconds',market_budget],market_budget+180)
         if not dated.exists():return finish('PARTIAL_OR_BLOCKED',reason='DATED_OBSERVATIONS_NOT_READY')
         seed=campaign/'state_admissions'/day/'latest.json'
         if not seed.exists() or not read(seed).get('fallback_readiness'):
@@ -75,10 +80,13 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
             return finish('WAITING_EVIDENCE',reason='INITIAL_SOURCE_BOUND_READINESS_MISSING')
         required=campaign/'mcp_required'/day/'latest.json'
         if full(required):reuse('mcp_required',required)
-        else:stage('mcp_required','collect_forward_mcp_required.py',['--roster',roster,'--campaign',campaign,'--day',day,'--out',required.parent,'--budget-seconds',market_budget],market_budget+180)
+        else:stage('mcp_required','collect_forward_mcp_required.py',['--active',active_path,'--roster',roster,'--campaign',campaign,'--day',day,'--out',required.parent,'--budget-seconds',market_budget],market_budget+180)
         if not full(required):
             terminal=required.exists() and read(required).get('retryable_remaining')==0
             return finish('WAITING_EVIDENCE' if terminal else 'PARTIAL_OR_BLOCKED',reason='MCP_REQUIRED_QUERIES_PENDING',mcp_report=str(required))
+        csmar=campaign/'csmar_action_sources'/day/'latest.json'
+        if csmar.exists():reuse('csmar_actions',csmar)
+        elif active.get('csmar_action_evidence'):stage('csmar_actions','collect_forward_csmar_actions.py',['--active',active_path],360)
         # An unchanged blocked result is reused; no repeated 5,223-stock assembly.
         marker=campaign/'mcp_assembled'/day/'blocked_version.json';mixed=marker.parent/'latest.json'
         before=version(campaign,day)
@@ -91,7 +99,7 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
         material=read(mixed);gap=Path(material['gap_plan']);plan=read(gap)
         if plan['jobs']:
             stage('primary_gaps','collect_forward_primary_gaps.py',['--plan',gap,'--out',campaign/'primary_gap_sources'/day,
-                '--deps',active['baostock_dependencies'],'--budget-seconds',market_budget],market_budget+120)
+                '--deps',active['baostock_dependencies'],'--budget-seconds',market_budget,'--active',active_path],market_budget+120)
         after=version(campaign,day)
         if after!=before:
             rc=stage('mixed_after','assemble_forward_mcp_inputs.py',['--active',active_path],1200)
@@ -99,12 +107,19 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
                 return finish('PARTIAL_OR_BLOCKED',reason='MIXED_INPUT_REASSEMBLY_FAILED_OR_CHANGED')
             material=read(mixed)
         else:reuse('mixed_after',mixed)
-        admission=None
-        if material.get('bundle'):
+        admission=None;_bundle_sentinel=material.get('bundle')
+        if _bundle_sentinel:
             admission=stage('admission','assemble_forward_state_bundle.py',['--active',active_path,'--publish'],1200)
+        if admission == 0:
+            from .forward_publication import activate_sealed_candidate, pending_candidate
+            main_pointer=campaign.parent/'active.json'
+            if main_pointer.exists():
+                pending=pending_candidate(main_pointer)
+                if pending and Path(active_path).resolve()==pending[0]:
+                    activate_sealed_candidate(main_pointer)
         financial=campaign/'financial_sources'/day/'latest.json'
         if financial.exists() and read(financial).get('captured_tables')==24:reuse('financial',financial)
-        else:stage('financial','collect_forward_financials.py',['--roster',roster,'--day',day,'--out',financial.parent,'--budget-seconds',financial_budget],financial_budget+30)
+        else:stage('financial','collect_forward_financials.py',['--active',active_path,'--roster',roster,'--day',day,'--out',financial.parent,'--budget-seconds',financial_budget],financial_budget+30)
         # Three no-progress complement rounds stop the same-day retry loop.
         counter=marker.parent/'primary_no_progress.json';old=read(counter).get('rounds',0) if counter.exists() else 0
         rounds=old+1 if after==before and plan['jobs'] and stages.get('primary_gaps')!=0 else 0
@@ -115,4 +130,4 @@ def attempt_mcp(active_path,*,market_budget,financial_budget,runner):
             elif not read(financial).get('full_stock_period_coverage',False):status='DAILY_COMPLETED_WITH_FINANCIAL_GAPS'
         return finish(status,mcp_report=str(required),mixed_report=str(mixed),complement_plan=str(gap),
             primary_no_progress_rounds=rounds,state_admission_returncode=admission,
-            reason=None if admission==0 else 'MISSING_OR_CONFLICTING_HISTORY_ADJUSTMENT_SETTLEMENT_EVIDENCE')
+            reason=None if admission==0 else ('INPUT_BUNDLE_NOT_GENERATED' if not _bundle_sentinel else 'STATE_ADMISSION_FAILED'))

@@ -328,7 +328,18 @@ export interface RunResult {
 
 export type PrescreenOptions = { preset: 'default' | 'explore' | 'custom'; rationale?: string; thresholds?: Record<string, number> }
 export interface PrescreenSelection { preset: string; thresholds: Record<string, number>; policy_hash: string; rationale: string; scope: string }
+export interface IterationReferences {
+  scope: {source: string; universe: string; protocol: string; policy: string; pool: string}
+  cutoff: string; version: string
+  cases: {run_id: string; name: string; family: string; expression: string; status: string; eligible_parent: boolean; rankic?: number | null; icir?: number | null; metric_start?: string; metric_end?: string}[]
+}
+export interface ParentSelection {
+  id: string; reference_version: string; engine: string; version: string; model: string;
+  goal: string; selected_parent: string | null; candidates: IterationReferences['cases'];
+  rationale: string; comparisons: string[]; next_test: string; falsifier: string; verified_note?: string;
+}
 export interface RunRecord {
+  iteration_references?: IterationReferences
   runId: string
   prescreen_selection?: PrescreenSelection
   kind: 'prescreen' | 'confirm' | 'ai_generate'
@@ -343,6 +354,9 @@ export interface RunRecord {
     hypothesis: string; mechanism: string
     economic_rationale?: string; kb_docs?: string[]
     parent_run_id?: string
+    memory_mode?: 'retrieve' | 'branch'
+    params?: Record<string, unknown> & {observationRefs?:ObservationRef[]}
+    observationRefs?:ObservationRef[]
     paper_sources?: string[]
     paper_data_required?: boolean
     knowledge_model?: Record<string, unknown>
@@ -446,7 +460,22 @@ export interface HistoryRow {
   finishedAt: string | null
   executionMode: string
   demo: boolean
-  factor: { id: string; name: string; expression: string; evidence_grade?: FactorEvidenceGrade }
+  factor: {
+    id: string; name: string; expression: string; evidence_grade?: FactorEvidenceGrade
+    family?: string; subfamily?: string; hypothesis?: string; mechanism?: string
+  }
+  research_verdict_effective?: string
+  research_verdict_zh_effective?: string
+  verdict_source?: string
+  multifactor_admissible?: boolean
+  factor_identity?: string
+  duplicate_count?: number
+  variant_rank?: number
+  duplicate_of?: string | null
+  is_duplicate?: boolean
+  comparability?: 'complete' | 'partial' | 'unknown'
+  comparability_missing?: string[]
+  universe_norm?: string
   reason: string
   metrics?: {
     rankic?: number | null; icir?: number | null; coverage?: number | null
@@ -460,11 +489,76 @@ export interface HistoryRow {
     trial_budget_ratio?: number | null; frozen_out_of_set_share?: number | null
   }
   protocol_name?: string
+  dateRange?: { start?: string; end?: string } | null
   // O3: 池名实校验警告 + 实际数据池画像
   universe_warning?: string
   data_universe?: string
   data_stocks?: number
   protocol_version?: string
+}
+
+export type TargetComparison = {date: string} & (
+  {available:false;reason:string;before_count:number;after_count:number} |
+  {available:true;stocks:{code:string;before:number;after:number}[];top10:number[];cash:number[];
+   industries:{name:string;benchmark:number;before:number;after:number}[]})
+export interface MultifactorDiagnostics {
+  target_comparison?: TargetComparison[]
+  window: {
+    start: string; end: string; n_dates: number; universe: string
+    horizon: number; rebalance_days: number; method: string
+  }
+  coverage: { mean_stocks: number; min_stocks: number }
+  label?: { mean_labeled: number; missing_ratio: number | null; n_dates: number; note: string }
+  exposure?: {
+    date?: string | null; top_n?: number; n_names?: number; error?: string; claim?: string
+    concentration?: { max_weight: number; hhi: number; effective_n: number }
+    size?: { portfolio_pct: number | null; benchmark_pct: number; note: string }
+    liquidity?: { portfolio_pct: number | null; benchmark_pct: number; note: string }
+    industries?: Array<{ name: string; portfolio: number; benchmark: number; active: number }>
+    constrained?: { max_weight: number | null; max_industry_active: number | null
+      limits: { max_weight: number; industry_deviation: number }; feasible: boolean
+      method?: string; reason?: string | null; note: string }
+  }
+  factors: Array<{
+    name: string; expression: string; weight: number; n: number
+    ic_mean: number | null; icir: number | null; ic_t: number | null
+    pos_rate: number | null; coverage: number | null
+  }>
+  corr: {
+    names: string[]; matrix: Array<Array<number | null>>
+    avg_abs_offdiag: number | null
+    max_pair: { a: string; b: string; corr: number } | null
+  }
+  orthogonal: Array<{
+    name: string; order: number; residual_ic_mean: number | null
+    residual_icir: number | null; incremental_icir: number
+  }>
+  composite: {
+    n: number; ic_mean: number | null; icir: number | null
+    ic_t: number | null; pos_rate: number | null
+    net_incremental_icir: number | null; net_incremental_ic: number | null
+    best_single: { name: string; icir: number | null }
+    drop_one: Array<{ name: string; icir_without: number | null; delta_icir: number | null }>
+  }
+  stability: {
+    split: string
+    first: HalfStat
+    second: HalfStat
+    ic_decay: number
+    sign_consistent: boolean
+  } | null
+  field_coverage: Array<{
+    field: string; coverage: number | null
+    last_date: string | null; stale_days: number | null
+  }>
+  hints: string[]
+  claim_boundary: string
+}
+
+export interface HalfStat {
+  start: string | null; end: string | null
+  n: number; ic_mean: number | null; icir: number | null
+  ic_t: number | null; pos_rate: number | null
 }
 
 export interface ConfirmationContractOption {
@@ -539,14 +633,114 @@ export interface LlmConnectionTest {
 export type ChatRole = 'user' | 'assistant'
 export type ChatStatus = 'idle' | 'running' | 'done' | 'error' | 'stopped'
 
+export type ObservationRef = {taskId:string;parentRef:string;stocks:string[];asOf:string;dataVersion:string;evidenceFingerprint:string|null;snapshotSha256:string}
 export interface ChatMessage {
+  childRole?: 'factor-iteration' | 'stock-inquiry'
+  costeer?:Record<string,unknown>
+  observationRefs?: ObservationRef[]
+  id?: string
   role: ChatRole
   text: string
   ts: string
   model?: string
+  // 本轮实际工具回执索引(服务端持久化); 只存动作与预览, 不存完整事件流
+  refs?: { eid: string; action: string; ok: boolean; dur_ms?: number | null; preview: string }[]
+}
+
+export interface ChatMemoryItem {
+  id: string
+  text: string
+  kind: 'preference' | 'agreement' | 'task_state'
+  scope: string
+  status: 'active' | 'candidate' | 'disabled' | 'superseded' | 'expired'
+  created_at: string
+  updated_at: string
+  created_by: string
+  expires_at: string
+  note: string
+  superseded_by?: string
+  source: { session_id?: string; message_ids?: string[]; note?: string }
+}
+
+export interface ChatSummaryRow {
+  id: string
+  version: number
+  created_at: string
+  model: string
+  sections: Record<string, string>
+  refs: string[]
+  covered_ids: string[]
+}
+
+export interface ChatContextUsage {
+  mode?: 'full' | 'budgeted' | 'summarized' | 'degraded' | 'pit' | 'error'
+  budget_tokens?: number
+  original_tokens?: number
+  sent_tokens?: number
+  sent_messages?: number
+  summarized_messages?: number
+  dropped_older?: number
+  memory_ids?: string[]
+  summary_version?: number | null
+  recalled_ids?: string[]
+  error?: string
+  note?: string
+}
+
+export interface ChatTaskState {
+  sessionId: string
+  stage: string
+  goal: string
+  hypothesis?: string
+  plan_version: number
+  approved: boolean
+  approval?: Record<string, unknown> | null
+  plan_scope: Record<string, unknown>
+  steps: { index: number; command: string; status: string }[]
+  open_steps: { index: number; command: string; status: string }[]
+  scope_note: string
+  sources?: { message_ids?: string[] }
+  note?: string
+  error?: string
+}
+
+export interface ChatMemoryView {
+  sessionId: string
+  memory: ChatMemoryItem[]
+  summaries: ChatSummaryRow[]
+  context_usage: ChatContextUsage
+  task_state: ChatTaskState | null
+}
+
+export interface StrategyTaskParameters {
+  stocks: string[]; as_of: string; signal_date: string; horizon_sessions: number; strategies: string[]
+}
+export interface StrategyObservation {
+  status: string; task_hash: string; evidence_hash: string; parameters: StrategyTaskParameters
+  missing: string[]; evidence: Record<string, string>
+  observations: { stock: string; strategy: string; name: string; status: string; direction: string
+    value: number | null; conditions_met: string[]; conditions_missed: string[]; invalidation: string }[]
+}
+export interface PitEvidenceEntry {
+  fragments?: Array<{text: string; char_start: number; char_end: number; page_number?: number | null; page_verified?: boolean; page_locator?: string}>
+  evidence_id: string
+  doc: string
+  heading?: string
+  available_at?: string
+  published_at?: string
+  document_sha256?: string
+  chunk_id?: string
+  char_start?: number | null
+  char_end?: number | null
+  page_number?: number | null
+  scope_status?: string
+  excerpt?: string
+  excerpt_truncated?: boolean
 }
 
 export type ChatEvent =
+  | { ts: string; type: 'pit_evidence'; status: 'pending' | 'found' | 'rejected' | 'error'; as_of: string; error?: string; reason?: string; zero_reason?: string; n_entries?: number; docs?: string[]; diagnostic?: Record<string, unknown>; summary?: string; entries?: PitEvidenceEntry[]; entries_truncated?: boolean }
+  | { ts: string; type: 'strategy_observation'; result: StrategyObservation }
   | { ts: string; type: 'tool_start'; action: string; detail?: string }
   | { ts: string; type: 'tool'; action: string; ok: boolean; dur_ms: number; preview: string; mine_budget_used?: number | null; mine_budget_limit?: number | null }
   | { ts: string; type: 'switch'; text: string }
@@ -598,7 +792,7 @@ export type WorkflowAction = 'approve' | 'revise' | 'finish' | 'commit' | 'new_t
 export interface ChatWorkflowState {
   stage: 'explore' | 'plan' | 'implement' | 'commit'
   task_id: string; version: number; plan_hash: string
-  plan: null | { goal: string; hypothesis: string; validation: string; deliverables: string
+  plan: null | { observationRefs?:ObservationRef[]; goal: string; hypothesis: string; validation: string; deliverables: string
     scope: Record<string, string>; steps: { title: string; command: Record<string, unknown> }[] }
   approval: null | { at: string; version: number; plan_hash: string }
   steps: { status: string; started_at?: string; finished_at?: string; result?: string; error?: string }[]
@@ -607,8 +801,10 @@ export interface ChatWorkflowState {
 }
 
 export interface ChatSnapshot {
+  strategyTask?: { parameters: StrategyTaskParameters; task_hash: string } | null
   workflow?: ChatWorkflowState
   progress?: ChatProgressRecord[]
+  pit_as_of?: string | null
   id: string
   status: ChatStatus
   created: string
@@ -784,21 +980,42 @@ export interface RobustnessMatrixSummary {
   message?: string
 }
 
+const OFFLINE_HINT = '无法连接工作台服务（127.0.0.1:8600）。请先启动：'
+  + '.venv\\Scripts\\python.exe scripts\\workspace_server.py --port 8600 --disable-schedulers'
+
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (e) {
+    const err = e as Error
+    // 取消是正常控制流，保持原样；网络层失败（服务未启动/连接被拒）给出可操作提示。
+    if (err?.name === 'AbortError') throw err
+    throw new Error(`${OFFLINE_HINT}（${err?.message || '网络错误'}）`)
+  }
+}
+
 async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   // 配置、会话和运行状态都是服务端实时状态，禁止浏览器复用旧的离线响应。
-  const r = await fetch(url, { cache: 'no-store', signal })
+  const r = await request(url, { cache: 'no-store', signal })
   if (!r.ok) throw new Error(`GET ${url} → ${r.status}`)
   return r.json() as Promise<T>
 }
 
 async function post<T>(url: string, body: unknown): Promise<T> {
-  const r = await fetch(url, {
+  const r = await request(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  const data = (await r.json()) as T & { error?: string }
-  if (!r.ok) throw new Error(data.error ?? `POST ${url} → ${r.status}`)
+  const text = await r.text()
+  let data: (T & { error?: string }) | null = null
+  try {
+    data = text ? (JSON.parse(text) as T & { error?: string }) : null
+  } catch {
+    data = null
+  }
+  if (!r.ok) throw new Error(data?.error ?? `POST ${url} → ${r.status}`)
+  if (data === null) throw new Error(`POST ${url} 返回了非 JSON 响应`)
   return data
 }
 
@@ -820,6 +1037,22 @@ export const api = {
       `/api/workspace/factors${regen ? '?regen=1' : ''}`, signal,
     ),
   prescreenOptions: () => get<{ presets: Record<string, Record<string, number>>; ranges: Record<string, [number, number]>; min_valid_days: number }>('/api/workspace/prescreen-options'),
+  chooseParent: (source: string, universe: string, family: string, version: string, goal: string) =>
+    post<ParentSelection>('/api/workspace/parent-selection', {source, universe, family, version, goal}),
+  latestParentSelection: (version: string) =>
+    get<{receipt: ParentSelection | null}>(`/api/workspace/parent-selection?version=${encodeURIComponent(version)}`),
+  iterationReferences: (source: string, universe: string, family: string) =>
+    get<IterationReferences>(`/api/workspace/iteration-references?${new URLSearchParams({source, universe, family})}`),
+  iterateFactor: (parentRef: string, factor: RunRecord['factor'], refs?:ObservationRef[]) =>
+    post<RunRecord>('/api/workspace/subagents/factor-iteration', {parentRef, factor, observationRefs:refs?.length ? refs.map(({taskId,snapshotSha256})=>({taskId,snapshotSha256})):undefined}),
+  analyzeStock: (parentRef:string, ref:ObservationRef) =>
+    post<{items:{text:string;evidence:{label:string;value:string}[]}[];model:string;taskId:string;snapshotSha256:string}>('/api/workspace/subagents/stock-analysis',{parentRef,observation:{taskId:ref.taskId,snapshotSha256:ref.snapshotSha256}}),
+  dailyStock: (parentRef: string, symbol: string) =>
+    post<{observationRef:ObservationRef;report: {name:string; code:string; date:string; summary:string; run:string; chart:{date:string;close:number}[]; sections:{title:string;source:string;rows:string[][]}[]}}>('/api/workspace/subagents/stock-inquiry', {parentRef, task:{kind:'daily_review',symbol}}),
+  resolveStock: (parentRef: string, symbol: string) =>
+    post<{code:string;name:string}>('/api/workspace/subagents/stock-inquiry', {parentRef, task:{kind:'resolve_name',symbol}}),
+  inquireStock: (parentRef: string, task: StrategyTaskParameters, question = '') =>
+    post<{observationRef:ObservationRef; subagent: {taskId: string}; result: StrategyObservation; answer: string}>('/api/workspace/subagents/stock-inquiry', {parentRef, task, question}),
   startRun: (kind: 'prescreen' | 'confirm' | 'ai_generate', factor: RunRecord['factor']) =>
     post<RunRecord>('/api/workspace/runs', { kind, factor }),
   // 数据源能力合同 (贴文 P0-7): 与提示词/编译预检同一事实源 factor_contract
@@ -856,6 +1089,18 @@ export const api = {
     post<{ ok?: boolean; file?: string; error?: string; chars?: number }>(
       `/api/workspace/runs/${runId}/learn`, {}),
   history: () => get<{ rows: HistoryRow[] }>('/api/workspace/history'),
+  multifactorDiagnosticsStart: (body: {
+    factors: { name: string; expression: string; weight?: number }[]
+    universe?: string; start?: string; end?: string
+    top_n?: number; horizon?: number; rebalance_days?: number; max_dates?: number
+  }) => post<{ jobId: string; status: string; cached?: boolean }>(
+    '/api/workspace/multifactor/diagnostics', body),
+  multifactorDiagnosticsGet: (jobId: string) => get<{
+    status: string; result?: MultifactorDiagnostics; error?: string; cached?: boolean
+    stage?: string; progress?: number; elapsed?: number; hint?: string; timeout_seconds?: number
+  }>(`/api/workspace/multifactor/diagnostics/${encodeURIComponent(jobId)}`),
+  multifactorDiagnosticsCancel: (jobId: string) => post<{ status: string }>(
+    `/api/workspace/multifactor/diagnostics/${encodeURIComponent(jobId)}/cancel`, {}),
   historyForward: (runId: string) => get<HistoryForwardResponse>(`/api/workspace/runs/${encodeURIComponent(runId)}/forward-validation`),
   createHistoryForward: (runId: string, body: { mode: 'replay' | 'prospective'; request_id: string; start?: string; end?: string }) =>
     post<HistoryForwardTrial>(`/api/workspace/runs/${encodeURIComponent(runId)}/forward-validation`, body),
@@ -877,8 +1122,9 @@ export const api = {
   // requestId(§6.3): 网络重试携带同一编号, 服务端命中缓存直接回放, 不重复执行
   chatWorkflow: (sessionId: string, action: WorkflowAction, planHash: string, version: number) =>
     post<ChatSnapshot>('/api/workspace/chat/workflow', { sessionId, action, planHash, version }),
-  chatSend: (sessionId: string, message: string, model?: string, requestId?: string) =>
-    post<ChatSnapshot>('/api/workspace/chat', { sessionId, message, model, requestId }),
+  chatSend: (sessionId: string, message: string, model?: string, requestId?: string, strategyTask?: StrategyTaskParameters, asOf?: string, attachments?: { name: string; text: string; originalChars: number; truncated: boolean }[], observationRefs?: ObservationRef[], observationParent?: string, childRole?: ChatMessage['childRole']) =>
+    // as_of 为服务端权威字段名；驼峰 asOf 仅作旧客户端兼容，服务端读取顺序 as_of → asOf
+    post<ChatSnapshot>('/api/workspace/chat', { sessionId, message, model, requestId, strategyTask, childRole, as_of: asOf, observationRefs:observationRefs?.length ? observationRefs.map(({taskId,snapshotSha256})=>({taskId,snapshotSha256})) : undefined, observationParent:observationRefs?.length ? observationParent : undefined, attachments: attachments && attachments.length ? attachments : undefined }),
   // §6.2 服务器权威活动任务表(刷新恢复, 不依赖浏览器内存)
   activeTasks: () => get<ActiveTasksResponse>('/api/workspace/tasks/active'),
   // §6.1 任务取消: 排队出队/运行中杀子进程树
@@ -895,8 +1141,18 @@ export const api = {
     post<ChatSnapshot>('/api/workspace/chat/model', { sessionId, model }),
   chatRename: (sessionId: string, title: string) =>
     post<{ ok: boolean; id: string; title: string }>('/api/workspace/chat-sessions/rename', { sessionId, title }),
-  chatDelete: (sessionId: string) =>
-    post<{ ok: boolean; id: string }>('/api/workspace/chat-sessions/delete', { sessionId }),
+  chatDelete: (sessionId: string, options?: { dropSummaries?: boolean; dropMemory?: boolean }) =>
+    post<{ ok: boolean; id: string; summaries_deleted?: number; memory_deleted?: string[] }>(
+      '/api/workspace/chat-sessions/delete', { sessionId, ...(options ?? {}) }),
+  chatMessageDelete: (sessionId: string, messageId: string) =>
+    post<{ ok: boolean; id: string; message_id: string; summaries_deleted: string[]; memory_disabled: string[] }>(
+      '/api/workspace/chat-messages/delete', { sessionId, messageId }),
+  chatMemory: (sessionId: string, includeInactive = false) =>
+    get<ChatMemoryView>(
+      `/api/workspace/chat-memory?sessionId=${encodeURIComponent(sessionId)}` +
+      (includeInactive ? '&all=1' : '')),
+  chatMemoryAction: (body: { action: string } & Record<string, unknown>) =>
+    post<{ ok: boolean; item?: ChatMemoryItem; error?: string }>('/api/workspace/chat-memory', body),
   chatGroupCreate: (name: string) =>
     post<{ ok: boolean; name: string; groups: string[] }>('/api/workspace/chat-groups/create', { name }),
   chatGroupRename: (oldName: string, newName: string) =>

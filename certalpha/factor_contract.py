@@ -11,7 +11,7 @@
   (注: fund_loader 定义的 eps_now/eps_chg 实际未挂上 —— 东财历史行缺 EPS 预测,
    全 NaN 列不在面板中, 故不进合同)
 - demo  实测与 static 完全同集(35), 非仅价量
-- csmar  实挂 34 = 6价量 + 24财务原生 + 4派生比率; **无估值/预期字段**
+- csmar  挂载 35 = 6价量 + 24财务原生 + 5派生比率; **无估值/预期字段**
   (csmar+pe_ttm 已实测被编译预检明确拒绝)
 
 分层语义(贴文核心):
@@ -56,9 +56,9 @@ CSMAR_FINANCE_FIELDS: frozenset[str] = frozenset({
     "lease_liab", "right_assets", "shares",
 })
 
-# csmar 派生 4 项 (方案D 用户裁定 2026-10-06; 与 static 同名同语义方向)
+# csmar 派生 5 项 (方案D 用户裁定 2026-10-06; 与 static 同名同语义方向)
 CSMAR_DERIVED_FIELDS: frozenset[str] = frozenset(
-    {"roe", "debt_ratio", "gross_margin", "bps"})
+    {"roe", "debt_ratio", "gross_margin", "bps", "roa"})
 
 # ---------------------------------------------------------------------------
 # 2. 数据源能力 (挂载事实)

@@ -83,4 +83,5 @@ check("A5 未来龙虎榜不泄漏到过去(全0)",
       float(netf.loc[before, "000001"].abs().sum()) == 0.0)
 
 print("\n== 汇总:", sum(1 for _, ok in results if ok), "/", len(results), "==")
-sys.exit(0 if all(ok for _, ok in results) else 1)
+if __name__ == "__main__":
+    sys.exit(0 if all(ok for _, ok in results) else 1)

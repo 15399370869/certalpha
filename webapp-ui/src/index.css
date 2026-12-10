@@ -255,6 +255,9 @@ button, a, select, input, textarea {
   padding: .55rem .7rem;
 }
 .answer-formula-block .katex-display { min-width: max-content; margin: .15rem 0; }
+.assistant-answer .katex { white-space: normal; }
+.answer-quote { border-left: 3px solid var(--color-brand); padding-left: .75rem; margin: .25rem 0; }
+.answer-math-fallback { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9em; }
 .answer-code {
   overflow-x: auto;
   border: 1px solid rgba(35,40,56,.95);
@@ -508,3 +511,26 @@ input,textarea { caret-color:var(--color-brand); }
   .chat-welcome { padding-inline:16px; }
 }
 @media (prefers-reduced-motion:reduce) { .loading-lines span { animation:none; } }
+
+/* Compact workspace navigation and readable content on narrow screens. */
+@media (max-width: 767px) {
+  .workspace-shell { min-width:0; flex-direction:column; }
+  .workspace-sidebar { width:100%; flex-shrink:0; border-right:0; border-bottom:1px solid var(--color-line); }
+  .workspace-sidebar > div:first-child,.workspace-sidebar .sidebar-note { display:none; }
+  .workspace-sidebar nav { display:flex; gap:4px; overflow-x:auto; padding:6px 8px; }
+  .workspace-sidebar nav button { width:auto; white-space:nowrap; padding:8px 10px; flex-shrink:0; }
+  .workspace-topbar { padding:8px 12px; min-height:48px; flex-wrap:wrap; }
+  .workspace-topbar > div:first-child > span:last-child { display:none; }
+  .topbar-actions { gap:8px; flex-wrap:wrap; }
+  .workspace-status .status-summary { display:none; }
+  .workspace-main { padding:16px 12px; }
+  .workspace-footer { padding:6px 12px; }
+  .home-heading { align-items:flex-start; flex-wrap:wrap; }
+  .research-route { grid-template-columns:1fr; }
+  .chat-workspace,.chat-workspace.sessions-open { grid-template-columns:minmax(0,1fr); height:auto; min-height:0; }
+  .chat-sessions { grid-row:auto; max-height:35dvh; overflow-y:auto; }
+  .chat-transcript { min-height:200px; }
+  .chat-tools,.chat-composer-actions { flex-wrap:wrap; }
+  .history-statistics,.rag-statistics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .page-intro h1 { font-size:22px; }
+}

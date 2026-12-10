@@ -1,6 +1,6 @@
 # 嵌套扩展窗口验证设计 v2.0（2026-09-19 修订版，替代 v1.0 待签核）
 
-裁定依据：用户 2026-09-19 验收轮意见（落档 `retired_source_data/USER_RULINGS.md` R2 轮）：
+裁定依据：用户 2026-09-19 验收轮意见（落档 `task5_data/USER_RULINGS.md` R2 轮）：
 "嵌套方向应保留，但现有文档还不能直接签核"——本版逐条修订其第 2/3/4/6/7 点。
 v1.0 保留为历史版本（`nested_oof_design_v1.md`），差异见 §7 修订记录。
 
@@ -46,7 +46,7 @@ v1.0 保留为历史版本（`nested_oof_design_v1.md`），差异见 §7 修订
 | OF3 | 2018-01-02~2022-12-30 共 1215d（729d → 486d，切点 2020-12-31） | **144d**：2023-01-03~2023-08-07 |
 
 验证段=「训练段末之后至下一年界（OF3 为 dev 段末）」，`fold_bounds(nested_k)` 以交易日
-索引实算（上表即 09-19 脚本核算输出），禁止日历近似。EMB=2 语义沿用 `retired_source_folds`：
+索引实算（上表即 09-19 脚本核算输出），禁止日历近似。EMB=2 语义沿用 `task5_folds`：
 **拟合时**训练段尾 2 日不入 fit（y(t) 用 close(t+1)，防标签跨折）；验证段本身从训练段
 末的下一交易日开始。OF1 val 止 2021-12-31、OF2 训练段含整个 2021——扩展窗口定义如此。
 v1 的"OF1 select 仅 ~5 个月"与"2023H1"简称均作废（OF1 内层 select 实为 292d≈1.2 年；
@@ -101,23 +101,23 @@ N2 = 仅在 N1 暴露实现级缺陷（非性能不满意）时允许的修复�
 
 ## 4. 接口与隔离（用户点："零改动"过于乐观 → 全链边界感知）
 
-- `retired_source_folds.fold_bounds(idx, nested_k=None)` → k∈{1,2,3} 时返回
+- `task5_folds.fold_bounds(idx, nested_k=None)` → k∈{1,2,3} 时返回
   (inner_mine_end, inner_select_end, refit_end, val_start, val_end)；None=现行为。
-- `retired_source_factory.py --nested-k {1,2,3}`：IC 评估窗截止 inner 边界；输出
+- `task5_factory.py --nested-k {1,2,3}`：IC 评估窗截止 inner 边界；输出
   `nested/fold{k}/factory/`；**data_payload 显式并入** nested_k、mine/select 起止、
   EMB、表达式池哈希、选择规则版本 → 重算 data_hash（不依赖"面板哈希会顺带变"
   的错误假设——边界变、面板不变时哈希必须变）。checkpoint header 用同一 payload。
-- `retired_source_select.py --nested-k`：只读 `nested/fold{k}/factory/candidates.parquet`，
+- `task5_select.py --nested-k`：只读 `nested/fold{k}/factory/candidates.parquet`，
   相关矩阵窗截止 inner_select_end；**禁止回读全局 `factory/selected.json`**
   （路径由参数注入，默认拒绝绝对缺省）。
-- `retired_source_ml.py --nested-k`：fit/val 行集按①②④三段生成，预测文件名带
+- `task5_ml.py --nested-k`：fit/val 行集按①②④三段生成，预测文件名带
   `nested_k` 与段标签（`inner_pred_*` vs `refit_pred_*`），账本写 `nested/fold{k}/`。
-- `retired_source_ensemble/turnover --nested-k`：读 fold 目录账本；λ 联合网格在②段评分；
+- `task5_ensemble/turnover --nested-k`：读 fold 目录账本；λ 联合网格在②段评分；
   输出目录隔离。turnover ens 线=RECONFIRMED_FROZEN 复评语义（约束1 已实现）。
 - 标签权限：②/④ 全程用 tm 代理即可（边界都 < final_val_start）；**任何 nested
   进程禁止调用 allow_holdout_labels**。治理测试加断言：nested 产物中不存在
   ≥2023-08-08 的标签读取记录（以 run_fingerprint 边界字段核验）。
-- 新增 `scripts/retired_source_nested.py`：`--stage fold --fold k` / `--stage freeze` /
+- 新增 `scripts/task5_nested.py`：`--stage fold --fold k` / `--stage freeze` /
   `--stage report`；每外折 64 位 protocol_hash（含上述边界显式字段）。
 
 ## 5. 工时口径（用户点：三个数字不一致 → 以实测拆分代替估）
