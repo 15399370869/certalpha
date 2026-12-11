@@ -1,3 +1,4 @@
+import { BranchFeedbackCard } from '../components/BranchFeedbackCard'
 import { matchesListSearch } from '../lib/listSearch'
 import '../styles/research-lists.css'
 // 历史结果 — 聚宽策略列表风格: 名称/时间/类型/状态 + 点击行内展开完整结果
@@ -478,6 +479,7 @@ function HistoryRowDetail({ runId }: { runId: string }) {
           任务详情（七段式解释 · 结论边界）→
         </button>
       </div>
+      {snap.branch_feedback && <BranchFeedbackCard receipt={snap.branch_feedback} factor={snap.factor} />}
       {/* 页签: 测试简报 | 知识卡片 */}
       <div className="flex gap-1.5 text-xs">
         <button type="button" onClick={() => setDetailTab('brief')}

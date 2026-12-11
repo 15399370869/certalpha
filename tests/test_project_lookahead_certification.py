@@ -36,6 +36,7 @@ def inventory(tmp_path, *, status="NOT_CERTIFIED"):
     return path
 
 
+@pytest.mark.history
 def test_current_inventory_blocks_blanket_claim():
     path = ROOT / "certalpha_runs/project_lookahead_certification_20261023/v6/inventory.json"
     result = admission(path)

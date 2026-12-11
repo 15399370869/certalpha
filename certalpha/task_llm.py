@@ -43,7 +43,7 @@ def freeze(settings, *, previous=None, override=''):
 
 
 def client(settings, stage, *, task=None, **options):
-    from .llm_adapter import OpenAICompatClient
+    from .llm_adapter import OpenAICompatClient, _attempt_context, retry_delay, LLMCancelled
     task = freeze(settings, previous=task or settings.get('llm_task'))
     frozen = Identity(**task['identity'])
     audit_dir = Path(options.pop('audit_dir', Path(__file__).resolve().parents[1] /
@@ -69,6 +69,8 @@ def client(settings, stage, *, task=None, **options):
                 raise ValueError('request model differs from frozen task')
             attempt = uuid4().hex
             record = {'task_id': task['task_id'], **frozen.public(), 'stage': self.stage,
+                      **getattr(_attempt_context, 'call', {}), 'request_id':settings.get('_receipt'),
+                      'provider_usage':None, 'partial_response':None, 'http_status':None,
                       'attempt_id': attempt, 'started_at_utc': datetime.now(timezone.utc).isoformat(),
                       'returned_model': None, 'returned_model_status': 'missing', 'status': 'STARTED'}
             with (audit_dir / (attempt + '.started.json')).open('x', encoding='utf8') as f:
@@ -76,12 +78,21 @@ def client(settings, stage, *, task=None, **options):
             try:
                 result = super()._call_racing(payload, tid)
                 returned = result.get('model') or None
+                usage = result.get('usage')
+                record['provider_usage'] = ({k:v for k,v in usage.items() if isinstance(v,int) and v>=0}
+                                              if isinstance(usage,dict) else None)
+                record['partial_response'] = False
+                record['http_status'] = result.get('_http_status')
+                record['outcome'] = 'response_received'
                 record.update(returned_model=returned,
                               returned_model_status=('matches' if returned == frozen.requested_model else 'different') if returned else 'missing',
                               status='RESPONSE_RECEIVED')
                 return result
             except BaseException as exc:
-                record.update(status='FAILED', error_type=type(exc).__name__)
+                record.update(status='CANCELLED' if isinstance(exc, LLMCancelled) else 'FAILED',
+                              error_type=type(exc).__name__, http_status=getattr(exc,'code',None),
+                              partial_response=getattr(exc,'partial_response',None),
+                              retry_after_s=retry_delay(exc,None), outcome='unknown' if not getattr(exc,'code',None) else 'http_error')
                 raise
             finally:
                 record['finished_at_utc'] = datetime.now(timezone.utc).isoformat()

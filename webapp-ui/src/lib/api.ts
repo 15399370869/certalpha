@@ -338,7 +338,19 @@ export interface ParentSelection {
   goal: string; selected_parent: string | null; candidates: IterationReferences['cases'];
   rationale: string; comparisons: string[]; next_test: string; falsifier: string; verified_note?: string;
 }
+export interface IntentProbe {
+  syntax: string; direction: string; window: string; allowed: boolean; intent: string | null; reason: string
+  price_windows: number[]; expected_windows: number[]; probes: {scenario: string; up: number; down: number}[]
+}
+export interface BranchRule {metric:'rankic'|'icir'|'turnover';op:'gt'|'ge'|'lt'|'le';threshold:number}
+export interface BranchFeedback {
+  parent_id:string; child_id:string; parent_expression:string|null; child_expression:string;
+  expected:unknown; falsifier:string; note:string; prompt_allowed:boolean; evidence:unknown;
+  edit:{operator:string;from:number;to:number}|null;
+  rows:(BranchRule & {parent:number|null;child:number|null;delta:number|null;status:string;reason:string})[]
+}
 export interface RunRecord {
+  branch_feedback?:BranchFeedback
   iteration_references?: IterationReferences
   runId: string
   prescreen_selection?: PrescreenSelection
@@ -354,6 +366,7 @@ export interface RunRecord {
     hypothesis: string; mechanism: string
     economic_rationale?: string; kb_docs?: string[]
     parent_run_id?: string
+    research_intent?: string; expected_window?: number; target_family?: string
     memory_mode?: 'retrieve' | 'branch'
     params?: Record<string, unknown> & {observationRefs?:ObservationRef[]}
     observationRefs?:ObservationRef[]
@@ -385,6 +398,7 @@ export interface RunRecord {
 }
 
 export interface ReportSnapshot {
+  branch_feedback?:BranchFeedback
   runId: string
   kind: string
   status: RunStatus
@@ -634,7 +648,26 @@ export type ChatRole = 'user' | 'assistant'
 export type ChatStatus = 'idle' | 'running' | 'done' | 'error' | 'stopped'
 
 export type ObservationRef = {taskId:string;parentRef:string;stocks:string[];asOf:string;dataVersion:string;evidenceFingerprint:string|null;snapshotSha256:string}
+export type FactorTurnOptions = {feedbackRunId?:string; operation:'explain'|'revise'; dataSource:'static'|'csmar'; universe:'hs300'|'zz1000'|'a500'|'all'}
+export interface NoteAnchor {
+  view: 'formatted' | 'plain'
+  start: number
+  quote: string
+  before?: string
+  after?: string
+}
+export interface ChatNote extends NoteAnchor {
+  id: string
+  question: string
+  answer: string
+  ts: string
+}
 export interface ChatMessage {
+  notes?: ChatNote[]
+  factorEvidence?: {number:number; id:string; asOf:string; sha256:string; universe:string; scope:Record<string,unknown>; row:{run_id:string; name?:string; expression?:string; rankic?:number|null; icir?:number|null; metric_start?:string; metric_end?:string}}[]
+  factorMaterials?: {version:number; sha256:string}
+  mainOperation?: "revise"
+  factorTurn?: FactorTurnOptions & {previousExpression:string}
   childRole?: 'factor-iteration' | 'stock-inquiry'
   costeer?:Record<string,unknown>
   observationRefs?: ObservationRef[]
@@ -1037,6 +1070,7 @@ export const api = {
       `/api/workspace/factors${regen ? '?regen=1' : ''}`, signal,
     ),
   prescreenOptions: () => get<{ presets: Record<string, Record<string, number>>; ranges: Record<string, [number, number]>; min_valid_days: number }>('/api/workspace/prescreen-options'),
+  intentCheck: (factor:Record<string,unknown>) => post<IntentProbe>('/api/workspace/factor-intent-check',factor),
   chooseParent: (source: string, universe: string, family: string, version: string, goal: string) =>
     post<ParentSelection>('/api/workspace/parent-selection', {source, universe, family, version, goal}),
   latestParentSelection: (version: string) =>
@@ -1122,9 +1156,11 @@ export const api = {
   // requestId(§6.3): 网络重试携带同一编号, 服务端命中缓存直接回放, 不重复执行
   chatWorkflow: (sessionId: string, action: WorkflowAction, planHash: string, version: number) =>
     post<ChatSnapshot>('/api/workspace/chat/workflow', { sessionId, action, planHash, version }),
-  chatSend: (sessionId: string, message: string, model?: string, requestId?: string, strategyTask?: StrategyTaskParameters, asOf?: string, attachments?: { name: string; text: string; originalChars: number; truncated: boolean }[], observationRefs?: ObservationRef[], observationParent?: string, childRole?: ChatMessage['childRole']) =>
+  askNote: (sessionId: string, messageId: string, note: NoteAnchor & { id: string; question: string }) =>
+    post<ChatNote>('/api/workspace/chat/notes', { sessionId, messageId, ...note }),
+  chatSend: (sessionId: string, message: string, model?: string, requestId?: string, strategyTask?: StrategyTaskParameters, asOf?: string, attachments?: { name: string; text: string; originalChars: number; truncated: boolean }[], observationRefs?: ObservationRef[], observationParent?: string, childRole?: ChatMessage['childRole'], factorTurn?: FactorTurnOptions | {replayMessageId:string}, mainOperation?: "revise") =>
     // as_of 为服务端权威字段名；驼峰 asOf 仅作旧客户端兼容，服务端读取顺序 as_of → asOf
-    post<ChatSnapshot>('/api/workspace/chat', { sessionId, message, model, requestId, strategyTask, childRole, as_of: asOf, observationRefs:observationRefs?.length ? observationRefs.map(({taskId,snapshotSha256})=>({taskId,snapshotSha256})) : undefined, observationParent:observationRefs?.length ? observationParent : undefined, attachments: attachments && attachments.length ? attachments : undefined }),
+    post<ChatSnapshot>('/api/workspace/chat', { sessionId, message, model, requestId, strategyTask, childRole, factorTurn, mainOperation, as_of: asOf, observationRefs:observationRefs?.length ? observationRefs.map(({taskId,snapshotSha256})=>({taskId,snapshotSha256})) : undefined, observationParent:observationRefs?.length ? observationParent : undefined, attachments: attachments && attachments.length ? attachments : undefined }),
   // §6.2 服务器权威活动任务表(刷新恢复, 不依赖浏览器内存)
   activeTasks: () => get<ActiveTasksResponse>('/api/workspace/tasks/active'),
   // §6.1 任务取消: 排队出队/运行中杀子进程树

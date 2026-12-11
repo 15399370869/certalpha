@@ -68,12 +68,13 @@ def resolve(root, refs, parent):
     return found
 
 
-def summaries(root,refs):
+def summaries(root,refs, *, max_chars=700):
     rows=[]
     for ref in refs:
         row=read(root,ref["taskId"])
         if row["ref"]!=ref:
             raise ValueError("观察引用与快照不一致")
         snap=row["snapshot"]
-        rows.append({"ref":ref,"observation":(snap.get("answer") or snap.get("report",{}).get("summary",""))[:700]})
+        text = snap.get("answer") or snap.get("report",{}).get("summary","")
+        rows.append({"ref":ref,"observation":text if max_chars is None else text[:max_chars]})
     return rows

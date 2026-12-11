@@ -33,7 +33,60 @@ def _slope(p, b):
     return 1/(1+b) if p == b else math.log1p((p-b)/(1+b))/(p-b)
 
 
+BENCHMARK = 'relative_benchmark'
+EXCESS = 'relative_excess'
+BETA_CHANGE = 'relative_beta_change_conditional'
+SECTOR_RESIDUAL = 'relative_sector_residual'
+SECTOR_TOTAL = 'relative_sector_total:'
+STYLE_FACTOR = 'relative_style_factor:'
+
+# Calculation and report identity is independent of translated display text.
+LEGACY_LABELS = {
+    BENCHMARK: '基准累计收益', EXCESS: '组合相对基准的累计超额收益',
+    'relative_beta_initial': '相对基准的初始贝塔敞口贡献',
+    BETA_CHANGE: '用户贝塔变动的条件估算（期初可得性未核验）',
+    'relative_market_residual': '扣除市场暴露后未解释的收益',
+    'relative_market_gap': '市场分解链接对账差额',
+    'relative_allocation': '行业配置贡献', 'relative_selection': '行业内选择贡献',
+    'relative_interaction': '配置与选择交互贡献',
+    SECTOR_RESIDUAL: '组合账本与行业重构收益差额（含费用、期内交易等）',
+    'relative_sector_gap': '行业分解链接对账差额',
+    'relative_style_residual': '扣除所列风格后的未解释收益',
+    'relative_style_gap': '风格分解链接对账差额',
+}
+LEGACY_GROUP_LABELS = {SECTOR_TOTAL: '行业总贡献 · ', STYLE_FACTOR: '风格贡献 · '}
+
+# Preserve labels from positional archives when editing current display wording.
+LABELS = LEGACY_LABELS.copy()
+GROUP_LABELS = LEGACY_GROUP_LABELS.copy()
+LEGACY_IDS = {label: key for key, label in LEGACY_LABELS.items()}
+
+
+def relative_label(key):
+    for prefix, label in GROUP_LABELS.items():
+        if key.startswith(prefix):
+            return label + key[len(prefix):]
+    return LABELS[key]
+
+
+def relative_key(fact):
+    """Only older, positional report IDs require a label lookup."""
+    key = fact['id']
+    if key.startswith('relative_') and key[len('relative_'):].isdigit():
+        label = fact['label']
+        for prefix, heading in LEGACY_GROUP_LABELS.items():
+            if label.startswith(heading):
+                return prefix + label[len(heading):]
+        return LEGACY_IDS.get(label, 'legacy:' + label)
+    return key
+
+
 def relative(daily, inputs):
+    """Compatibility view for clients displaying (Chinese label, value) pairs."""
+    return [(relative_label(k), v) for k, v in relative_metrics(daily, inputs)]
+
+
+def relative_metrics(daily, inputs):
     """Alternative views of the same arithmetic active return, linked with Carino."""
     calendar = list(daily)
     p = np.array(list(daily.values()), dtype=float)
@@ -53,14 +106,14 @@ def relative(daily, inputs):
         raise ValueError('收益不满足对数链接条件。')
     P, B = np.expm1(np.log1p(p).sum()), np.expm1(np.log1p(b).sum())
     link = np.array([_slope(x,y) for x,y in zip(p,b)])/_slope(P,B)
-    results = [('基准累计收益', B), ('组合相对基准的累计超额收益', P-B)]
-    def reconcile(label, effects):
+    results = [(BENCHMARK, B), (EXCESS, P-B)]
+    def reconcile(gap_id, effects):
         totals = {k: float(link @ v) for k,v in effects.items()}
         gap = P-B-sum(totals.values())
         if abs(gap) > 1e-7:
-            raise ValueError(label+'未通过多期对账。')
+            raise ValueError(relative_label(gap_id)+'未通过多期对账。')
         results.extend(totals.items())
-        results.append((label+'链接对账差额', gap))
+        results.append((gap_id, gap))
     if {'opening_beta','risk_free_return'} & set(base):
         vals = base.reindex(columns=['opening_beta','risk_free_return']).apply(pd.to_numeric).to_numpy()
         if not np.isfinite(vals).all():
@@ -69,8 +122,8 @@ def relative(daily, inputs):
         premium = b-rf
         static = (beta[0]-1)*premium
         timing = (beta-beta[0])*premium
-        reconcile('市场分解', {'相对基准的初始贝塔敞口贡献':static, '用户贝塔变动的条件估算（期初可得性未核验）':timing,
-            '扣除市场暴露后未解释的收益':p-b-static-timing})
+        reconcile('relative_market_gap', {'relative_beta_initial':static, BETA_CHANGE:timing,
+            'relative_market_residual':p-b-static-timing})
     if 'sector' in inputs:
         cols = ['portfolio_weight','benchmark_weight','portfolio_return','benchmark_return']
         f = read('sector', cols, ['date','sector'])
@@ -83,20 +136,20 @@ def relative(daily, inputs):
         alloc=(w-v)*(s-f.date.map(base.benchmark_return))
         sel=v*(r-s)
         inter=(w-v)*(r-s)
-        effects={'行业配置贡献':series(alloc),'行业内选择贡献':series(sel),'配置与选择交互贡献':series(inter),
-                 '组合账本与行业重构收益差额（含费用、期内交易等）':p-series(w*r)}
-        reconcile('行业分解',effects)
+        effects={'relative_allocation':series(alloc),'relative_selection':series(sel),'relative_interaction':series(inter),
+                 SECTOR_RESIDUAL:p-series(w*r)}
+        reconcile('relative_sector_gap',effects)
         sector_values = ((alloc+sel+inter)*f.date.map(dict(zip(calendar,link)))).groupby(f.sector).sum()
         for name in dict.fromkeys([sector_values.idxmax(),sector_values.idxmin()]):
-            results.append(('行业总贡献 · '+str(name),sector_values[name]))
+            results.append((SECTOR_TOTAL+str(name),sector_values[name]))
     if 'style' in inputs:
         f = read('style',['active_exposure','factor_return'],['date','factor'])
         mat = (f.active_exposure*f.factor_return).groupby([f.date,f.factor]).sum().unstack().loc[calendar]
         if mat.isna().any().any():
             raise ValueError('各日风格因子集合须一致。')
-        effects = {'风格贡献 · '+str(k): mat[k].to_numpy() for k in mat}
-        effects['扣除所列风格后的未解释收益'] = p-b-mat.sum(axis=1).to_numpy()
-        reconcile('风格分解',effects)
+        effects = {STYLE_FACTOR+str(k): mat[k].to_numpy() for k in mat}
+        effects['relative_style_residual'] = p-b-mat.sum(axis=1).to_numpy()
+        reconcile('relative_style_gap',effects)
     return results
 
 
@@ -127,23 +180,25 @@ def assess_report(report):
         note('逐股盈亏包含实际买卖和期末持仓。可对照贡献排名与期末最大单股权重，分别核查收益来源和集中风险。',stock)
     rel = [k for k in facts if k.startswith('relative_')]
     if rel:
-        excess = next(k for k in rel if '累计超额收益' in facts[k]['label'])
+        by_metric = {relative_key(facts[k]): k for k in rel}
+        excess = by_metric[EXCESS]
         direction = '跑赢' if facts[excess]['value']>0 else '落后于' if facts[excess]['value']<0 else '持平于'
         text = '按对齐结算日的累计收益，本期组合'+direction+'所选基准。'
         refs = [excess]
-        for prefix, label in [('行业总贡献 · ', '按手工输入估算，行业'), ('风格贡献 · ', '按手工输入估算，风格')]:
-            group = [k for k in rel if facts[k]['label'].startswith(prefix)]
+        for prefix, label in [(SECTOR_TOTAL, '按手工输入估算，行业'), (STYLE_FACTOR, '按手工输入估算，风格')]:
+            group = [k for metric, k in by_metric.items() if metric.startswith(prefix)]
             if group:
                 lead = max(group, key=lambda k: abs(facts[k]['value']))
                 refs.append(lead)
                 sign = facts[lead]['value']
                 text += label+'中绝对贡献最大的项目'+('拉高了' if sign>0 else '拉低了' if sign<0 else '未改变')+'超额收益。'
-        timing = next((k for k in rel if '择时贡献' in facts[k]['label']),None)
-        if timing:
-            refs.append(timing)
-            text += '相对初始贝塔，暴露调整的择时贡献'+('为正。' if facts[timing]['value']>0 else '为负。' if facts[timing]['value']<0 else '为零。')
-        gap = next((k for k in rel if '组合账本与行业重构' in facts[k]['label'] and abs(facts[k]['value'])>1e-7),None)
-        if gap:
+        if BETA_CHANGE in facts:
+            value = facts[BETA_CHANGE]['value']
+            refs.append(BETA_CHANGE)
+            sign = '正' if value > 0 else '负' if value < 0 else '零'
+            text += f'相对初始贝塔，用户贝塔变动的条件估算为{sign}（期初可得性未核验）。'
+        gap = by_metric.get(SECTOR_RESIDUAL)
+        if gap and abs(facts[gap]['value']) > 1e-7:
             refs.append(gap)
             text += '行业重构与组合账本有差额，应先核查费用、现金和期内交易。'
         text += '各组分解分别解释同一超额收益。'

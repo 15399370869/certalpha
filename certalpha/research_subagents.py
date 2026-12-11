@@ -17,10 +17,12 @@ def unpack(role, body):
         raise ValueError("缺少子任务范围")
     if role == "factor-iteration":
         allowed = {"id","name","expression","family","hypothesis","mechanism","model","data_source",
-                   "universe","memory_mode","target_family","subfamily","reference_version","selected_parent","selection_receipt"}
+                   "universe","memory_mode","target_family","subfamily","reference_version","selected_parent","selection_receipt","research_intent","expected_window"}
         if set(payload) - allowed or payload.get("memory_mode") not in ("retrieve","branch"):
             raise ValueError("迭代仅支持检索历史实验或继承父实验")
-        if any(not isinstance(v, str) or len(v) > 256 for v in payload.values()):
+        if "expected_window" in payload and (type(payload["expected_window"])!=int or not 1<=payload["expected_window"]<=1024):
+            raise ValueError("回看窗口限 1–1024 日")
+        if any(not isinstance(v, str) or len(v) > 256 for k,v in payload.items() if k!="expected_window"):
             raise ValueError("迭代参数无效")
     if role == "stock-inquiry":
         question = body.get("question", "")

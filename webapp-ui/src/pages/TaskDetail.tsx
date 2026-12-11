@@ -1,3 +1,4 @@
+import { BranchFeedbackCard } from '../components/BranchFeedbackCard'
 import {ObservationLinks} from '../components/ObservationLinks'
 import { RunDiagnostics } from '../components/RunDiagnostics'
 // 任务详情页(方案 §10): 一个 runId 的七段式解释
@@ -220,6 +221,7 @@ export function TaskDetailPage() {
       )}
       {!rep && !err && <div className="text-sm text-muted">加载中…</div>}
 
+      {rep?.branch_feedback && <BranchFeedbackCard receipt={rep.branch_feedback} factor={rep.factor} />}
       <RunDiagnostics runId={rid} />
 
       {rep && (

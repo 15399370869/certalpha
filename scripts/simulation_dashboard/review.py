@@ -90,7 +90,8 @@ def replay_review(data, orders, *, metrics=None, account=None, journal=None, ben
                       fact('sharpe', '原账本夏普比率', checked['sharpe_zero_risk_free'], execution_day, ['journal'])])
         if checked['sharpe_zero_risk_free'] is None:
             risks.append(f"原账本不足 {checked['sharpe_min_sessions']} 个观察日或收益波动不足，夏普比率保持待评价。")
-    from certalpha.stock_attribution import stock_sources, relative, fingerprint
+    from certalpha.stock_attribution import (stock_sources, relative_metrics, relative_label, fingerprint,
+                                             BENCHMARK, EXCESS, BETA_CHANGE, SECTOR_RESIDUAL)
     scope = dict(dataset=data['entry']['id'], account=account, signal_day=data['signal_day'],
                  execution_day=execution_day, valuation_day=day, contract_sha256=identity,
                  account_set_sha256=digest(sorted(frame['account'].tolist())))
@@ -127,7 +128,7 @@ def replay_review(data, orders, *, metrics=None, account=None, journal=None, ben
         balances = [capital*len(frame)] + [sum(equity[k] for k in frame.account)
                                            for equity in data['equity_history'].values()]
         daily = {d:balances[i+1]/balances[i]-1 for i,d in enumerate(data['equity_history'])}
-        result = relative(daily, inputs)
+        result = dict(relative_metrics(daily, inputs))
         scope.update(benchmark=benchmark, attribution_inputs={k:fingerprint(v) for k,v in inputs.items()})
         scope['input_provenance'] = {k: '用户提供，期初可得性未核验' for k in inputs}
         if benchmark_source:
@@ -138,17 +139,17 @@ def replay_review(data, orders, *, metrics=None, account=None, journal=None, ben
         evidence.append(dict(id='attribution_input', label='归因资料', locator=benchmark,
             status='；'.join(f'{k}：{v}' for k,v in scope['input_provenance'].items()),
             csv_inputs={k:v.decode('utf-8-sig') for k,v in inputs.items()}))
-        for n,(label,value) in enumerate(result):
-            contribution(f'relative_{n}',label,value,'attribution_input')
+        for key,value in result.items():
+            contribution(key,relative_label(key),value,'attribution_input')
             facts[-1]['evidence_ids'].append('snapshot')
-            if label not in ('基准累计收益', '组合相对基准的累计超额收益'):
+            if key not in (BENCHMARK, EXCESS):
                 facts[-1]['input_timing'] = '用户提供，期初可得性未核验'
         risks.append('多期采用卡里诺链接，与区间组合累计收益减基准累计收益对账。手工权重、贝塔和风格暴露的期初可得性未核验，相关分解仅为条件估算。')
-        if any('组合账本与行业重构' in label and abs(value)>1e-7 for label,value in result):
+        if abs(result.get(SECTOR_RESIDUAL, 0)) > 1e-7:
             risks.append('行业权重和收益未完全重构组合净收益。已单列差额，先核查现金、费用和期内交易，再解释行业效果。')
-        if any('用户贝塔变动' in label for label,_ in result):
+        if BETA_CHANGE in result:
             limits.append('缺少贝塔事前可得证据，仅展示条件估算，不判定择时贡献。')
-        if not any('贝塔' in label for label,_ in result):
+        else:
             limits.append('贝塔与择时待补每日事前贝塔、同期无风险收益。')
     else:
         limits.append('尚未指定同区间基准，超额收益、市场贝塔与择时贡献待评价。')

@@ -315,6 +315,9 @@ code, pre, td, .lab-stats dd { font-variant-numeric: tabular-nums; }
 .load-error details { flex-basis: 100%; }
 .chat-workspace { position: relative; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 36px minmax(0,1fr); gap: 16px; height: calc(100dvh - 148px); min-height: 500px; }
 .chat-workspace.sessions-open { grid-template-columns: 240px minmax(0,1fr); }
+.chat-content-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-content-column > section[aria-label="对话查询"] { max-height: 32dvh; flex-shrink: 0; overflow: auto; }
+.chat-content-column > .chat-welcome { flex: 1; }
 .chat-tools { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; min-width: 0; }
 .chat-history-toggle { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--color-line); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--color-muted); }
 .chat-history-toggle:hover { color: var(--color-ink); background: var(--color-panel2); }
@@ -527,7 +530,7 @@ input,textarea { caret-color:var(--color-brand); }
   .workspace-footer { padding:6px 12px; }
   .home-heading { align-items:flex-start; flex-wrap:wrap; }
   .research-route { grid-template-columns:1fr; }
-  .chat-workspace,.chat-workspace.sessions-open { grid-template-columns:minmax(0,1fr); height:auto; min-height:0; }
+  .chat-workspace,.chat-workspace.sessions-open { display:flex; flex-direction:column; height:auto; min-height:0; }
   .chat-sessions { grid-row:auto; max-height:35dvh; overflow-y:auto; }
   .chat-transcript { min-height:200px; }
   .chat-tools,.chat-composer-actions { flex-wrap:wrap; }

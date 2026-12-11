@@ -32,7 +32,8 @@ def target_to_close(journal):
     close = next((d for d in journal.get("daily", []) if d["date"] == date), None)
     pos = {p["instrument"]: p["market_value_cents"] for p in journal.get("positions", []) if p["date"] == date}
     if (not close or close["equity_cents"] <= 0 or sum(pos.values()) != close["market_value_cents"]
-            or sum(pos.values()) + close["cash_cents"] != close["equity_cents"]):
+            or (sum(pos.values()) + close["cash_cents"] + close.get("receivable_cents", 0)
+                + close.get("pending_rights_value_cents", 0)) != close["equity_cents"]):
         return None
     target = {p["instrument"]: p["weight"] for p in day["targets"]}
     return {"signal_date": day["signal_date"], "exec_date": date, "stocks": [

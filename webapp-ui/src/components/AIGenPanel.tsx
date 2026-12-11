@@ -8,6 +8,9 @@ import { useWorkspace } from '../state'
 import { Btn, Panel, PanelHead, Spinner, StatusBadge } from '../components/ui'
 import { PrincipleExplainCards } from './PrincipleExplainCards'
 import { SourceLinks } from './SourceLinks'
+import { IntentStatus, useIntentCheck } from './IntentStatus'
+import { rankicPlan, ruleText } from './BranchFeedbackCard'
+import type { BranchRule } from '../lib/api'
 import { ParentStudyArchive } from './ParentStudyArchive'
 import { EvidenceGradeBadge } from './EvidenceGradeBadge'
 
@@ -37,6 +40,8 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
   // 生成参数 (贴文 P0-7): 数据源/研究家族/基本面子类/股票池
   const [memoryMode,setMemoryMode] = useState<'retrieve'|'branch'>(parentRef ? 'branch' : 'retrieve')
   const [genDs, setGenDs] = useState(parentRef ? 'csmar' : 'static')
+  const [requestedIntent,setRequestedIntent] = useState('')
+  const [windowText,setWindowText] = useState('')
   const [genFamily, setGenFamily] = useState('auto')
   const [genSubfamily, setGenSubfamily] = useState('auto')
   const [genUniverse, setGenUniverse] = useState('hs300')
@@ -89,7 +94,8 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
     finally {if (generation.current === seq) setChoosing(false)}
   }
   const parent = parents.find(c => c.run_id === selected) ?? (!parentRef ? parents[0] : undefined)
-  const actualBranch = run?.factor.params?.branch as {parent_run_id?: string; edit?: {operator: string; from: number; to: number}} | undefined
+  const [custom, setCustom] = useState<{id:string; cap:string}|null>(null)
+  const actualBranch = run?.factor.params?.branch as {parent_run_id?: string; criteria?:BranchRule[]; expected_metric?:unknown; falsifier?:string; edit?: {operator: string; from: number; to: number}} | undefined
   const actualParent = run?.iteration_references?.cases.find(c => c.run_id === actualBranch?.parent_run_id)
 
   // 数据源变化 → 回读能力合同(与提示词、编译预检同一事实源)
@@ -146,6 +152,8 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
         ...(branch && parent ? {selected_parent: parent.run_id} : {}),
         ...(branch && receipt?.selected_parent === parent?.run_id && receipt?.reference_version === preview.version
           ? {selection_receipt: receipt.id} : {}),
+        ...(requestedIntent.trim() ? {research_intent:requestedIntent.trim()} : {}),
+        ...(windowText ? {expected_window:Number(windowText)} : {}),
         target_family: genFamily === 'auto' ? '' : genFamily,
         subfamily: genFamily === 'fundamental' && genSubfamily !== 'auto' ? genSubfamily : '',
       } as RunRecord['factor']
@@ -157,11 +165,15 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
     }
   }
 
+  const check = useIntentCheck(status === 'done' && run && code.trim() ? {...run.factor, expression: compactExpr(code)} : null)
   const runEdited = async (kind: 'prescreen' | 'confirm') => {
     if (!run || !code.trim()) return
     const expression = normalizeExpr(code) === normalizeExpr(run.factor.expression) ? run.factor.expression : compactExpr(code)
     const params = {...run.factor.params}
     if (normalizeExpr(expression) !== normalizeExpr(run.factor.expression)) { delete params.branch; delete params.costeer }
+    if (params.branch && kind==='prescreen' && custom?.id===run.runId) {
+      params.branch={...actualBranch,...rankicPlan(custom.cap)}
+    }
     await launch(kind, { ...run.factor, params, expression })
   }
 
@@ -251,6 +263,12 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
               <option value="zz1000">ZZ1000</option>
               <option value="all">全市场</option>
             </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted">候选研究意图
+            <input value={requestedIntent} maxLength={256} onChange={e=>setRequestedIntent(e.target.value)} placeholder="例如：近期下跌股优先的价格反转" className="rounded border border-line bg-bg p-2" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted">期望回看天数（可选）
+            <input type="number" min="1" max="1024" value={windowText} onChange={e=>setWindowText(e.target.value)} className="w-24 rounded border border-line bg-bg p-2" />
           </label>
         </fieldset>
         <section aria-label="本轮参考实验" aria-live="polite" className="space-y-2 rounded border border-line p-3 text-sm">
@@ -350,6 +368,12 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
               <p className="text-[11px] leading-relaxed text-warn">下列内容是检索线索，不等同于已核验原文引用，也不会单独提升证据等级。</p>
             )}
             <SourceLinks sources={run.factor.kb_docs} />
+            {actualBranch && <fieldset className="space-y-1 text-sm"><legend>运行前登记的父子比较</legend>
+              <p>{typeof actualBranch.expected_metric==='string' ? actualBranch.expected_metric : JSON.stringify(actualBranch.expected_metric)} · {actualBranch.falsifier}</p>
+              <p>{actualBranch.criteria?.map(ruleText).join('；') || '原预期没有可计算的差值判据'}</p>
+              <label><input type="checkbox" checked={custom?.id===run.runId} onChange={e=>setCustom(e.target.checked?{id:run.runId,cap:''}:null)}/> 改为检验 RankIC 提高</label>
+              {custom?.id===run.runId && <label className="block">同时限制日均单边换手增幅（百分点，可留空） <input type="number" min="0" step="any" className="border" value={custom.cap} onChange={e=>setCustom({...custom,cap:e.target.value})}/></label>}
+            </fieldset>}
             {actualParent && <div className="rounded border border-line p-2 text-sm">
               <strong>实际继承的父因子 · {actualParent.name}</strong>
               <small className="block text-muted">{actualParent.run_id}</small>
@@ -371,14 +395,16 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
                 className="w-full rounded border border-line bg-bg px-3 py-2 font-mono text-sm text-brand/90 focus:border-brand"
                 aria-label="AI 生成的因子代码"
               />
+              <IntentStatus check={check} />
+              {err && <p role="alert">{err}</p>}
               <div className="mt-2 flex flex-wrap gap-2">
                 {onReturn && <Btn disabled={!code.trim()} onClick={() => onReturn(
                   `迭代候选 · ${run.factor.name}（生成记录 ${run.runId}，${normalizeExpr(code) !== normalizeExpr(run.factor.expression) ? '公式已手动修改，' : ''}尚待验证）\n${normalizeExpr(code) === normalizeExpr(run.factor.expression) ? run.factor.expression : compactExpr(code)}`
                 )}>带回挖因子草稿</Btn>}
-                <Btn variant="primary" onClick={() => runEdited('prescreen')} disabled={!code.trim()}>
+                <Btn variant="primary" onClick={() => runEdited('prescreen').catch(e=>setErr(e.message))} disabled={!check?.value?.allowed}>
                   <Play size={13} /> 运行预筛/回测
                 </Btn>
-                <Btn onClick={() => runEdited('confirm')} disabled={!code.trim()}>
+                <Btn onClick={() => runEdited('confirm').catch(e=>setErr(e.message))} disabled={!check?.value?.allowed}>
                   修改后运行严格确认
                 </Btn>
               </div>

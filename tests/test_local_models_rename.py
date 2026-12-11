@@ -66,7 +66,7 @@ try:
         row4 = next(r for r in cm2.list_sessions() if r["id"] == sid)
         check("C6 超长标题截断 80 字", len(row4.get("title", "")) == 80)
 
-        disk = json.loads(ws.CHAT_SESSIONS_FILE.read_text(encoding="utf-8"))
+        disk = cm2.store.read()
         drow = next(r for r in disk["sessions"] if r["id"] == sid)
         check("C7 落盘文件含 title(非仅内存)", drow.get("title") == "长" * 80)
 

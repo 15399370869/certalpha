@@ -85,3 +85,67 @@ def test_archived_old_model_text_is_read_only(tmp_path):
         conn.execute('INSERT INTO reports VALUES(?,?,?)',(review.digest(report),'2026-12-09',json.dumps(report)))
     assert records(db)[0]['report']==report
     with pytest.raises(ValueError): save(db,report)
+
+def beta_report(market):
+    dates = ['2026-11-04', '2026-11-05']
+    data = dict(metrics=pd.DataFrame([dict(account='a', net_return=.01, equity_cny=101,
+                    transaction_cost_cny=0)]), overview_day=dates[1], execution_day=dates[0],
+                signal_day='2026-11-03', stock_count=1, market_count=1,
+                equity_history={dates[0]: {'a': 100}, dates[1]: {'a': 101}},
+                contract={'sha256': 'a'*64}, execution={'capital_cny': 100},
+                entry={'id': 'test', 'root': '/registered', 'continuous_journals': True})
+    return review.replay_review(data, pd.DataFrame(), benchmark='test', inputs={'market': market.encode()})
+
+
+@pytest.mark.parametrize('beta,expected,sign', [(1.5, .005, '正'), (.5, -.005, '负'),
+                                               (1, 0, '零'), (None, None, None)])
+def test_beta_fact_reaches_signed_report(beta, expected, sign, monkeypatch):
+    from certalpha.stock_attribution import BETA_CHANGE, EXCESS, LABELS
+    # A display-only edit must not change calculation, references or prose selection.
+    monkeypatch.setitem(LABELS, BETA_CHANGE, '展示名称已更改')
+    if beta is None:
+        csv = 'date,benchmark_return\n2026-11-04,0\n2026-11-05,.01'
+    else:
+        csv = f'date,benchmark_return,opening_beta,risk_free_return\n2026-11-04,0,1,0\n2026-11-05,.01,{beta},0'
+    report = beta_report(csv)
+    facts = {f['id']: f for f in report['facts']}
+    report['model_commentary'] = review.inquire_attribution(report)
+    verify(report)
+    note = next(n for n in report['model_commentary']['notes'] if EXCESS in n['fact_ids'])
+    if expected is None:
+        assert BETA_CHANGE not in facts and BETA_CHANGE not in note['fact_ids']
+        assert '用户贝塔变动' not in note['text']
+        assert any('待补每日事前贝塔' in s for s in report['attribution_limits'])
+    else:
+        assert facts[BETA_CHANGE]['value'] == pytest.approx(expected)
+        assert facts['relative_market_gap']['value'] == pytest.approx(0, abs=1e-12)
+        assert BETA_CHANGE in note['fact_ids']
+        wording = f'用户贝塔变动的条件估算为{sign}（期初可得性未核验）'
+        assert wording in note['text'] and wording in review.markdown(report)
+        assert '择时贡献' not in note['text']
+
+
+def test_incomplete_daily_beta_is_rejected():
+    with pytest.raises(ValueError, match='每日事前贝塔'):
+        beta_report('date,benchmark_return,opening_beta,risk_free_return\n2026-11-04,0,1,0\n2026-11-05,.01,,0')
+
+
+def test_positional_archive_keeps_original_note_and_compares_by_metric(monkeypatch):
+    from certalpha.stock_attribution import BETA_CHANGE, EXCESS, LABELS
+    from copy import deepcopy
+    from review_store import compare
+    inputs = 'date,benchmark_return,opening_beta,risk_free_return\n2026-11-04,0,1,0\n2026-11-05,.01,1.5,0'
+    old = deepcopy(beta_report(inputs))
+    for n, f in enumerate(f for f in old['facts'] if f['id'].startswith('relative_')):
+        f['id'] = f'relative_{n}'
+    del old['report_sha256']
+    review.finish(old)
+    key = review.rule_id(['relative_1'])
+    old['model_commentary'] = review.validate_commentary(json.dumps({'notes':[{'conclusion_id':key}]}), old)
+    verify(old, archived=True)
+    monkeypatch.setitem(LABELS, BETA_CHANGE, '新版贝塔显示名')
+    monkeypatch.setitem(LABELS, EXCESS, '新版超额显示名')
+    new = beta_report(inputs)
+    diff = compare(old, new)
+    assert diff['compatible']
+    assert any(row['事实'] == '新版贝塔显示名' and row['变化'] == '未变化' for row in diff['rows'])

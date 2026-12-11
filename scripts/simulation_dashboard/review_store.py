@@ -156,7 +156,8 @@ def _fact_key(item):
     if rank:
         return ('stock',rank[0])
     if item['id'].startswith('relative_'):
-        return ('relative',item['label'])
+        from certalpha.stock_attribution import relative_key
+        return ('relative', relative_key(item))
     return ('fact',item['id'])
 
 

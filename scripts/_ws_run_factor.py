@@ -734,6 +734,15 @@ def main():
             "reason": paper_check["reason"], "paper_data_check": paper_check,
             "metrics": {}}, ensure_ascii=False))
         return
+    if args.mode == "prescreen":
+        from certalpha.intent_probe import inspect_factor
+        probe = inspect_factor({**paper_context, "expression":args.expression, "name":args.name,
+            "hypothesis":args.hypothesis, "family":args.family, "mechanism":args.mechanism,
+            "params":json.loads(args.factor_params_json)})
+        if not probe["allowed"]:
+            print("##WS_RESULT## " + json.dumps(dict(status="not_evaluated",execution_state="static_check_failed",
+                error_class="FACTOR_INTENT_CHECK_FAILED", evaluated=False,reason=probe["reason"],intent_probe=probe,metrics={}),ensure_ascii=False))
+            return
     from certalpha.prescreen_options import resolve_options
     selection = None
     if args.prescreen_options_json:
@@ -1212,7 +1221,16 @@ def main():
             if not evaluation_only:
                 _record_prescreen_observation(spec, pr.icir, phash, ast_hash)
             # 换手指标与闸门口径一致(Top-30 等权组合, pr.turnover 即闸门口径)
-            metrics["turnover"] = pr.turnover or None
+            turnover_days = pr.turnover_detail.get("n_valid_days", 0)
+            metrics["turnover"] = pr.turnover if turnover_days else None
+            if result.get("research_memory") and turnover_days == len(panel.index):
+                from certalpha.evaluation_protocol import content_hash
+                result["research_memory"]["branch_turnover"] = {
+                    "value":pr.turnover, "definition":{"method":"prescreen_top_n_daily_one_way_v1",
+                    "unit":"fraction", "top_n":th.turnover_n_top,
+                    "start":str(panel.index[0])[:10],"end":str(panel.index[-1])[:10],
+                    "dates_hash":content_hash([str(d)[:10] for d in panel.index])}}
+
             metrics.update(rankic=pr.mean_rankic, icir=pr.icir,
                            coverage=pr.coverage,
                            cs_autocorr=pr.cs_autocorr,
@@ -1274,6 +1292,8 @@ def main():
             else:
                 result.update(status="rejected",
                               reason="预筛拒绝: " + "; ".join(pr.failures[:3]))
+            if result["status"] in {"success", "rejected", "needs_revision"}:
+                result.update(execution_state="succeeded", evaluated=True)
             cfg._ws_prescreen = {"thresholds": [th.min_abs_rankic, th.min_icir,
                                                 th.min_coverage]}
             _live(args.workdir, "历史描述性图表（非成交账本）", 20)

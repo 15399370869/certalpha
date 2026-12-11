@@ -2,7 +2,7 @@ import { subscribeWorkspace, streamConnected } from './lib/workspaceEvents'
 // 全局工作区状态: 四页导航 + 运行记录轮询 + 跨页因子传递(首页→实验室)
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { api, type FactorEvidenceGrade, type Overview, type RunRecord, type RunStatus } from './lib/api'
+import { api, type FactorEvidenceGrade, type FactorTurnOptions, type Overview, type RunRecord, type RunStatus } from './lib/api'
 
 import { readRoute, writeRoute, type PageId, type WorkspaceRoute } from './lib/navigation'
 export type { PageId } from './lib/navigation'
@@ -42,8 +42,8 @@ interface WorkspaceState {
   setPendingFactor: (f: PendingFactor | null) => void
   pendingCode: PendingCode | null
   setPendingCode: (c: PendingCode | null) => void
-  pendingChatPrompt: string | null
-  setPendingChatPrompt: (s: string | null) => void
+  pendingChatPrompt: string | FactorTurnOptions | null
+  setPendingChatPrompt: (s: string | FactorTurnOptions | null) => void
   /** 任务详情页(§10): 七段式解释一个 runId 的完整身份与判定 */
   taskRunId: string | null
   openTask: (runId: string | null) => void
@@ -78,7 +78,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [runs, setRuns] = useState<RunRecord[]>([])
   const [pendingFactor, setPendingFactor] = useState<PendingFactor | null>(null)
   const [pendingCode, setPendingCode] = useState<PendingCode | null>(null)
-  const [pendingChatPrompt, setPendingChatPrompt] = useState<string | null>(null)
+  const [pendingChatPrompt, setPendingChatPrompt] = useState<string | FactorTurnOptions | null>(null)
   const pollRef = useRef<number | null>(null)
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import functools
 import json
 import os
 import shutil
+import sys
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import threading
@@ -47,7 +48,8 @@ def main():
                     body=r.request.post_data_json
                     sent.append(body)
                     data=dict(id="ui_session",status="done",created="",model="",override="",events=[],
-                        messages=[dict(role="user",text=body["message"],ts="2026-12-10T00:00:00Z")])
+                        messages=[dict(role="user",text=body["message"],ts="2026-12-10T00:00:00Z",
+                                       childRole=body.get("childRole"),factorTurn=({**body["factorTurn"],"previousExpression":"rank(close)"} if body.get("factorTurn") else None))])
                 elif not path.endswith(("/chat-sessions","/chat-models","/llm-settings","/tasks/active")):
                     r.fulfill(status=404,json={"error":"not in browser fixture"})
                     return
@@ -55,6 +57,39 @@ def main():
             page.route("**/api/**",route)
             page.goto(f"http://127.0.0.1:{http.server_port}/")
             editor=page.get_by_role("textbox",name="对话输入框")
+            if "--main-tools" in sys.argv:
+                opt = page.get_by_role("checkbox",name="本轮允许 Co-STEER 开发因子草稿")
+                expect(opt).not_to_be_checked()
+                opt.check()
+                for question, expected in [("开发一个草稿","revise"),("解释上一版",None)]:
+                    editor.fill(question)
+                    with page.expect_request(lambda req:req.method=="POST" and req.url.endswith("/chat")) as captured:
+                        editor.press("Enter")
+                    assert captured.value.post_data_json.get("mainOperation") == expected
+                    expect(opt).not_to_be_checked()
+                    expect(opt).to_be_enabled()
+                browser.close()
+                print("PASS main tools opt-in and next-turn reset")
+                return
+            if "--factor-turn" in sys.argv:
+                page.get_by_role("button",name="因子迭代",exact=True).click()
+                expect(page.get_by_role("radio",name="只解释")).to_be_checked()
+                page.get_by_role("radio",name="修改草稿").check()
+                page.get_by_label("股票池",exact=True).select_option("zz1000")
+                editor.fill("把窗口改为十日")
+                editor.press("Enter")
+                expect(page.get_by_role("radio",name="只解释")).to_be_checked()
+                assert sent[-1]["factorTurn"]==dict(operation="revise",dataSource="csmar",universe="zz1000")
+                page.get_by_role("button",name="问股票",exact=True).click()
+                page.get_by_role("button",name="因子迭代",exact=True).click()
+                expect(page.get_by_label("股票池",exact=True)).to_have_value("zz1000")
+                editor.fill("解释这个因子，不要修改")
+                with page.expect_request(lambda req:req.method=="POST" and req.url.endswith("/chat")) as result:
+                    editor.press("Enter")
+                assert result.value.post_data_json["factorTurn"]==dict(operation="explain",dataSource="csmar",universe="zz1000")
+                browser.close()
+                print("PASS explicit turn options, reset after submission and cross-role followup")
+                return
             try:
                 editor.fill("原有草稿",timeout=12000)
             except Exception:

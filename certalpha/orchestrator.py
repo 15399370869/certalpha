@@ -299,6 +299,17 @@ def _expression_names(expression: str) -> set[str]:
     return {n.id for n in _ast.walk(tree) if isinstance(n, _ast.Name)}
 
 
+DSL_WINDOW_ARGS = {
+    "delay": ([1], 1), "ts_delta": ([1], 1),
+    "ts_mean": ([1], 1), "ts_std": ([1], 1), "ts_sum": ([1], 1),
+    "ts_max": ([1], 1), "ts_min": ([1], 1), "ts_count": ([1], 1),
+    "ts_quantile": ([1], 1), "ts_rank": ([1], 1),
+    "idx_max": ([1], 1), "idx_min": ([1], 1), "resi": ([1], 1),
+    "rsquare": ([1], 1), "wma": ([1], 1), "ema": ([1], 1),
+    "corr": ([2], 1),
+}
+
+
 def _validate_expression_ast(expression: str) -> None:
     """F2 修复 + R22 加固: 表达式 AST 白名单校验。
 
@@ -376,15 +387,7 @@ def _validate_expression_ast(expression: str) -> None:
     # 规则: 窗口位参数必须是可静态求值的数值常量且满足下界 (因果性可证明);
     # 非常量 (嵌套表达式等) 无法证明 → 拒绝。slp/clip/sign/abs/rank 无窗口位。
     # 窗口参数位序: (fn 名, [窗口arg下标], 最小值)
-    _WINDOW_ARGS = {
-        "delay": ([1], 1), "ts_delta": ([1], 1),
-        "ts_mean": ([1], 1), "ts_std": ([1], 1), "ts_sum": ([1], 1),
-        "ts_max": ([1], 1), "ts_min": ([1], 1), "ts_count": ([1], 1),
-        "ts_quantile": ([1], 1), "ts_rank": ([1], 1),
-        "idx_max": ([1], 1), "idx_min": ([1], 1), "resi": ([1], 1),
-        "rsquare": ([1], 1), "wma": ([1], 1), "ema": ([1], 1),
-        "corr": ([2], 1),
-    }
+
 
     def _const_val(node: _ast.AST):
         """静态求值: 数值常量或 ±数值常量; 失败返回 None。"""
@@ -400,8 +403,8 @@ def _validate_expression_ast(expression: str) -> None:
 
     for node in _ast.walk(tree):
         if isinstance(node, _ast.Call) and isinstance(node.func, _ast.Name) \
-                and node.func.id in _WINDOW_ARGS:
-            idxs, wmin = _WINDOW_ARGS[node.func.id]
+                and node.func.id in DSL_WINDOW_ARGS:
+            idxs, wmin = DSL_WINDOW_ARGS[node.func.id]
             for k in idxs:
                 if k >= len(node.args):
                     _bad(node, f"{node.func.id} 缺窗口参数")

@@ -1,5 +1,7 @@
 // 回测进程页 — 聚宽式布局: 左侧策略编辑器(表达式/完整代码双模式 + 策略库) / 右侧回测控制 + 指标条 + 实时图文 + 日志Tab
 // 正式收益指标只取成交账本，旧描述性净值不得回填。
+import { BranchFeedbackCard, rankicPlan } from '../components/BranchFeedbackCard'
+import { IntentStatus, useIntentCheck } from '../components/IntentStatus'
 import { Calendar, Database, FileCode2, FolderOpen, Play, Star, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
@@ -152,6 +154,17 @@ export function RunsPage() {
   }
 
   // 从编辑器本地发起(不依赖已有 run —— 修复"无法本地编辑策略")
+  const [intentText, setIntentText] = useState('')
+  useEffect(()=>setIntentText(''),[run?.runId])
+  const [planEdit,setPlanEdit] = useState<{id:string;cap:string}|null>(null)
+  const editExpr = codeMode === 'expr' ? compactExpr(code) : (extractExprMarker(code) ?? '')
+  const editFactor = {name: name.trim(), expression: editExpr, family: run?.factor.family || 'price_volume',
+    research_intent: intentText || run?.factor.research_intent, expected_window:run?.factor.expected_window,
+    target_family: run?.factor.target_family, params: {...run?.factor.params}, hypothesis:run?.factor.hypothesis || name.trim(), mechanism:run?.factor.mechanism || ''}
+  if (normalizeExpr(editExpr) !== normalizeExpr(run?.factor.expression ?? '')) {
+    delete editFactor.params.branch; delete editFactor.params.costeer
+  }
+  const intentCheck = useIntentCheck(editExpr ? editFactor : null)
   const runCurrent = async (kind: 'prescreen' | 'confirm') => {
     if (!code.trim()) return
     if (kind === "prescreen" && !prescreenValid) { setNotice("请完成初筛参数与调整理由"); return }
@@ -159,8 +172,14 @@ export function RunsPage() {
     // 完整代码模式: 从内嵌标记解析回表达式(策略库打开的导出策略可直接运行)
     const expr = codeMode === 'expr' ? compactExpr(code) : (extractExprMarker(code) ?? '')
     if (!expr) { setNotice('当前完整代码未含因子表达式标记, 无法编译运行 — 请切「表达式」模式'); return }
+    const params = {...editFactor.params}
+    if (kind==='prescreen' && run && planEdit?.id===run.runId && normalizeExpr(editExpr)!==normalizeExpr(run.factor.expression)) {
+      try { params.branch={parent_run_id:run.runId,...rankicPlan(planEdit.cap)} }
+      catch(e) { setNotice((e as Error).message); return }
+    }
     await launch(kind, {
       ...(kind === "prescreen" ? { prescreen_options: prescreenOptions } : {}),
+      research_intent: editFactor.research_intent, expected_window:editFactor.expected_window, target_family:editFactor.target_family, params,
       parent_run_id: run?.runId,
       kb_docs: run?.factor.kb_docs,
       knowledge_model: run?.factor.knowledge_model,
@@ -306,10 +325,19 @@ export function RunsPage() {
           <Btn variant="ghost" onClick={exportCode} title="从幸存因子池(pool.jsonl)生成完整聚宽策略代码【聚宽示例代码导出：未经数值一致性认证】, 载入编辑器供修改">
             导出代码
           </Btn>
-          <Btn variant="primary" disabled={!code.trim()} onClick={() => runCurrent(rerunKind)} title="以当前名称与代码发起回测(表达式模式; 完整代码模式自动解析内嵌表达式标记)">
+          <Btn variant="primary" disabled={!intentCheck?.value?.allowed} onClick={() => runCurrent(rerunKind).catch(e=>setNotice(e.message))} title="以当前名称与代码发起回测(表达式模式; 完整代码模式自动解析内嵌表达式标记)">
             <Play size={13} /> 编译运行
           </Btn>
         </div>
+        <label className="block text-xs">本次研究意图（可选）
+          <input aria-label="本次研究意图" className="ml-2 rounded border border-line bg-bg p-1" placeholder={run?.factor.research_intent || '例如：5 日反转'} value={intentText} onChange={e=>setIntentText(e.target.value)}/>
+        </label>
+        {run?.kind==='prescreen' && !run.demo && ['success','rejected'].includes(run.status) && normalizeExpr(editExpr)!==normalizeExpr(run.factor.expression) &&
+          <fieldset className="my-2 space-y-1 text-xs"><label><input type="checkbox" checked={planEdit?.id===run.runId} onChange={e=>setPlanEdit(e.target.checked?{id:run.runId,cap:''}:null)}/> 以此实验为父版本，检验单窗口修改能否提高 RankIC</label>
+            {planEdit?.id===run.runId && <label className="block">日均单边换手增幅上限（百分点，可留空） <input type="number" min="0" step="any" className="border" value={planEdit.cap} onChange={e=>setPlanEdit({...planEdit,cap:e.target.value})}/></label>}
+          </fieldset>}
+        {run?.branch_feedback && <BranchFeedbackCard receipt={run.branch_feedback} factor={run.factor} />}
+        {editExpr && <IntentStatus check={intentCheck} run={normalizeExpr(editExpr)===normalizeExpr(run?.factor.expression??'') && !intentText ? run : null} />}
         {notice && (
           <div className="mt-2 rounded border border-brand-dim bg-brand/8 px-3 py-1.5 text-xs text-brand">
             {notice}

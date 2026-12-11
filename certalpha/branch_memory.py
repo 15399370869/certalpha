@@ -23,10 +23,24 @@ def select_cases(profile, key, asof, family='', limit=8):
             r['status'] in ('success','rejected') and r.get('run_id')):
             rows.append(r)
     rows.sort(key=lambda r:(r['finished_at'],r['run_id']), reverse=True)
-    selected=[]; seen=set()
+    # Repeated ingestion of one run is distinct from sampling comparable runs.
+    distinct = {}
+    for row in rows:
+        distinct.setdefault(row['run_id'], row)
+    rows = list(distinct.values())
+    selected = []
+    seen = set()
     def add(r):
-        if len(selected)<limit and r['expression'] not in seen:
-            seen.add(r['expression']); selected.append(r)
+        ctx, design = r['context'], r.get('design') or {}
+        if design.get('direction') in (-1, 1) and design.get('trading_design'):
+            identity = (r['expression'], content_hash(design), ctx.get('metric_start'),
+                        ctx.get('metric_end'), ctx.get('data_version'), ctx.get('code_version'),
+                        content_hash(ctx.get('cost_assumption')), r['status'])
+        else:
+            identity = (r['run_id'],)
+        if len(selected) < limit and identity not in seen:
+            selected.append(r)
+            seen.add(identity)
     main=[r for r in rows if not family or r['family']==family]
     for status in ('rejected','success'):
         for r in main:
@@ -51,9 +65,11 @@ def iteration_references(history, source, universe, family='', asof=None):
     preview = dict(scope=key, cutoff=cutoff, cases=[
         dict(run_id=r['run_id'], name=r.get('name') or r.get('factor_id') or r['family'],
              family=r['family'], expression=r['expression'], status=r['status'],
+             direction=r.get('design', {}).get('direction'),
+             trading_design=r.get('design', {}).get('trading_design'),
              rankic=r['metrics'].get('rankic'), icir=r['metrics'].get('icir'),
              metric_start=r['context'].get('metric_start'), metric_end=r['context'].get('metric_end'),
-             eligible_parent=r in parents) for r in rows])
+             eligible_parent=r in parents, **({"branch_feedback":r["branch_feedback"]} if r.get("branch_feedback") else {})) for r in rows])
     preview['version'] = content_hash(preview)
     return rows, parents, preview
 
@@ -67,10 +83,12 @@ def editable_window(expression):
 
 
 def window_argument(call):
-    if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
-            and call.func.id in {'delay','ts_mean','ts_std','ts_delta','ts_sum','ts_min','ts_max','ema','ts_rank'}
-            and len(call.args) == 2):
-        arg = call.args[1]
+    from .orchestrator import DSL_WINDOW_ARGS
+    if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id in DSL_WINDOW_ARGS:
+        indices, _ = DSL_WINDOW_ARGS[call.func.id]
+        if len(call.args) <= indices[0]:
+            return None
+        arg = call.args[indices[0]]
         if isinstance(arg, ast.Constant) and type(arg.value) is int and arg.value > 0:
             return arg
 
@@ -92,7 +110,10 @@ def window_edit(parent, child):
 def branch_prompt(rows):
     if not rows: return ''
     return ('\n研究分支：从下列父候选中选一个，只改一个窗口，保持其方向与交易设计。'
-            '在 params.branch 内填写 parent_run_id、expected_metric、falsifier（可检验的预期与否证条件）。'
+            '在 params.branch 内填写 parent_run_id、expected_metric、falsifier 以及逐项 criteria。'
+            'criteria 是数组，每项为 {metric,op,threshold}，比较子值减父值。metric 为 rankic/icir/turnover，'
+            'op 为 gt/ge/lt/le，threshold 为有限数。RankIC 提高用 gt 0；换手增幅最多两个百分点用 le 0.02。'
+            '只登记本轮预期，保留用户指定的阈值，不猜测未指定的换手上限。'
             +str([(r['run_id'],r['expression'],r.get('design',{})) for r in rows]))
 
 def bind_branch(rows, expression, params):
@@ -106,7 +127,9 @@ def bind_branch(rows, expression, params):
         raise ValueError('Missing cited parent or falsifiable prediction')
     for k,v in parent.get('design',{}).items():
         if params.get(k)!=v: raise ValueError('Branch changed '+k)
-    return dict(parent_run_id=parent['run_id'], comparison=parent['comparison'],edit=window_edit(parent['expression'],expression),
+    from .branch_feedback import criteria
+    rules = criteria(plan)
+    return dict(criteria=rules, parent_run_id=parent['run_id'], comparison=parent['comparison'],edit=window_edit(parent['expression'],expression),
                 expected_metric=plan['expected_metric'],falsifier=plan['falsifier'],status='unevaluated')
 
 def feedback_record(pr, panel_dates, horizon, comparison):

@@ -132,5 +132,5 @@ def handle_turn(manager,sess,message,origin,ts):
         if hasattr(manager,"_append_message"):manager._append_message(sess,record)
         else:sess["messages"].append(record)
         sess["status"]="done"
-        manager._persist_locked()
+        manager._persist_locked(sess)
     return True

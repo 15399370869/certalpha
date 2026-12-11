@@ -74,6 +74,8 @@ def main():
                 # an internal representation. The provider implements a DSL only.
                 prompt = json.dumps({
                     "当前任务":req["goal"], "数据合同与研究背景":req["scope"],
+                    **({"单窗口修订":req["revision"]["window"]}
+                       if (req.get("revision") or {}).get("window") else {}),
                     "开发反馈":[{"expression":a["expression"],"reason":a["reason"]} for a in attempts[-3:]],
                     "输出约定": '只返回 {"expression":"单行 CertAlpha DSL"}，字段必须叫 expression。不输出 Python、代码围栏或其他字段。'
                 }, ensure_ascii=False)
@@ -109,9 +111,11 @@ def main():
             expr=evo.sub_workspace_list[0].code_dict["factor.py"]
             check=ask("validate",expression=expr)
             attempts.append(dict(expression=expr,**check))
-            fb=FactorSingleFeedback(execution_feedback=check["reason"],value_generated_flag=False,
-                code_feedback=check["reason"],factor_value_feedback="No numerical evaluation.",
-                final_decision=check["ok"],final_feedback=check["reason"],final_decision_based_on_gt=False)
+            reference = check.get("intent_probe", {}).get("reference")
+            numerical = bool(reference and reference["cases"])
+            fb=FactorSingleFeedback(execution_feedback=check["reason"],value_generated_flag=numerical,
+                code_feedback=check["reason"],factor_value_feedback=reference["reason"] if reference else "No numerical evaluation.",
+                final_decision=check["ok"],final_feedback=check["reason"],final_decision_based_on_gt=numerical)
             return FactorMultiFeedback([fb])
     coder=FactorCoSTEER(scen=Scope(),filter_final_evo=False)
     coder.factor_evaluator=StaticEvaluator()
@@ -120,7 +124,8 @@ def main():
     print(json.dumps(dict(kind="result",engine="RD-Agent FactorCoSTEER",version="0.3.0",
         wheelSha256=SHA, attempts=attempts,accepted=bool(attempts and attempts[-1]["ok"]),
         expression=attempts[-1]["expression"], loops=len(coder.evolve_agent.evolving_trace),
-        evaluation="dsl_contract_and_ast_only")),flush=True)
+        evaluation=("dsl_contract_ast_and_synthetic_reference" if any(
+            a.get("intent_probe", {}).get("reference") for a in attempts) else "dsl_contract_and_ast_only"))),flush=True)
 
 if __name__=="__main__":
     main()

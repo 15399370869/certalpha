@@ -181,8 +181,10 @@ def render_review(report, project, key):
                 col.metric(by_id[ident]['label'].split(' · ')[-1],display(by_id[ident]))
             st.caption('按实际成交计算。' + ('本表按各账户等初始资金合并，前文另列账户净收益中位数。' if not scope['account'] else '费用已反映在净收益中。'))
         contributions = [f for f in report['facts'] if f.get('unit') == 'return' and f['id'] not in ('gross','cost_drag','portfolio_net')]
-        sector_gap = next((f for f in contributions if '组合账本与行业重构' in f['label']), None)
-        link_gap = next((f for f in contributions if f['label'] == '行业分解链接对账差额'), None)
+        from certalpha.stock_attribution import relative_key, SECTOR_RESIDUAL
+        by_metric = {relative_key(f): f for f in contributions}
+        sector_gap = by_metric.get(SECTOR_RESIDUAL)
+        link_gap = by_metric.get('relative_sector_gap')
         if sector_gap and link_gap:
             left, right = st.columns(2)
             left.metric('行业重构与组合账本差额', display(sector_gap))

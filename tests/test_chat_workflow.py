@@ -261,39 +261,133 @@ def test_manager_full_model_plan_approve_implement_commit(tmp_path, monkeypatch)
     assert len(list((tmp_path / 'strategies').glob('*.py'))) == 1
 
 
-def test_experiment_rejection_is_evaluated_not_signal_success(wf):
+def prepare_mine(wf):
     p = plan()
     cmd = dict(action='mine_factor', name='test', expression='rank(close)', hypothesis='反转',
                start_date='2020-01-01', end_date='2021-01-01', universe='fixed')
     p['steps'][0]['command'] = cmd
     wf.propose(p)
     approve(wf)
-    artifact = wf.root.parent.parent / 'run1' / 'result.json'
-    artifact.parent.mkdir()
-    artifact.write_text('{"status":"rejected","evaluated":true}', encoding='utf8')
-    wf.execute(cmd, lambda _: '[挖掘结果] status=rejected mode=prescreen', evidence_paths=lambda: [artifact])
-    state = wf.snapshot()
-    assert state['steps'][0]['status'] == 'succeeded'
-    assert 'status=rejected' in state['steps'][0]['result']
-    assert state['plan']['scope']['universe'] == 'fixed'
+    return cmd
+
+
+def run_fixture_worker(wf, monkeypatch, result, returncode=0):
+    from certalpha import _paths
+    from certalpha.research_chat import _Tools
+    from types import SimpleNamespace
+    import subprocess
+    monkeypatch.setattr(_paths, 'RUNS_DIR', wf.root.parent.parent.parent)
+    monkeypatch.setattr('certalpha.paper_data_gate.check_paper_data', lambda *a, **kw: {'allowed': True})
+    monkeypatch.setattr('certalpha.unified_precheck.precheck', lambda *a, **kw: {'allowed': True})
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **kw: SimpleNamespace(
+        returncode=returncode, stdout='##WS_RESULT## '+json.dumps(result), stderr=''))
+    tools = _Tools.__new__(_Tools)
+    tools.sources, tools.demo_fallback = [], False
+    return tools.mine_factor('rank(close)', name='test', hypothesis='反转', universe='fixed',
+                             start_date='2020-01-01', end_date='2021-01-01')
+
+
+@pytest.fixture
+def mine_wf(tmp_path):
+    return ChatWorkflow(tmp_path/'workspace'/'chat_workflows', 'receipt-test',
+                        strategies_dir=tmp_path/'workspace'/'strategies')
+
+
+@pytest.mark.parametrize('evaluation',['rejected','needs_revision','success'])
+def test_experiment_ignores_display_and_persists_native_receipt(mine_wf, monkeypatch, evaluation):
+    from dataclasses import replace
+    wf = mine_wf
+    cmd = prepare_mine(wf)
+    receipt = run_fixture_worker(wf, monkeypatch, dict(status=evaluation,execution_state='succeeded',evaluated=True))
+    wf.execute(cmd, lambda _:replace(receipt,message='Totally different display wording'))
+    step = wf.snapshot()['steps'][0]
+    assert step['status'] == 'succeeded' and step['result'] == 'Totally different display wording'
+    assert step['execution_receipt'] == receipt.record()
+    assert step['execution_receipt']['evaluation_result'] == evaluation
+    assert receipt.run_id and step['artifacts'][0]['sha256'] == receipt.artifacts[0].sha256
     wf.finish()
-    assert wf.commit()['receipt']['certificate'] == 'UNCHANGED'
+    committed = wf.commit()['receipt']
+    assert committed['certificate'] == 'UNCHANGED'
+    archived = json.loads(Path(committed['report_path']).read_text(encoding='utf-8'))
+    assert archived['steps'][0]['execution_receipt'] == receipt.record()
 
 
-def test_native_failed_backtest_blocks_commit_even_with_files(wf):
-    p = plan()
-    cmd = dict(action='mine_factor', name='test', expression='rank(close)', hypothesis='h',
-               start_date='2020-01-01', end_date='2021-01-01')
-    p['steps'][0]['command'] = cmd
-    wf.propose(p)
-    approve(wf)
-    artifact = wf.root.parent.parent / 'run1' / 'data_gap_error.json'
-    artifact.parent.mkdir()
-    artifact.write_text('{"reason":"missing prices"}', encoding='utf8')
-    wf.execute(cmd, lambda _: '[挖掘结果] status=failed 数据缺口', evidence_paths=lambda: [artifact])
-    assert wf.snapshot()['steps'][0]['status'] == 'failed'
+def test_success_message_does_not_mask_replaced_experiment(mine_wf,monkeypatch):
+    wf = mine_wf
+    cmd = prepare_mine(wf)
+    receipt = run_fixture_worker(wf,monkeypatch,dict(status='success',execution_state='succeeded',evaluated=True))
+    assert '[挖掘结果] status=success' in receipt.message
+    Path(receipt.artifacts[0].path).write_bytes(b'{}')
+    with pytest.raises(WorkflowError,match='指纹'):
+        wf.execute(cmd,lambda _:receipt)
+    assert wf.snapshot()['steps'][0]['status'] == 'uncertain'
     with pytest.raises(WorkflowError):
         wf.finish()
+
+
+def test_mine_commit_rechecks_verified_report(mine_wf, monkeypatch):
+    cmd = prepare_mine(mine_wf)
+    receipt = run_fixture_worker(mine_wf, monkeypatch, dict(
+        status='rejected', execution_state='succeeded', evaluated=True))
+    mine_wf.execute(cmd, lambda _: receipt)
+    mine_wf.finish()
+    Path(receipt.artifacts[0].path).write_bytes(b'{}')
+    with pytest.raises(WorkflowError, match='提交已阻止'):
+        mine_wf.commit()
+    assert mine_wf.snapshot()['receipt'] is None
+
+
+@pytest.mark.parametrize('tamper', [False, True])
+def test_chat_emits_one_verified_mine_result(mine_wf, monkeypatch, tamper):
+    from dataclasses import replace
+    cmd = prepare_mine(mine_wf)
+    receipt = run_fixture_worker(mine_wf, monkeypatch, dict(
+        status='rejected', execution_state='succeeded', evaluated=True))
+    if tamper:
+        Path(receipt.artifacts[0].path).write_bytes(b'{}')
+    else:
+        receipt = replace(receipt, message='New display text')
+    session = ChatSession(Mock(), bridge=HermesBridge(), verbose=False, workflow=mine_wf)
+    events = []
+    session._emit = events.append
+    session.tools.mine_factor = Mock(return_value=receipt)
+    output = session._exec(cmd)
+    assert [event['ok'] for event in events if event['type'] == 'tool'] == [not tamper]
+    if tamper:
+        assert '指纹' in output and '指纹' in session._turn_terminal_reply
+        assert mine_wf.snapshot()['steps'][0]['status'] == 'uncertain'
+    else:
+        assert output == receipt.message and 'rejected' in session._turn_terminal_reply
+        assert mine_wf.snapshot()['steps'][0]['status'] == 'succeeded'
+
+
+@pytest.mark.parametrize('raw,exit_code',[
+    (dict(status='failed',execution_state='data_error',evaluated=False),0),
+    (dict(status='success',execution_state='succeeded',evaluated=True),3),
+    (dict(status='rejected'),0)])
+def test_native_failed_backtest_blocks_commit_even_with_files(mine_wf,monkeypatch,raw,exit_code):
+    wf = mine_wf
+    cmd = prepare_mine(wf)
+    receipt = run_fixture_worker(wf,monkeypatch,raw,exit_code)
+    wf.execute(cmd,lambda _:receipt)
+    step = wf.snapshot()['steps'][0]
+    assert step['status']=='failed' and step['artifacts']
+    assert step['execution_receipt']['evaluation_result']=='not_evaluated'
+    report = json.loads(Path(receipt.artifacts[0].path).read_bytes())
+    assert report['status'] not in {'success', 'rejected', 'needs_revision'}
+    restored = ChatWorkflow(wf.root.parent, 'receipt-test', strategies_dir=wf.strategies_dir)
+    assert restored.snapshot()['steps'][0] == step
+    with pytest.raises(WorkflowError, match='不能进入提交'):
+        restored.finish()
+    with pytest.raises(WorkflowError, match='不能提交'):
+        restored.commit()
+    assert restored.snapshot()['receipt'] is None
+
+
+def test_plain_success_message_is_not_a_mine_receipt(wf):
+    cmd=prepare_mine(wf)
+    wf.execute(cmd,lambda _:'[挖掘结果] status=success')
+    assert wf.snapshot()['steps'][0]['status']=='failed'
 
 
 def test_concurrent_duplicate_execution_cannot_reenter(wf):
@@ -337,3 +431,41 @@ def test_plain_approval_text_does_not_grant_permission(wf):
     assert '工作流已阻止' in reply
     assert wf.snapshot()['stage'] == 'plan'
     cs.tools.gen_strategy_code.assert_not_called()
+
+
+def test_model_step_capabilities_and_stale_plan(wf, monkeypatch):
+    from certalpha import costeer_development
+    client = Mock()
+    session = ChatSession(client, bridge=HermesBridge(), verbose=False, workflow=wf)
+    developer = Mock(return_value={"accepted": True})
+    monkeypatch.setattr(costeer_development, "develop", developer)
+    request = {"action":"costeer_factor","hypothesis":"检查截面排序"}
+    def prompt():
+        return session._step_prompt([{}])
+    assert '{"action":"costeer_factor"' not in prompt()
+    assert "工作流已阻止" in session._exec(request)
+    developer.assert_not_called()
+    session.main_operation = "revise"
+    assert '{"action":"costeer_factor"' in prompt()
+    session._exec(request)
+    developer.assert_called_once()
+    session._pit_as_of = "2020-01-01"
+    assert '{"action":"costeer_factor"' not in prompt()
+    assert "禁止使用" in session._exec(request)
+    session._pit_as_of = None
+    wf.propose(plan())
+    assert '{"action":"gen_strategy_code"' not in prompt()
+    approve(wf)
+    cmd = plan()["steps"][0]["command"]
+    assert "工作流已阻止" in session._exec(cmd)  # approval arrived after prompt assembly
+    assert '{"action":"gen_strategy_code"' in prompt()
+    assert '{"action":"mine_factor"' not in prompt()
+    state=wf.snapshot()
+    wf.human_action("revise",state["plan_hash"],state["version"])
+    wf.propose(plan())
+    approve(wf)
+    assert "步骤已变化" in session._exec(cmd)
+    assert wf.snapshot()["steps"][0]["status"] == "pending"
+    prompt()
+    assert session._exec(cmd).startswith("[回测代码已生成]")
+    assert "finish_implementation" in session._step_prompt([{}]).split("本步骤可调用的 action 仅限 ")[1].splitlines()[0]

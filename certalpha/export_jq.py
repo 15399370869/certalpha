@@ -81,11 +81,10 @@ TEMPLATE = '''# -*- coding: utf-8 -*-
 """
 CertAlpha_{strategy_name} — AI 因子挖掘闭环导出的聚宽回测策略
 ==========================================================================
-本文件由 CertAlpha 从幸存因子池自动生成于 {generated}。
-幸存因子 {n_factors} 个: {factor_ids}
+本文件由 CertAlpha 于 {generated} 导出。
+候选来源条目 {n_factors} 个: {factor_ids}
 # CertAlpha 因子表达式: {expr_marker}
-每个因子均已通过: 前视检测 → 预筛(RankIC/ICIR/覆盖度/换手) → 严格确认
-(DSR 多重检验 / PBO 过拟合概率 / walk-forward 分段 / holdout 一次性封存终审)。
+研究状态：本次导出仅完成表达式翻译。确认状态须查阅与公式、股票池和协议匹配的证书。
 
 策略说明:
 - 因子表达式由 CertAlpha 白名单算子逐节点平移为聚宽 pandas 代码
@@ -237,101 +236,32 @@ def _resolve_pool(context):
     return list(STOCK_POOL)
 
 
-def _prefetch(context):
-    """initialize 一次性预取全回测期行情 → g.panels(每字段 date×code 宽表)。
-
-    把每个调仓日的 get_price 分批请求(5000+ 次)压缩为 initialize 的
-    1~2 轮批量请求; execute 只做 g.panels[f].loc[:previous_date].tail(LOOKBACK+5)
-    内存切片, 日耗从 ~分钟级降到毫秒级。
-    未来数据纪律: initialize 以 context.run_params.end_date 为终点整段取数,
-    get_price 会返回"未来"段, 因此 must set_option('avoid_future_data', False);
-    无未来函数由 execute 的切片纪律保证 —— 永远只取 loc[:previous_date] 之前的
-    行(含当日盘前可见的 previous_date), 预取的尾部未来段从不进入因子计算。
-    """
-    start = getattr(context.run_params, "start_date", None)
-    end = getattr(context.run_params, "end_date", None)
-    stocks = _resolve_pool(context)
-    if not stocks:
-        log.error("[预取] 股票池为空")
-        g.panels = {{}}
-        return
-    # 每字段整段分批预取(按日期区间而非 count, 覆盖全部回测日)
-    out = {{f: [] for f in FIELDS}}
-    for i in range(0, len(stocks), BATCH_SIZE):
-        batch = stocks[i:i + BATCH_SIZE]
-        try:
-            h = get_price(batch, start_date=start, end_date=end,
-                          frequency="daily", fields=list(FIELDS), panel=False)
-        except Exception as e:
-            log.warn("[预取] 批次 %d 失败: %s", i // BATCH_SIZE, str(e)[:80])
-            continue
-        if h is None or len(h) == 0:
-            continue
-        if "code" in h.columns:                    # jqboson 长表 → pivot
-            for f in FIELDS:
-                try:
-                    out[f].append(h.pivot_table(index="time", columns="code",
-                                                values=f))
-                except Exception as e:
-                    log.warn("[预取 pivot] %s: %s", f, str(e)[:60])
-        elif isinstance(h.columns, pd.MultiIndex):
-            for f in FIELDS:
-                if f in h.columns.get_level_values(0):
-                    out[f].append(h[f])
-        else:                                      # 单层宽表(单字段)
-            out[FIELDS[0]].append(h)
-    g.panels = {{f: pd.concat(v, axis=1).sort_index()
-                for f, v in out.items() if v}}
-    _n = {{k: v.shape for k, v in g.panels.items()}}
-    log.info("[预取] 完成 %s | 用时见回测总耗时; 池 %d 只", _n, len(stocks))
-
-
-def _slice_panels(previous_date):
-    """execute 的唯一数据入口: 预取面板按日切片(严格不越 previous_date)。
-
-    返回 {{field: date×code}} 或 {{}}。tail(LOOKBACK+5) 保持与逐日取数
-    完全相同的窗口宽度 → 因子值与逐日取数口径逐位一致。
-    """
-    win = LOOKBACK + 5
-    out = {{}}
-    for f, df in getattr(g, "panels", {{}}).items():
-        if df is None or len(df) == 0:
-            continue
-        sub = df.loc[:previous_date].tail(win)
-        if len(sub):
-            out[f] = sub
-    return out
-
-
 def compute_scores(context):
-    """返回 Series(index=股票代码, value=合成得分), 停牌/缺数据为 NaN。
-
-    数据一律来自 initialize 预取的 g.panels(_slice_panels 切片),
-    本函数不再发起任何 get_price 请求。
-    """
-    panels = _slice_panels(context.previous_date)
-    close = panels.get("close")
-    if close is None or close.shape[1] == 0:
-        log.warn("[打分] close 面板为空(预取缺失或日期越界), 跳过")
+    """按信号日成分和当时可见行情计算股票截面得分。"""
+    day = context.previous_date
+    members = list(dict.fromkeys(_resolve_pool(context)))
+    if len(members) < 2:
         return None
+    panels = get_close_panel(members, LOOKBACK + 5, day, fields=FIELDS)
+    for field in FIELDS:
+        frame = panels.get(field)
+        if frame is None or frame.empty or pd.Timestamp(frame.index[-1]).date() != pd.Timestamp(day).date():
+            log.warn("[打分] %s 缺少 %s，跳过调仓", day, field)
+            return None
+        panels[field] = frame.reindex(columns=members)
+    close = panels["close"]
     volume = panels.get("volume")
-    if volume is None:
-        volume = pd.DataFrame(0.0, index=close.index, columns=close.columns)
     high = panels.get("high")
     low = panels.get("low")
-    # DSL amount = 聚宽 money(成交额); total_mv 用股本×历史价近似重建
     amount = panels.get("money")
-    if amount is None:
-        amount = volume          # money 缺失退化为 volume(仅保活)
-    total_mv = _build_total_mv(context, close)
-    if total_mv is None:
-        total_mv = close         # 市值面板构建失败退化为 close(近似, 仅保活)
+    if {needs_market_cap!r}:
+        total_mv = _historical_market_cap(close)
     scores = pd.Series(0.0, index=close.columns)
     n_used = 0.0
 {expr_block}
     if n_used == 0:
         return None
-    return scores / n_used
+    return (scores / n_used).where(close.iloc[-1].notna())
 
 
 # ═══════════ 可交易性判定 (四重守卫) ═══════════
@@ -356,64 +286,25 @@ def _tradable(security, side="buy"):
 
 
 # ═══════════ total_mv 面板近似重建 (仅 total_mv 类因子使用; 常驻无害) ═══════════
-def _build_total_mv_full(context):
-    """initialize 预构建全期市值宽表(一次 get_fundamentals, 不逐日调用)。
-
-    当日截面总市值(亿元) / 当日价 × 基准价回推历史市值(股本不变假设,
-    对排名型因子足够)。valuation.code.in_ 在部分引擎不可用时退化为
-    全市场取数再 reindex(结果等价, 只是多取些行)。失败返回 None。
-    """
-    close = (getattr(g, "panels", {{}}) or {{}}).get("close")
-    if close is None or len(close) == 0:
-        return None
-    try:
-        from jqdata import get_fundamentals, valuation, query
-        codes = close.columns.tolist()
-        q = query(valuation.code, valuation.market_cap)
-        try:
-            q = q.filter(valuation.code.in_(codes))     # 标准路径
-        except Exception:                               # in_ 不可用 → 全市场取
-            q = query(valuation.code, valuation.market_cap)
-        cap = get_fundamentals(q, date=close.index[-1].date())
-        if cap is None or len(cap) == 0:
-            return None
-        cap_s = cap.drop_duplicates("code").set_index("code")["market_cap"]
-        cap_s = cap_s.reindex(codes)                    # 对齐到股票池(缺失=NaN)
-        if cap_s.isna().all():
-            return None
-        cap_df = pd.DataFrame(
-            np.tile(cap_s.to_numpy(dtype=float), (len(close), 1)),
-            index=close.index, columns=close.columns)
-        base_px = close.iloc[-1]
-        return cap_df * (close / (base_px + 1e-12))     # 亿元×(历史价/基准价)
-    except Exception as e:
-        log.warn("[total_mv] 市值面板预构建失败: %s", e)
-        return None
+def _historical_market_cap(close):
+    from jqdata import get_fundamentals, query, valuation
+    out = pd.DataFrame(np.nan, index=close.index, columns=close.columns)
+    for date in close.index:
+        q = query(valuation.code, valuation.market_cap).filter(valuation.code.in_(close.columns.tolist()))
+        cap = get_fundamentals(q, date=pd.Timestamp(date).date())
+        if cap is not None and not cap.empty:
+            out.loc[date] = cap.set_index("code")["market_cap"].reindex(close.columns)
+    return out
 
 
-def _build_total_mv(context, close):
-    """兼容入口: 返回预构建的全期市值面板切片(不发起任何请求)。"""
-    full = getattr(g, "total_mv_full", None)
-    if full is None:
-        return close           # 预构建失败退化为 close 近似(仅保活)
-    sub = full.loc[:context.previous_date].tail(len(close))
-    return sub if len(sub) else close
-
-
-# ═══════════ 初始化 ═══════════
 def initialize(context):
     set_benchmark(BENCHMARK)
     set_option("use_real_price", True)
-    # avoid_future_data 必须关: initialize 一次性预取整段回测期行情(含"未来"段),
-    # 无未来函数由 _slice_panels 的切片纪律保证(永远 loc[:previous_date])。
-    # 若保持 True, initialize 的整段 get_price 会被引擎拒绝(FutureDataError)。
-    set_option("avoid_future_data", False)
+    set_option("avoid_future_data", True)
     set_order_cost(OrderCost(open_tax=0, close_tax=0.001,
                              open_commission=0.00025, close_commission=0.00025,
                              min_commission=5), type="stock")
     _init_order_api()
-    _prefetch(context)                  # 一次性预取全期行情 → g.panels
-    g.total_mv_full = _build_total_mv_full(context)   # 全期市值面板(一次取数)
     g.prev_targets = set()
     run_daily(execute, time="open")     # 只在开盘执行 → 天然下一bar成交
 
@@ -433,7 +324,9 @@ def _execute_impl(context):
         log.info("[调仓] 无有效打分, 跳过")
         return
     scores = scores.dropna()
-    targets_all = list(scores.sort_values(ascending=False).index[:TOP_N])
+    if scores.nunique() < 2:
+        return
+    targets_all = list(scores.sort_index().sort_values(ascending=False, kind="stable").index[:TOP_N])
     targets = [s for s in targets_all if _tradable(s, "buy")]
     if not targets:
         log.info("[调仓] 目标全部不可交易, 跳过")
@@ -464,7 +357,7 @@ def handle_data(context, data):
 
 VARS = {"close", "volume", "high", "low", "amount", "total_mv"}
 # get_price 支持的行情字段映射(DSL名 → 聚宽field); total_mv 不走 get_price,
-# 由 _build_total_mv 用 get_fundamentals(valuation.market_cap) 近似重建。
+# 通过 get_fundamentals 按交易日查询 valuation.market_cap。
 _PRICE_FIELD_MAP = {"amount": "money"}
 _ARITY = {"rank": 1, "abs": 1, "delay": 2, "ts_mean": 2, "ts_std": 2,
           "ts_delta": 2, "corr": 3,
@@ -681,15 +574,15 @@ def export_strategy_from_expression(expression: str, name: str = "对话因子",
     expr_lines = [
         f"    # 因子 0: {name} — {str(hypothesis or expr)[:60]}",
         f"    f0 = ({translated})",
-        "    f0 = (f0 - f0.mean(axis=1)) / (f0.std(axis=1) + 1e-12)",
-        "    scores = scores.add(f0.iloc[-1], fill_value=0)",
+        "    f0 = f0.sub(f0.mean(axis=1), axis=0).div(f0.std(axis=1).replace(0, np.nan), axis=0)",
+        "    scores = scores + f0.iloc[-1]",
         "    n_used += 1",
     ]
     code = TEMPLATE.format(
         generated=date.today().isoformat(),
         n_factors=1, factor_ids=name or "chat_factor",
         expr_marker=expr,
-        stock_list=stock_list or ["510300.XSHG"],
+        needs_market_cap="total_mv" in fields, stock_list=benchmark if stock_list is None else stock_list,
         top_n=top_n, max_window=max_window,
         fields_list=_jq_fetch_fields(sorted(fields)),
         expr_block="\n".join(expr_lines),
@@ -733,8 +626,8 @@ def export_strategy(pool_path: str, out_py: str,
         expr_lines += [
             f"    # 因子 {i}: {s['factor_id']} — {str(s.get('hypothesis', ''))[:60]}",
             f"    f{i} = ({translated})",
-            f"    f{i} = (f{i} - f{i}.mean(axis=1)) / (f{i}.std(axis=1) + 1e-12)",
-            f"    scores = scores.add(f{i}.iloc[-1], fill_value=0)",
+            f"    f{i} = f{i}.sub(f{i}.mean(axis=1), axis=0).div(f{i}.std(axis=1).replace(0, np.nan), axis=0)",
+            f"    scores = scores + f{i}.iloc[-1]",
             "    n_used += 1",
         ]
     expr_block = "\n".join(expr_lines) or "    pass"
@@ -746,7 +639,7 @@ def export_strategy(pool_path: str, out_py: str,
         generated=date.today().isoformat(),
         n_factors=len(specs), factor_ids=factor_ids,
         expr_marker=marker or "(无)",
-        stock_list=stock_list or ["510300.XSHG"],
+        needs_market_cap="total_mv" in fields, stock_list=benchmark if stock_list is None else stock_list,
         top_n=top_n, max_window=max(max_window, 21),
         fields_list=_jq_fetch_fields(sorted(fields)),
         expr_block=expr_block,

@@ -32,6 +32,8 @@ import certalpha.csmar_loader as wl
 # ---- W1 可用性与锚 ----
 avail = wl.csmar_available()
 check("W1a csmar_available 返回 bool", isinstance(avail, bool))
+if not avail:
+    check("完整数据集成要求 CSMAR 行情可用", False)
 if avail:
     h1, h2 = wl.csmar_data_anchor(), wl.csmar_data_anchor()
     check("W1b 数据锚稳定(两次一致且64位hex)", h1 == h2 and len(h1) == 64

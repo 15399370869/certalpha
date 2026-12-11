@@ -741,7 +741,7 @@ class TestPITConvoHarden:
             "PIT convo construction must use explicit static list before dynamic state")
         pit_block_start = source.index("PIT 模式：有证据时的静态对话构建")
         # The convo construction ends where the LLM tool loop begins
-        llm_loop_start = source.index('self.client.chat(CHAT_SYSTEM', pit_block_start)
+        llm_loop_start = source.index('self.client.chat(self._step_prompt', pit_block_start)
         pit_block = source[pit_block_start:llm_loop_start]
         # Check CALL patterns (not bare mention in comments)
         for pattern, desc in [

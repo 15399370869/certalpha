@@ -63,36 +63,45 @@ def read_chat_response(response) -> dict:
             raise ValueError(str(body["error"]))
         body["_transport"] = "json"
         return body
+    usage = None
     chunks: list[str] = []
     completed = False
     model = ""
     finish_reason = None
-    for raw in response:
-        line = raw.decode("utf-8").strip()
-        if not line or line.startswith(":") or not line.startswith("data:"):
-            continue
-        data = line[5:].strip()
-        if data == "[DONE]":
-            completed = True
-            break
-        item = json.loads(data)
-        if item.get("error"):
-            raise ValueError(str(item["error"]))
-        model = item.get("model") or model
-        for choice in item.get("choices") or []:
-            if choice.get("index", 0) != 0:
+    try:
+        for raw in response:
+            line = raw.decode("utf-8").strip()
+            if not line or line.startswith(":") or not line.startswith("data:"):
                 continue
-            value = (choice.get("delta") or {}).get("content")
-            if isinstance(value, str):
-                chunks.append(value)
-            if choice.get("finish_reason") is not None:
-                finish_reason = choice["finish_reason"]
+            data = line[5:].strip()
+            if data == "[DONE]":
                 completed = True
+                break
+            item = json.loads(data)
+            if item.get("error"):
+                raise ValueError(str(item["error"]))
+            if isinstance(item.get("usage"), dict):
+                usage = item["usage"]
+            model = item.get("model") or model
+            for choice in item.get("choices") or []:
+                if choice.get("index", 0) != 0:
+                    continue
+                value = (choice.get("delta") or {}).get("content")
+                if isinstance(value, str):
+                    chunks.append(value)
+                if choice.get("finish_reason") is not None:
+                    finish_reason = choice["finish_reason"]
+                    completed = True
+    except Exception as exc:
+        exc.partial_response = bool(chunks)
+        raise
     if not completed:
-        raise ValueError("流式响应提前断开，未收到完成标记")
+        exc = ValueError("流式响应提前断开，未收到完成标记")
+        exc.partial_response = bool(chunks)
+        raise exc
     return {"choices": [{"message": {"content": "".join(chunks)},
                          "finish_reason": finish_reason}],
-            "model": model, "_transport": "sse"}
+            "model": model, "usage":usage, "_transport": "sse"}
 
 
 def discover_models(base_url: str, api_key: str, timeout: int = 8) -> list[str]:

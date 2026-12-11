@@ -95,7 +95,7 @@ export function ResearchText({ text }: { text: string }) {
   return <div className="min-w-0 space-y-2 break-words">{parseMarkdown(text).map((block, i) => renderBlock(block, String(i)))}</div>
 }
 
-export function AssistantAnswer({ text, question = '', sources = [], model = '', repliedAt = '' }: { text: string; question?: string; sources?: AnswerSource[]; model?: string; repliedAt?: string }) {
+export function AssistantAnswer({ text, question = '', sources = [], model = '', repliedAt = '', annotate }: { text: string; question?: string; sources?: AnswerSource[]; model?: string; repliedAt?: string; annotate?: (body: React.ReactNode, view: 'plain' | 'formatted') => React.ReactNode }) {
   const answerId = useId()
   const [showOriginal, setShowOriginal] = useState(false)
   const [sourceQuery, setSourceQuery] = useState('')
@@ -120,6 +120,7 @@ export function AssistantAnswer({ text, question = '', sources = [], model = '',
   }
   // Keep every block, including long opening paragraphs and qualification text.
   // Numerical prose is never promoted to measured-result cards.
+  const body = showOriginal ? <pre className="whitespace-pre-wrap break-words text-sm leading-7">{original}</pre> : <div className="answer-body">{blocks.map((block, i) => renderBlock(block, `${block.kind}-${i}`, `${answerId}-section-${i}`))}</div>
   return <SourcesContext.Provider value={sources}><div className="assistant-answer space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-muted">
       <span>{kind}{sources.length > 0 ? ` · ${sources.length} 条来源记录，支持关系待核验` : ''}</span>
@@ -129,7 +130,7 @@ export function AssistantAnswer({ text, question = '', sources = [], model = '',
     {sources.length === 0 && ['因子假设', '结果分析'].includes(kind) && <p role="note" className="text-sm text-muted">本条回答未绑定可回读的来源记录，正文中的证据或效果主张仍待核对。</p>}
     {missing.length > 0 && <p role="note" className="text-sm text-warn">引用 {missing.map(n => `[${n}]`).join('、')} 未匹配到本轮唯一来源，相关支持关系待核对。</p>}
     {!showOriginal && headings.length >= 3 && <details className="answer-outline"><summary>本条回答目录 · {headings.length} 个章节</summary><nav aria-label="本条回答章节"><ol>{headings.map(h=><li key={h.id}><a href={`#${h.id}`} onClick={e=>{e.preventDefault(); const target=document.getElementById(h.id); target?.scrollIntoView({block:'start'}); target?.focus({preventScroll:true})}}>{h.text}</a></li>)}</ol></nav></details>}
-    {showOriginal ? <pre className="whitespace-pre-wrap break-words text-sm leading-7">{original}</pre> : <div className="answer-body">{blocks.map((block, i) => renderBlock(block, `${block.kind}-${i}`, `${answerId}-section-${i}`))}</div>}
+    {annotate ? annotate(body, showOriginal ? 'plain' : 'formatted') : body}
     {sources.length > 0 && <details className="border-t border-line pt-2"><summary className="cursor-pointer text-xs text-brand">查看本轮来源记录（{sources.length}）</summary>
       <p className="mt-2 text-xs text-muted">引用编号可展开对应记录。记录来自本轮可用来源快照；文件校验不等于主张或策略效果通过验证。</p>
       <label className="my-3 block text-sm">查找本轮来源<input type="search" value={sourceQuery} onChange={e => setSourceQuery(e.target.value)} placeholder="输入标题、链接或摘录关键词" className="mt-2 block w-full rounded border border-line bg-panel px-3 py-2 text-ink" /></label>

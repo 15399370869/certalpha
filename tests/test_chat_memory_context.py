@@ -72,6 +72,8 @@ class MessageIdTests(ChatMemoryBase):
             "id": "legacy", "status": "done", "messages": [
                 {"role": "user", "text": "旧问题", "ts": "2026-10-01 09:00:00"},
                 {"role": "assistant", "text": "旧回答", "ts": "2026-10-01 09:01:00"}]}]}
+        # Use a fresh legacy-only workspace, without the fixture's SQLite store.
+        ws.CHAT_SESSIONS_FILE = Path(self.tmp.name) / 'legacy.json'
         Path(ws.CHAT_SESSIONS_FILE).write_text(
             json.dumps(legacy, ensure_ascii=False), encoding="utf-8")
         cm = ws.ChatManager()

@@ -128,7 +128,7 @@ def test_missing_observable_mapping_is_not_accepted(tmp_path):
 
 def test_direct_mining_is_blocked_before_data_or_subprocess(tmp_path):
     tools = _Tools(bridge=Bridge(), notes_dir=str(tmp_path))
-    assert '[挖掘未执行]' in tools.mine_factor(CONSTANT, name='constant')
+    assert '[挖掘未执行]' in tools.mine_factor(CONSTANT, name='constant').message
 
 
 def test_export_failure_is_not_a_success_event(tmp_path):

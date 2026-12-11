@@ -90,6 +90,13 @@ def precheck(entry: dict, operation: str, *, history_rows=None, evidence_gate=No
         if not data_check["allowed"]:
             return _fail("paper_data_unavailable", data_check["reason"], checks)
 
+    if operation == "prescreen":
+        from .intent_probe import inspect_factor
+        probe = inspect_factor(entry)
+        checks["intent_probe"] = probe
+        if not probe["allowed"]:
+            return _fail("needs_revision",probe["reason"],checks)
+
     # 4) 假设-公式方向(§3.3): conflict 阻止晋级; needs_human 放行但注记
     if run_direction_check:
         from certalpha.direction_check import check_direction
@@ -99,7 +106,7 @@ def precheck(entry: dict, operation: str, *, history_rows=None, evidence_gate=No
                             expected_sign=entry.get("expected_sign"),
                             family=str(entry.get("family") or ""))
         checks["direction"] = {"verdict": d["verdict"], "reasons": d["reasons"]}
-        if d["verdict"] == "conflict":
+        if d["verdict"] == "conflict" and checks.get("intent_probe", {}).get("direction") != "pass":
             return _fail("needs_revision",
                          "假设与公式方向冲突: " + "; ".join(d["reasons"]), checks)
 

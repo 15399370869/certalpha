@@ -4,6 +4,8 @@ import re
 
 from . import branch_memory, costeer_development, observation_refs, research_subagents, stock_ai_review, task_llm
 
+from .evaluation_protocol import content_hash
+
 ROLES = ("factor-iteration", "stock-inquiry")
 
 
@@ -67,34 +69,148 @@ def stock_turn(root, sid, question, history, settings, stopped):
     return reply("\n\n".join(lines), model, observationRefs=[ref])
 
 
-def factor_turn(root, history_file, sid, question, history, refs, settings, stopped):
-    _, scope = research_subagents.unpack("factor-iteration", {"parentRef":sid, "factor":{
-        "data_source":"csmar", "universe":"hs300", "memory_mode":"retrieve"}})
-    source = scope["data_source"]
-    _, _, references = branch_memory.iteration_references(history_file, source, scope["universe"])
-    header = f"参考范围为 CSMAR 沪深300，可用实验截至 {references['cutoff']}，同口径记录 {len(references['cases'])} 条。"
+def bind_factor_turn(history, request, question, *, root=None):
+    """Freeze a single turn before dispatch. Old clients get a read-only turn."""
+    if request is None:
+        request = {}
+    if not isinstance(request, dict):
+        raise ValueError("迭代操作参数无效")
+    if "replayMessageId" in request:
+        match = next((m for m in history if m.get("id") == request["replayMessageId"]
+                      and m.get("role") == "user" and m.get("childRole") == "factor-iteration"
+                      and m.get("text") == question), None)
+        if set(request) != {"replayMessageId"} or not match or not request["replayMessageId"]:
+            raise ValueError("找不到可重试的因子迭代轮次")
+        replay_materials(match)
+        return dict(match["factorTurn"])
+    if set(request) - {"operation", "dataSource", "universe", "feedbackRunId"}:
+        raise ValueError("迭代操作含未知字段")
+    op = request.get("operation", "explain")
+    source = request.get("dataSource", "csmar")
+    universe = request.get("universe", "hs300")
+    if op not in ("explain", "revise") or source not in ("static", "csmar") or universe not in ("hs300", "zz1000", "a500", "all") or (source == "static" and universe != "hs300"):
+        raise ValueError("迭代操作、股票池或数据源无效")
+    # A prohibition limited to other fields is compatible with revising a window.
+    operation_text = re.sub(r"(?:不要|不用|无需|别|禁止|不能|不)(?:再)?(?:修改|改动|改写|更改|调整|改)"
+                            r"(?:其他|其它|其余)(?:字段|参数|算子|部分|内容|条件|结构)", "", question)
+    if op == "revise" and re.search(r"(?:不要|不用|无需|别|禁止|不必|不允许|不需要|不能|不)(?:再|做任何|进行|去)?(?:修改|改动|改写|改公式|更改|调整|生成)|(?:只需|仅需|只要|只|仅)(?:解释|分析|说明)", operation_text):
+        raise ValueError("文字要求只解释或不修改，与本轮修改草稿冲突。请选择只解释，或澄清修改要求。")
+    for m in reversed(history):
+        if m.get("role") != "assistant" or m.get("childRole") != "factor-iteration":
+            continue
+        previous = m.get("factorTurn") or {}
+        if (previous.get("dataSource","csmar"),previous.get("universe","hs300")) != (source, universe):
+            continue
+        receipt = m.get("costeer") or {}
+        if receipt.get("expression") and receipt.get("accepted", True):
+            seed = receipt["expression"]
+            break
+        if previous.get("feedbackRunId") and previous.get("previousExpression"):
+            seed = previous["previousExpression"]
+            break
+    else:
+        seed = ""
+    turn = {"operation":op, "dataSource":source, "universe":universe, "previousExpression":seed}
+    if "feedbackRunId" in request:
+        from .branch_feedback import read_receipt
+        feedback = read_receipt(root, request["feedbackRunId"], source, universe)
+        turn.update(previousExpression=feedback["child_expression"], feedbackRunId=feedback["child_id"], branchFeedback=feedback)
+    return turn
+
+
+def replay_materials(message):
+    snapshot = message.get("factorMaterials")
+    if not snapshot:
+        raise ValueError("此轮没有保存原始材料，请选择「按最新材料重新分析」。")
+    if (not isinstance(snapshot, dict) or snapshot.get("version") != 1
+            or not isinstance(snapshot.get("record"), dict)
+            or content_hash(snapshot["record"]) != snapshot.get("sha256")):
+        raise ValueError("此轮材料快照校验失败，请选择「按最新材料重新分析」。")
+    return snapshot
+
+
+def freeze_materials(root, history_file, history, message):
+    turn = message["factorTurn"]
+    source, universe = turn["dataSource"], turn["universe"]
+    if turn.get("branchFeedback") and turn["operation"] == "explain" and message["text"] == "相对父版本，这次修改验证了什么？":
+        record = {"header":"本轮依据已归档的父子实验回执。","branchFeedback":turn["branchFeedback"],
+                  "questionMessageId":message.get("id"),"question":message["text"]}
+        return {"version":1,"sha256":content_hash(record),"record":record}
+    _, _, references = branch_memory.iteration_references(history_file, source, universe)
+    previous = [m for m in history if m.get("childRole") == "factor-iteration"
+                and (m.get("factorTurn") or {}).get("dataSource","csmar") == source
+                and (m.get("factorTurn") or {}).get("universe","hs300") == universe][-3:]
+    from .factor_chat_context import assemble
+    observations = observation_refs.summaries(root, message.get("observationRefs", []), max_chars=None)
+    encoded, sections, omitted = assemble(message, previous, observations, references)
+    cases = sections["历史实验"]
+    observations = sections["问股观察"]
+    explain = turn["operation"] == "explain"
+    pool = "沪深300静态快照" if source == "static" else {"hs300":"沪深300","zz1000":"中证1000","a500":"中证A500","all":"全市场"}[universe]
+    header = f"参考范围为 {source.upper()} {pool}，可用实验截至 {references['cutoff']}，本轮采用 {len(cases)} 条同口径记录。"
+    if omitted:
+        header += f"另有 {len(omitted)} 条材料因长度省略，编号已记入本轮快照。"
+    record = {"header":header, "payload":encoded, "omitted":omitted,
+              "experimentSource":str(history_file),
+              "messageIds":[entry["source"]["key"] for entry in sections["证据索引"]["对话"]],
+              "questionMessageId":message.get("id"), "referenceVersion":references.get("version") or content_hash(references),
+              "experiments":[{"runId":row["run_id"],"version":content_hash(row)} for row in cases],
+              "observations":[{key:item["ref"][key] for key in ("taskId","snapshotSha256")} for item in observations]}
+    if explain:
+        from .chat_workflow import step_tools
+        from .factor_chat_claims import PROMPT
+        record["claimSchema"] = 1
+        record["system"] = PROMPT + "\n" + step_tools("factor-iteration", turn["operation"]).prompt()
+    else:
+        from .factor_revision import freeze_revision
+        record["revision"] = freeze_revision(message["text"], turn["previousExpression"])
+    return {"version":1,"sha256":content_hash(record),"record":record}
+
+
+def factor_turn(question, settings, stopped, turn, record):
+    from .chat_workflow import step_tools
+    policy = step_tools("factor-iteration", turn["operation"])
+    header = record["header"]
+    if turn.get("branchFeedback") and turn["operation"] == "explain":
+        from .branch_feedback import explain
+        header += "\n\n" + explain(record.get("branchFeedback",turn["branchFeedback"]))
+        if question == "相对父版本，这次修改验证了什么？":
+            return reply(header, "本地迭代回执")
     if not settings.get("api_key"):
         return reply(header+"\n\n当前未配置模型，未生成表达式。可在对话设置中配置模型后重新发送。")
-    previous = [m for m in history if m.get("childRole") != "stock-inquiry"]
-    seed = next((m["costeer"]["expression"] for m in reversed(previous) if (m.get("costeer") or {}).get("expression")), "")
-    context = {"对话": [str(m["text"])[:350] for m in previous[-3:]],
-               "问股观察": observation_refs.summaries(root, refs), "历史实验":references["cases"]}
     client = task_llm.client(settings, "factor_iteration_chat", response_format={"type":"json_object"})
-    if re.search(r"解释|为什么|为何|分析|比较|缺点|逻辑|风险|适用|思路|相关性", question) and not re.search(r"生成|改为|改成|缩短|延长|修改|设计|构造|实现", question):
-        raw = client.chat("你是因子迭代子智能体。用简明中文回答当前研究问题，只使用给出的研究材料。区分假设与已验证的历史结果，不编造指标，不宣称启动回测。返回 JSON 对象，answer 字段是回答。",
-                          json.dumps({"问题":question,"候选表达式":seed,"材料":context},ensure_ascii=False)[:16000])
+    if turn["operation"] == "explain":
+        from .factor_chat_claims import render
+        if record.get("claimSchema") != 1:
+            raise ValueError("此轮保留了旧版解释协议，请选择「按最新材料重新分析」以生成可核验判断。")
+        raw = client.chat(record["system"], record["payload"])
         from .llm_adapter import _extract_json
         output = _extract_json(raw)
-        if not isinstance(output, dict) or not isinstance(output.get("answer"), str) or not output["answer"].strip():
-            raise ValueError("模型未返回有效的因子分析。")
-        return reply(header+"\n\n"+output["answer"], client.last_model or client.model)
+        if isinstance(output, dict):
+            policy.require(output.get("action", "reply"))
+        text, evidence = render(output, record["payload"])
+        return reply(header+"\n\n"+text, client.last_model or client.model, factorEvidence=evidence)
     # Co-STEER treats a supplied seed as a finished first attempt. Include
     # the parent in the task so revisions must actually request new code.
-    if seed:
-        context = {"上一版候选（根据当前要求修订）":seed, **context}
-    draft = costeer_development.develop(client, question, "", source, context=json.dumps(context, ensure_ascii=False), cancelled=stopped)
+    from .factor_revision import freeze_revision
+    revision = record.get("revision") or freeze_revision(question, turn["previousExpression"])
+    draft = policy.develop(client, revision["goal"], "", turn["dataSource"], context=record["payload"],
+                           revision=revision, cancelled=stopped)
     status = "通过" if draft["accepted"] else "未通过"
-    return reply(f"{header}\n\n候选表达式\n\n```text\n{draft['expression']}\n```\n\n数据合同和语法检查{status}。本轮未启动预筛或回测。",
+    validation = "数据合同和语法检查"
+    if revision.get("window") and draft.get("attempts"):
+        validation = "单窗口修订检查"
+        status += "。" + draft["attempts"][-1]["reason"].rstrip("。")
+    last = draft["attempts"][-1] if draft.get("attempts") else {}
+    reference = (last.get("intent_probe") or {}).get("reference")
+    if reference:
+        validation += "及合成行情参考评测"
+        status += "。" + reference["reason"].rstrip("。")
+        if reference["passed"]:
+            case = reference["cases"][0]
+            scores = "、".join(f"{stock} {score:.5g}" for stock, score in case["effective_scores"].items())
+            status += f"。同起价样本的预期顺序为 {' > '.join(case['expected_order'])}，实际分数为 {scores}"
+    return reply(f"{header}\n\n候选表达式\n\n```text\n{draft['expression']}\n```\n\n{validation}{status}。本轮未启动预筛或回测。",
                  client.last_model or client.model, costeer=draft)
 
 
@@ -103,5 +219,9 @@ def run(role, root, history_file, sid, question, messages, settings, stopped):
     if role == "stock-inquiry":
         return stock_turn(root, sid, question, history, settings, stopped)
     if role == "factor-iteration":
-        return factor_turn(root, history_file, sid, question, history, messages[-1].get("observationRefs", []), settings, stopped)
+        turn = messages[-1].get("factorTurn") or bind_factor_turn(history, None, question)
+        current = messages[-1]
+        snapshot = replay_materials(current) if "factorMaterials" in current else freeze_materials(
+            root, history_file, history, {**current, "factorTurn":turn})
+        return {**factor_turn(question, settings, stopped, turn, snapshot["record"]), "factorTurn":turn}
     raise ValueError("未知研究子智能体")

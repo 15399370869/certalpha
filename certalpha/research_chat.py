@@ -35,6 +35,7 @@ from urllib import request as _urlreq
 
 from .hermes_bridge import HermesBridge
 from .llm_adapter import _extract_json
+from .mine_receipt import EVALUATED, ExperimentArtifact, MineFactorReceipt
 from .chat_reply import FORMAT_ERROR, looks_like_protocol, recover_reply
 
 MAX_TURNS = 8                 # 一次用户输入内最多工具往返
@@ -1112,7 +1113,7 @@ class _Tools:
                     family: str = "price_volume", mode: str = "prescreen",
                     timeout_s: int = 600, data_source: str = "static",
                     universe: str = "zz1000", start_date: str = "",
-                    end_date: str = "", demo: bool = False) -> str:
+                    end_date: str = "", demo: bool = False) -> MineFactorReceipt:
         """因子挖掘全链验证: 复用工作台同一执行器(_ws_run_factor.py 子进程)。
 
         与「回测进程」页完全同口径: 同一表达式白名单沙箱、同一预筛契约阈值、
@@ -1127,21 +1128,21 @@ class _Tools:
         """
         import json as _json
         import subprocess as _sp
-        import tempfile as _tf
+        import hashlib
         import uuid as _uuid
         from ._paths import RUNS_DIR
         expr = str(expression or "").strip()
         if not expr:
-            return "(mine_factor 需要非空 expression)"
+            return MineFactorReceipt.incomplete("(mine_factor 需要非空 expression)")
         from .formula_validation import validate_formula
         try:
             validate_formula(expr)
         except ValueError as exc:
-            return '[挖掘未执行] 公式前置校验失败: ' + str(exc)
+            return MineFactorReceipt.incomplete('[挖掘未执行] 公式前置校验失败: ' + str(exc))
         if mode not in ("prescreen", "confirm"):
             mode = "prescreen"
         if mode == "confirm":
-            return (
+            return MineFactorReceipt.incomplete(
                 "[确证未执行] 对话工具无权直接读取 holdout。请先生成并冻结确证合同，"
                 "再由工作台 API 提交 hyp_id、contract_sha256、run_id 和一次性授权；"
                 "任务将交给独立 confirmation worker 执行。任何公式、参数或协议变更"
@@ -1151,6 +1152,7 @@ class _Tools:
         paper_context = {"paper_sources": [s.get("paper_id") or s.get("url") or s.get("id")
             for s in self.sources if s.get("source_type") == "paper"],
             "paper_data_required": bool(getattr(self, "paper_context_required", False))}
+        paper_context["research_intent"]=getattr(self,"research_intent","")
         developer_receipt=getattr(self,"last_costeer",None) or {}
         if developer_receipt.get("accepted") and developer_receipt.get("expression")==expr and developer_receipt.get("data_source")==data_source:
             paper_context["costeer"]=developer_receipt
@@ -1161,7 +1163,7 @@ class _Tools:
             "start_date": start_date, "end_date": end_date},
             demo=(bool(demo) or self.demo_fallback) and data_source != "csmar")
         if not data_check["allowed"]:
-            return "[挖掘未执行] " + data_check["reason"]
+            return MineFactorReceipt.incomplete("[挖掘未执行] " + data_check["reason"])
         # 统一前置检查(方案 §5.1, 2026-10-15): 聊天与单条/批量入口同一套候选级
         # 规则(身份/查重/方向; confirm 另过证据门在上游授权链)。拒绝 → 不起子进程、
         # 不消耗正式检验预算(§5 验收), 与 HTTP 路径 409 同语义。
@@ -1186,13 +1188,16 @@ class _Tools:
                         "end_date": end_date}, mode,
                        history_rows=_hist, authorization={"via": "chat"})
         except Exception as _pe:  # noqa: BLE001 — 检查自身故障: fail-closed, 不放行
-            return (f"[挖掘未执行] 统一前置检查不可用(fail-closed): "
+            return MineFactorReceipt.incomplete(f"[挖掘未执行] 统一前置检查不可用(fail-closed): "
                     f"{type(_pe).__name__}: {str(_pe)[:160]}")
         if not _res["allowed"]:
-            return (f"[挖掘未执行] 统一前置检查拒绝({mode}→{_res['status']}): "
+            return MineFactorReceipt.incomplete(f"[挖掘未执行] 统一前置检查拒绝({mode}→{_res['status']}): "
                     f"{_res['reason']}")
         run_dir = Path(RUNS_DIR) / "workspace" / f"chat_{_uuid.uuid4().hex[:8]}"
-        run_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            run_dir.mkdir(parents=True, exist_ok=False)
+        except OSError as exc:
+            return MineFactorReceipt.incomplete(f"无法创建实验目录：{exc}")
         started_at = time.strftime("%Y-%m-%d %H:%M:%S")
         script = Path(__file__).resolve().parents[1] / "scripts" / "_ws_run_factor.py"
         # 修复: 用项目 venv 解释器(与 workspace_server 同逻辑)——服务器进程的
@@ -1228,7 +1233,9 @@ class _Tools:
                            encoding="utf-8", errors="replace",
                            timeout=timeout_s, cwd=str(script.parent.parent))
         except _sp.TimeoutExpired:
-            return f"(挖掘超时 {timeout_s}s; 表达式已入台账目录 {run_dir.name})"
+            return MineFactorReceipt.incomplete(f"挖掘超时 {timeout_s}s", run_dir.name)
+        except OSError as exc:
+            return MineFactorReceipt.incomplete(str(exc), run_dir.name)
         result = None
         for line in reversed((proc.stdout or "").splitlines()):
             if line.startswith("##WS_RESULT## "):
@@ -1237,10 +1244,15 @@ class _Tools:
                 except _json.JSONDecodeError:
                     pass
                 break
-        if result is None:
+        if not isinstance(result, dict):
             err = (proc.stderr or "")[-300:]
-            return f"(挖掘执行失败 exit={proc.returncode}: {err})"
+            return MineFactorReceipt.incomplete(f"挖掘执行失败 exit={proc.returncode}: {err}", run_dir.name)
         st = result.get("status", "failed")
+        completed = (proc.returncode == 0 and result.get("execution_state") == "succeeded"
+                     and result.get("evaluated") is True and st in EVALUATED)
+        evaluation = st if completed else "not_evaluated"
+        if st in EVALUATED and not completed:
+            st = "not_evaluated"
         m = result.get("metrics") or {}
         def _f(v, d=4):
             try:
@@ -1277,19 +1289,26 @@ class _Tools:
         # 可观测性: 对话挖掘同样落进工作台「历史结果」页 —— 与回测进程页产生的
         # 条目完全同格式(同 history.jsonl / 同 report_snapshot.json schema),
         # 因此每条指令都可复查、点「报告」可展开完整指标与指纹。
-        hist_note = self._record_chat_run(
-            run_dir, mode=mode, status=st, result=result, expr=expr,
-            name=name, hypothesis=hypothesis, family=family,
-            started_at=started_at, stdout_tail=(proc.stdout or "")[-2500:],
-            stderr_tail=(proc.stderr or "")[-1200:], paper_context=paper_context)
-        lines.append(f"[可复查] {hist_note}")
-        self.last_run_artifacts = [p for p in run_dir.iterdir() if p.is_file()]
-        return "\n".join(lines)
+        try:
+            snapshot_hash = self._record_chat_run(
+                run_dir, mode=mode, status=st, result=result, expr=expr,
+                name=name, hypothesis=hypothesis, family=family, exit_code=proc.returncode,
+                started_at=started_at, stdout_tail=(proc.stdout or "")[-2500:],
+                stderr_tail=(proc.stderr or "")[-1200:], paper_context=paper_context)
+            snapshot = run_dir / "report_snapshot.json"
+            artifacts = (ExperimentArtifact(str(snapshot.absolute()), snapshot_hash),) + tuple(
+                ExperimentArtifact(str(path.absolute()), hashlib.sha256(path.read_bytes()).hexdigest())
+                for path in sorted(run_dir.iterdir()) if path != snapshot and path.is_file())
+        except OSError as exc:
+            return MineFactorReceipt("failed", evaluation, run_dir.name, (), f"实验归档失败：{exc}")
+        lines.append(f"[可复查] 已写入「历史结果」页 runId={run_dir.name}")
+        return MineFactorReceipt("completed" if completed else "failed", evaluation, run_dir.name,
+                                 artifacts, "\n".join(lines))
 
     @staticmethod
     def _record_chat_run(run_dir: Path, *, mode: str, status: str, result: dict,
                          expr: str, name: str, hypothesis: str, family: str,
-                         started_at: str, stdout_tail: str, stderr_tail: str, paper_context=None) -> str:
+                         started_at: str, stdout_tail: str, stderr_tail: str, paper_context=None, exit_code=0) -> str:
         """把对话挖掘写入 workspace/history.jsonl + report_snapshot.json。
 
         与 ResearchRunner._append_history / _snapshot_report 同 schema, 使
@@ -1317,28 +1336,24 @@ class _Tools:
                  "protocol_version": fp.get("protocol_version", "") or "",
                  "stderr_tail": stderr_tail[-500:]}
         hist_file = run_dir.parent / "history.jsonl"
-        try:
-            hist_file.parent.mkdir(parents=True, exist_ok=True)
-            with open(hist_file, "a", encoding="utf-8") as f:
-                f.write(_json.dumps(entry, ensure_ascii=False) + "\n")
-        except OSError as e:
-            return f"历史写入失败({e})"
         # 2) 报告快照(与 _snapshot_report 同字段) → 「报告」按钮可读
-        snap = {"runId": run_id, "kind": mode, "status": status,
+        snap = {"runId": run_id, "kind": mode, "status": status, "demo": _is_demo,
                 "factor": factor, "metrics": result.get("metrics", {}),
                 "series": result.get("series", {}), "chart": result.get("chart", {}),
                 "reason": str(result.get("reason", "")), "fingerprints": fp,
                 "n_trials": result.get("n_trials"), "elapsed_s": result.get("elapsed_s"),
                 "data": result.get("data", {}), "fwd_timing": result.get("fwd_timing"),
                 "executionMode": exec_mode, "stdout": stdout_tail,
-                "stderr": stderr_tail, "exitCode": 0,
+                "stderr": stderr_tail, "exitCode": exit_code,
+                "execution_state": result.get("execution_state"), "evaluated": result.get("evaluated"),
                 "startedAt": started_at, "finishedAt": finished_at}
-        try:
-            (run_dir / "report_snapshot.json").write_text(
-                _json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
-        except OSError:
-            pass
-        return f"已写入「历史结果」页 runId={run_id}"
+        import hashlib
+        raw = _json.dumps(snap, ensure_ascii=False, indent=1).encode("utf-8")
+        with (run_dir / "report_snapshot.json").open("xb") as stream:
+            stream.write(raw)
+        with hist_file.open("a", encoding="utf-8") as stream:
+            stream.write(_json.dumps(entry, ensure_ascii=False) + "\n")
+        return hashlib.sha256(raw).hexdigest()
 
     def gen_strategy_code(self, expression: str, name: str = "",
                           hypothesis: str = "", save: bool = True) -> str:
@@ -1493,6 +1508,8 @@ CHAT_SYSTEM = """你是 CertAlpha 网页研究工作台里的对话助手。每�
 随机抓取文章, 并产出精读概要。你每轮只输出一个 JSON 对象:
 {"action": "...", ...}
 可用 action:
+- {"action":"market_reconciliation"} 从三源行情归档读取完整覆盖率、缺失数、冲突数与证据编号。
+- {"action":"read_market_evidence","evidence_id":"摘要返回的编号","code":"六位证券代码","date":"YYYY-MM-DD"} 回查该版本中指定证券和交易日的各来源原始行。
 - {"action":"run_truncation_demo"} 运行固定截断探针对照实验（合成数据，seed=42）。
    用户要求演示截断探针时调用；工具直接调用现有 detect_lookahead，报告自动展示。
    此工具不挖掘真实市场因子、不执行任意代码、不证明盈利。拿到结果后简短 reply，
@@ -1892,6 +1909,32 @@ class ChatSession:
     # ── end PIT support ─────────────────────────────────────────────────
 
     # ------------------------------------------------------------------
+    def _available_tools(self):
+        from .chat_workflow import step_tools
+        workflow = getattr(self, "workflow", None)
+        return step_tools("strategy" if getattr(self, "strategy_task", None) else "main",
+                          getattr(self, "main_operation", "revise" if workflow is None else "research"),
+                          as_of=getattr(self, "_pit_as_of", None), workflow=workflow)
+
+    def _step_prompt(self, convo, *, final=False):
+        from .chat_workflow import StepTools
+        self._step_tools = StepTools(frozenset({"reply"})) if final else self._available_tools()
+        policy = self._step_tools
+        prefix, catalog = CHAT_SYSTEM.split("可用 action:", 1)
+        entries, tail = catalog.split("\nreply 是最终回答", 1)
+        selected = []
+        for entry in entries.split("\n- "):
+            if not entry:
+                continue
+            names = re.findall(r'"action":"(\w+)"', entry.splitlines()[0])
+            if not names:
+                names = re.findall(r'(\w+) \{', entry.splitlines()[0])
+            if names and all(name in policy.actions for name in names):
+                selected.append(entry)
+        system = prefix + policy.prompt() + "\n- " + "\n- ".join(selected) + "\nreply 是最终回答" + tail
+        convo[0] = {"role":"system", "content":system}
+        return system
+
     def _exec(self, cmd: dict) -> str:
         """Reuse identical observations within this user turn, never replay effects."""
         from .strategy_agent import guard_command
@@ -1903,7 +1946,10 @@ class ChatSession:
             return '__REPLY__' + str(exc)
         act = str(cmd.get('action', ''))
         from .chat_workflow import EFFECT_ACTIONS, CONTROL_ACTIONS
-        if act in {'reply', *EFFECT_ACTIONS, *CONTROL_ACTIONS}:
+        live = self._available_tools()
+        if (act not in live.actions or
+                act not in getattr(self, '_step_tools', live).actions or
+                act in {'reply', 'costeer_factor', *EFFECT_ACTIONS, *CONTROL_ACTIONS}):
             return self._exec_once(cmd)
         normalized = dict(cmd)
         for key in ('query', 'name', 'url', 'path'):
@@ -1947,16 +1993,20 @@ class ChatSession:
             guard_command(getattr(self, 'strategy_task', None), cmd)
         except ValueError as exc:
             return '__REPLY__' + str(exc)
-        if cmd.get('action') == 'assess_strategy':
-            if not getattr(self, 'strategy_observation', None):
-                return '请先在界面明确策略任务范围；不能由模型填写或推测标的和时点。'
-            return json.dumps(self.strategy_observation, ensure_ascii=False)
         workflow = getattr(self, 'workflow', None)
-        if workflow is None:
-            return self._dispatch_once(cmd)
-        from .chat_workflow import READ_ACTIONS, EFFECT_ACTIONS, WorkflowError
+        from .chat_workflow import EFFECT_ACTIONS, WorkflowError
         act = str(cmd.get('action', ''))
+        live = self._available_tools()
+        offered = getattr(self, "_step_tools", live)
         try:
+            offered.require(act)
+            live.require(act)
+            if act == 'assess_strategy':
+                if not getattr(self, 'strategy_observation', None):
+                    return '请先在界面明确策略任务范围；不能由模型填写或推测标的和时点。'
+                return json.dumps(self.strategy_observation, ensure_ascii=False)
+            if workflow is None:
+                return self._dispatch_once(cmd)
             if self.cancel_check and self.cancel_check():
                 raise WorkflowError('对话已中断，未执行后续操作')
             if act == 'propose_plan':
@@ -1977,23 +2027,36 @@ class ChatSession:
             if act == 'finish_implementation':
                 return '__REPLY__' + workflow.finish()
             if act in EFFECT_ACTIONS:
+                started = time.perf_counter()
+                receipt = None
                 def invoke(approved_cmd):
+                    nonlocal receipt
                     # Explicit approval of a named frozen plan is the naming
                     # authorization. It cannot be sourced from model prose.
                     if act == 'mine_factor':
                         self._turn_approved_name = approved_cmd['name']
-                        self.tools.last_run_artifacts = []
                         self.tools.observation_refs = list((workflow.state.get('plan') or {}).get('observationRefs',[]))
+                        receipt = self._dispatch_once(approved_cmd, structured_mine=True)
+                        return receipt
                     return self._dispatch_once(approved_cmd)
-                return workflow.execute(cmd, invoke,
+                output = workflow.execute(cmd, invoke,
                     cancelled=self.cancel_check or (lambda: False),
-                    evidence_paths=lambda: getattr(self.tools, 'last_run_artifacts', []))
-            if act not in READ_ACTIONS:
-                raise WorkflowError('此工具不在当前工作流允许列表中')
+                    expected_step=offered.plan_step)
+                if act == 'mine_factor':
+                    self._emit({'type': 'tool', 'action': act,
+                                'ok': isinstance(receipt, MineFactorReceipt) and receipt.execution_status == 'completed',
+                                'dur_ms': int((time.perf_counter() - started) * 1000),
+                                'preview': output[:240], 'mine_budget_used': self._turn_mine_calls,
+                                'mine_budget_limit': MAX_MINE_CALLS_PER_TURN})
+                return output
             return self._dispatch_once(cmd)
         except WorkflowError as exc:
+            if act == "mine_factor":
+                self._turn_terminal_reply = "预筛步骤未获确认：" + str(exc)
             self._emit({'type': 'tool', 'action': act, 'ok': False,
                         'dur_ms': 0, 'preview': str(exc)})
+            if getattr(self, '_pit_as_of', None) is not None:
+                return '[PIT 时点约束] ' + str(exc)
             if (getattr(self, '_turn_hypothesis_requested', False)
                     and not getattr(self, '_turn_workflow_repaired', False)):
                 self._turn_workflow_repaired = True
@@ -2003,7 +2066,8 @@ class ChatSession:
                         '尚未运行的核验明确标为待核验草稿；不得声称已通过检查。')
             return '__REPLY__[工作流已阻止] ' + str(exc)
 
-    def _dispatch_once(self, cmd: dict) -> str:
+    def _dispatch_once(self, cmd: dict, *, structured_mine=False) -> str | MineFactorReceipt:
+        mine_receipt = None
         act = str(cmd.get("action", ""))
         # PIT 模式: 白名单阻断（default-deny）— 仅 reply 允许，新增/未知 action 亦阻断
         if getattr(self, '_pit_as_of', None) is not None and act not in self._PIT_TOOL_ALLOWLIST:
@@ -2093,14 +2157,14 @@ class ChatSession:
                 out = run_truncation_demo()
                 self._emit({"type": "probe_report", "text": out})
             elif act == "costeer_factor":
-                from .costeer_development import develop
                 if getattr(self,'_costeer_used',False):
                     return '本轮 Co-STEER 草稿已处理，请报告结果。'
                 self._costeer_used=True
                 goal=str(cmd.get('hypothesis') or '').strip()
                 if not goal:
                     return '缺少可检验的研究假设'
-                draft=develop(self.client,goal,str(cmd.get('expression') or ''),str(cmd.get('data_source') or 'static'),
+                draft=self._available_tools().develop(self.client,goal,str(cmd.get('expression') or ''),str(cmd.get('data_source') or 'static'),
+                    intent={"research_intent":getattr(self.tools,"research_intent",""),"hypothesis":goal},
                     context=json.dumps(getattr(self.tools,'observation_refs',[]),ensure_ascii=False),
                     cancelled=self.cancel_check or (lambda:False))
                 self.tools.last_costeer = draft
@@ -2137,7 +2201,7 @@ class ChatSession:
                         "如需测试另一个候选，请在下一条消息明确确认并重新给出名称。")
                 else:
                     self._turn_mine_calls += 1
-                    out = self.tools.mine_factor(
+                    mine_receipt = self.tools.mine_factor(
                         str(cmd.get("expression", "")),
                         name=requested_name,
                         hypothesis=str(cmd.get("hypothesis", "")),
@@ -2148,14 +2212,19 @@ class ChatSession:
                         start_date=str(cmd.get("start_date") or ""),
                         end_date=str(cmd.get("end_date") or ""),
                         timeout_s=int(cmd.get("timeout_s") or 600))
-                    status_m = re.search(r"\[挖掘结果\]\s*status=([a-z_]+)", out)
-                    status = status_m.group(1) if status_m else "completed"
-                    self._turn_terminal_reply = (
-                        f"本轮真实预筛已完成（{self._turn_mine_calls}/"
-                        f"{MAX_MINE_CALLS_PER_TURN}，状态：{status}）。\n\n"
-                        "为避免 AI 在同一轮自动试错或扩大搜索自由度，本轮不会继续测试其他候选，"
-                        "也不会自动进入严格确认。请先查看上述结果；若要继续，请在下一条消息"
-                        "明确给出 `名称：<因子名>` 并确认要测试的候选。")
+                    if not isinstance(mine_receipt, MineFactorReceipt):
+                        mine_receipt = MineFactorReceipt.incomplete("挖掘工具未返回结构化回执")
+                    out = mine_receipt.message
+                    status = mine_receipt.evaluation_result
+                    if mine_receipt.execution_status != "completed":
+                        self._turn_terminal_reply = out
+                    else:
+                        self._turn_terminal_reply = (
+                            f"本轮预筛已完成（{self._turn_mine_calls}/"
+                            f"{MAX_MINE_CALLS_PER_TURN}，评估结果：{status}）。\n\n"
+                            "为避免 AI 在同一轮自动试错或扩大搜索自由度，本轮不会继续测试其他候选，"
+                            "也不会自动进入严格确认。请先查看上述结果；若要继续，请在下一条消息"
+                            "明确给出 `名称：<因子名>` 并确认要测试的候选。")
             elif act == "search_runs":
                 out = self.tools.search_runs(
                     keyword=str(cmd.get("keyword") or cmd.get("query") or ""),
@@ -2202,6 +2271,11 @@ class ChatSession:
                 out = read_project_source(str(cmd.get("path") or ""),
                                           start_line=int(cmd.get("start_line") or 1),
                                           max_lines=int(cmd.get("max_lines") or 200))
+            elif act in ("market_reconciliation", "read_market_evidence"):
+                from .chat_market_evidence import market_evidence
+                lookup = (dict(ref=cmd['evidence_id'], code=cmd['code'], day=cmd['date'])
+                          if act == "read_market_evidence" else {})
+                out = json.dumps(market_evidence(as_of=getattr(self,'_pit_as_of',None), **lookup), ensure_ascii=False)
             elif act == "list_factor_history":
                 out = self.tools.list_factor_history(
                     str(cmd.get("expression", "")),
@@ -2255,8 +2329,14 @@ class ChatSession:
                     for expr in dict.fromkeys(formulas):
                         checked_expression = expr
                         validate_formula(expr)
+                        if not contract_expr and getattr(self,'_turn_candidate_requested',False):
+                            from .intent_probe import require_factor
+                            require_factor({"expression":expr,"research_intent":getattr(self.tools,"research_intent","")})
                     if isinstance(contract, dict) and contract.get('expression'):
                         checked_expression = str(contract['expression'])
+                        from .intent_probe import require_factor
+                        checked_probe = require_factor({**contract,"research_intent":getattr(self.tools,"research_intent","")})
+
                         if 'observable_fields' not in contract:
                             raise ValueError('合同缺 observable_fields；先列出实现经济假设所需的公式输入字段')
                         validate_formula(str(contract['expression']),
@@ -2284,6 +2364,8 @@ class ChatSession:
                         # 契约缺字段: 有限格式修复(整轮仅 1 次), 本回复不作终局输出,
                         # 修复文案作为工具结果回喂模型(方案 §3.2)
                         return gate[len("__REPAIR__"):]
+                    if contract_expr and checked_probe.get("intent")=="reversal":
+                        gate += "\n\n公式语法：通过。反转方向：两股对照通过。价格窗口：" + str(checked_probe["price_windows"]) + "。本次公式检查未运行回测，也未做独立验证。"
                     return "__REPLY__" + text + gate
                 return "__REPLY__" + text
             else:
@@ -2291,9 +2373,15 @@ class ChatSession:
         except Exception as e:  # noqa: BLE001 — 工具失败回喂模型, 不炸会话
             out = (f"(工具执行失败 {type(e).__name__}: {e}; "
                    f"请如实告知用户或改用其他动作)")
-        ok = not (out.startswith("(工具执行失败") or out.startswith("[挖掘未执行]")
-                  or out.startswith('[检索无结果]')
-                  or out.startswith("(代码生成失败"))
+        if act == "mine_factor":
+            if mine_receipt is None:
+                mine_receipt = MineFactorReceipt.incomplete(out)
+            if structured_mine:
+                return mine_receipt
+            ok = mine_receipt.execution_status == "completed"
+        else:
+            ok = not (out.startswith("(工具执行失败") or out.startswith("[挖掘未执行]")
+                      or out.startswith('[检索无结果]') or out.startswith("(代码生成失败"))
         if act in _RUN_LEDGER_ACTIONS:
             # 回执自带 status; 查不到/参数非法都必须显示为失败, 不能因为像 JSON 就算成功。
             try:
@@ -2410,13 +2498,14 @@ class ChatSession:
         if self._turn_requires_pdf and not self._turn_pdf_requirement_satisfied:
             self._emit({'type': 'reply', 'text': fallback})
             return fallback
+        system = self._step_prompt(convo, final=True)
         prompt = (self._render(convo) + '\n\n[SYSTEM] 工具阶段已结束（' + reason +
                   '）。本次只能输出一个action=reply的JSON，禁止请求任何工具。'
                   '基于已有工具结果汇报：已完成什么、经济假设和公式的证据边界、'
                   '尚未核实什么；无法支持的假设/因子标为待检验草稿，不得编造原文或结果。'
                   '下载不等于精读；证据不齐时只报告进度和缺口。')
         try:
-            raw = self.client.chat(CHAT_SYSTEM, prompt)
+            raw = self.client.chat(system, prompt)
             try:
                 cmd = _extract_json(raw)
             except ValueError:
@@ -2567,7 +2656,7 @@ class ChatSession:
                     reply_text = "(已中断——本轮回复被手动停止，中断前的对话内容已保留)"
                     break
                 try:
-                    raw = self.client.chat(CHAT_SYSTEM, self._render(convo))
+                    raw = self.client.chat(self._step_prompt(convo), self._render(convo))
                 except Exception:
                     if self.cancel_check is not None and self.cancel_check():
                         reply_text = "(已中断——本轮回复被手动停止，中断前的对话内容已保留)"
@@ -2688,6 +2777,8 @@ class ChatSession:
             r'(?:^|[。！？；\n])\s*(?:请\s*)?(?:帮我|为我)?(?:给出|提出|生成|设计|写出|修正|修复)'
             r'(?:一个|一条|一组|几个|新的|可执行的|因子|量化|的|\s)*'
             r'(?:候选|公式|表达式)', user_text))
+        if re.search(r'(生成|给我|设计|写|给出|提出|构造|修正|要).{0,22}(反转|超跌|均值回归).{0,12}(因子|公式|表达式)',user_text):
+            self._turn_candidate_requested=True
         self._turn_hypothesis_repaired = False
         self._turn_workflow_repaired = False
         self._turn_tool_cache = {}
@@ -2695,6 +2786,12 @@ class ChatSession:
         from .chat_research_state import is_followup, source_context, restore_sources
         self._costeer_used = False
         self._turn_continuation = is_followup(user_text, self.history)
+        self.tools.research_intent = str(user_text)
+        if self._turn_continuation or self._turn_approved_name:
+            from .direction_check import _declared_family
+            if not _declared_family(str(user_text)):
+                prior=next((m["content"] for m in reversed(self.history) if m.get("role")=="user" and _declared_family(str(m.get("content","")))), "")
+                if prior: self.tools.research_intent = str(prior)+" "+str(user_text)
         self._turn_search_redirects = 0
         self.tools.sources = restore_sources(self.tools.sources, self.tools.notes_dir)
         self._turn_requires_pdf = bool(_PAPER_INTENT_RE.search(str(user_text or ""))) and not self._turn_continuation
@@ -2726,7 +2823,7 @@ class ChatSession:
             skill_prompt = convo[1]["content"]
             convo[1] = {"role": "system", "content":
                 skill_prompt + "\n\n[探索模式] 当前未指定 as_of（时点约束），"
-                "所有工具均可使用，但回答不保证 PIT 安全性。"}
+                "可用工具以本步骤清单为准。"}
         if not getattr(self, 'strategy_task', None) and re.search(r'行情|快照|同花顺|分红|交叉验证|全市场|akshare|baostock|baoshare', user_text, re.I):
             from datetime import datetime
             from zoneinfo import ZoneInfo
@@ -2776,7 +2873,7 @@ class ChatSession:
                 reply_text = "(已中断——本轮回复被手动停止，中断前的对话内容已保留)"
                 break
             try:
-                raw = self.client.chat(CHAT_SYSTEM, self._render(convo))
+                raw = self.client.chat(self._step_prompt(convo), self._render(convo))
             except Exception:            # noqa: BLE001
                 if self.cancel_check is not None and self.cancel_check():
                     reply_text = "(已中断——本轮回复被手动停止，中断前的对话内容已保留)"

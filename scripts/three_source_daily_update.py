@@ -67,7 +67,8 @@ def tick(refresh=False):
         except Exception as exc:
             committed=read(pointer)
             status='COMMITTED_WITH_RECEIPT_ERROR' if committed and committed.get('run')==str(out) else 'FAILED'
-            receipt.update(status=status,error=type(exc).__name__+': '+str(exc));save(out/'update_receipt.json',receipt)
+            receipt.update(status=status, ended_at=datetime.now(timezone.utc).isoformat(),
+                           error=type(exc).__name__+': '+str(exc));save(out/'update_receipt.json',receipt)
             with (BASE/'alerts.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps(receipt,ensure_ascii=False)+'\n')
             raise
 if __name__=='__main__':

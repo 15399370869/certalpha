@@ -57,3 +57,24 @@ def test_reference_preview_matches_eligible_parents(tmp_path):
     assert rows == parents == preview['cases'] == []
     assert preview['scope']['universe'] == 'hs300_snapshot'
     assert preview['version'] != iteration_references(tmp_path/'empty', 'csmar', 'all')[2]['version']
+
+
+def test_history_preview_distinguishes_design_interval_and_run(monkeypatch, tmp_path):
+    from certalpha.branch_memory import iteration_references
+    key = scope_key('csmar', 'hs300')
+    def case(ident, direction=1, status='success', horizon=5, start='2020-01-01'):
+        return dict(run_id=ident, finished_at=ident, comparison=key, family='test',
+                    expression='ts_mean(close,20)', metrics={'rankic': .01}, status=status,
+                    design={'direction':direction,'trading_design':{'horizon':horizon}},
+                    label_available='2020-06-10', context=dict(metric_start=start,metric_end='2020-06-01',
+                    phase='exploration',holdout_touched=False,feedback_allowed=True,exploration_cutoff='2020-06-30'))
+    rows = [case('a'), case('b'), case('b'), case('c',-1,'rejected'),
+            case('d',horizon=20), case('e',start='2020-03-01')]
+    monkeypatch.setattr('certalpha.kb_indexer.build_profile', lambda **_: {'experiment_observations':rows})
+    _, _, preview = iteration_references(tmp_path/'history', 'csmar','hs300',asof='2020-06-30')
+    cases = preview['cases']
+    assert sorted(c['run_id'] for c in cases) == list('bcde')
+    by_id = {c['run_id']: c for c in cases}
+    assert [(by_id[k]['direction'], by_id[k]['status']) for k in 'bc'] == [(1,'success'),(-1,'rejected')]
+    assert by_id['d']['trading_design'] == {'horizon':20}
+    assert by_id['e']['metric_start'] == '2020-03-01'

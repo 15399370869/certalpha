@@ -76,10 +76,7 @@ CHAT_SESSIONS_FILE = WORKDIR / "chat_sessions.json"  # 会话历史(不含 API K
 # 长期记忆与对话摘要独立存放: 删除会话时可分别选择保留/删除, 不混进原文记录。
 CHAT_MEMORY_FILE = WORKDIR / "chat_memory.json"
 CHAT_SUMMARIES_FILE = WORKDIR / "chat_summaries.json"
-# §6.3 请求编号幂等缓存: 网络重试携带同 requestId 时回放缓存, 不重复执行
-# (只存最近 N 条响应; 服务重启即清 —— 缓存未命中时按新请求执行, 不恢复旧执行权)
-_CHAT_REQ_CACHE: dict = {}
-_CHAT_REQ_CACHE_MAX = 16
+
 # 与前端附件额度配套的服务端消息上限。即使绕过网页直接调用 API，
 # 也不能把任意大文本灌入会话并挤爆模型上下文或会话历史文件。
 MAX_CHAT_MESSAGE_CHARS = 120_000
@@ -362,6 +359,10 @@ class ResearchRunner:
             rec["finishedAt"] = _now()
             try:
                 _stamp_research(rec)
+                plan_path = WORKDIR / rid / "branch_plan.json"
+                if rec.get("kind") == "prescreen" and plan_path.is_file():
+                    rec["branch_plan"] = json.loads(plan_path.read_text(encoding="utf8"))
+                    self._snapshot_report(rec, plan_path.parent)
                 self._append_history(rec)
             except Exception:  # noqa: BLE001
                 pass  # 遗留任务落账失败不阻塞启动
@@ -503,11 +504,15 @@ class ResearchRunner:
                 raise ValueError("无效的回测观察引用")
             summaries(WORKDIR,carried)  # Verify frozen receipts before allocating a trial.
         if kind == "prescreen":
+            from certalpha.intent_probe import require_factor
+            intent_probe = require_factor(factor)
             from certalpha.paper_data_gate import require_paper_data
             require_paper_data(factor, repo_root=PKG_ROOT, demo=self.mode != "python_script")
             selection = resolve_options(factor.get("prescreen_options"))
         elif factor.get("prescreen_options") is not None:
             raise ValueError("正式确认和因子生成不可应用探索初筛参数")
+        from certalpha.branch_feedback import prepare as prepare_branch
+        branch_plan = prepare_branch(HISTORY_FILE, factor) if kind == "prescreen" else None
         frozen_contract = None
         confirm_knowledge_report = None
         confirm_method_spec_reports = None
@@ -592,6 +597,7 @@ class ResearchRunner:
             method_alignment_report=confirm_method_alignment_report)
         rec = {
             "runId": run_id, "kind": kind,
+            **({"intent_probe": intent_probe} if kind == "prescreen" else {}),
             "prescreen_selection": selection,
             "status": "queued",
             # 方案(用户贴文 P0-8, 2026-10-06): 生成期的数据源/股票池/目标族
@@ -608,6 +614,8 @@ class ResearchRunner:
                        "reference_version": factor.get("reference_version"),
                        "selected_parent": factor.get("selected_parent"),
                        "memory_mode": factor.get("memory_mode") or "retrieve",
+                       "research_intent": factor.get("research_intent") or "",
+                       "expected_window": factor.get("expected_window"),
                        "generation_query": factor.get("generation_query") or "",
                        "kb_docs": factor.get("kb_docs") or factor.get("kbDocs") or [],
                        "knowledge_model": factor.get("knowledge_model") or {},
@@ -634,6 +642,10 @@ class ResearchRunner:
                 "warnings": _exp_warnings,
             },
         }
+        if branch_plan:
+            from certalpha.task_control import atomic_write_text
+            atomic_write_text(run_dir / "branch_plan.json", json.dumps(branch_plan, ensure_ascii=False, allow_nan=False))
+            rec["branch_plan"] = branch_plan
         if subagent:
             rec["subagent"] = dict(subagent)
         if kind == "confirm":
@@ -697,7 +709,7 @@ class ResearchRunner:
                "--factor-params-json", json.dumps(rec['factor'].get('params') or {}, ensure_ascii=False),
                "--workdir", str(run_dir)]
             cmd += ["--paper-context-json", json.dumps({
-                k: factor.get(k) for k in ("paper_sources", "paper_id", "paper_data_required",
+                k: factor.get(k) for k in ("target_family","research_intent","generation_query","expected_window","paper_sources", "paper_id", "paper_data_required",
                     "kb_docs", "kbDocs", "knowledge_model", "parent_run_id") if factor.get(k)
             }, ensure_ascii=False)]
             if selection is not None:
@@ -768,18 +780,27 @@ class ResearchRunner:
                 candidate_id=o["run_id"], expression=o.get("expression", ""),
                 stage="prescreen", partition="exploration", reason=o.get("reason", ""),
                 metrics=o.get("metrics", {}), scope=o.get("context", {}),
+                baseline_id=(o.get("branch_feedback") or {}).get("parent_id",""),
+                delta_metrics={r["metric"]:r["delta"] for r in (o.get("branch_feedback") or {}).get("rows",[]) if r["delta"] is not None},
+                research_hypothesis=(str(o["branch_feedback"]["expected"]) if o.get("branch_feedback") else ""),
+                branch_feedback=o.get("branch_feedback",{}),
                 evidence_ids=[o["run_id"]])
                 for o in cases]
+            agent.requested_intent = _src.get("research_intent") or _src.get("generation_query") or (
+                agent.branch_cases[0]["family"] if len(agent.branch_cases)==1 else "") or _target or ""
             agent.costeer_enabled = (rec.get('subagent') or {}).get('role') == 'factor-iteration'
             agent.costeer_cancelled = lambda: bool(_ev and _ev.is_set())
             from certalpha.observation_refs import summaries
             agent.costeer_context = json.dumps({'observations':summaries(WORKDIR,(rec.get('subagent') or {}).get('observationRefs',[])),
-                'exploratory_cases':[{'run_id':c['run_id'],'expression':c.get('expression',''),'reason':c.get('reason','')} for c in cases[:4]]},ensure_ascii=False)
+                'exploratory_cases':[{'run_id':c['run_id'],'expression':c.get('expression',''),'reason':c.get('reason',''),**({'branch_feedback':c['branch_feedback']} if c.get('branch_feedback') else {})} for c in cases[:4]]},ensure_ascii=False)
             selection_id = (rec.get("subagent") or {}).get("parentSelectionId")
             if selection_id:
                 from certalpha.parent_selection import verify_receipt
                 choice = verify_receipt(WORKDIR, selection_id, preview["version"], chosen)
                 agent.costeer_context = json.dumps({"goal":choice["goal"],"parent":chosen,"proposed_test":choice["next_test"],"verified_protocol":choice.get("verified_note","采用当前预筛协议，ICIR 保留符号")},ensure_ascii=False) + "\n" + agent.costeer_context
+            agent.requested_window = _src.get("expected_window")
+            if agent.requested_intent or agent.requested_window:
+                agent.costeer_context = "本次研究意图：" + str(agent.requested_intent) + "。指定回看窗口：" + str(agent.requested_window or "未指定") + "。\n" + agent.costeer_context
             spec = agent.propose([], seq=1, data_source=_ds, target_family=_target)
             if (rec.get('subagent') or {}).get('observationRefs'):
                 spec.params['observationRefs']=rec['subagent']['observationRefs']
@@ -819,11 +840,16 @@ class ResearchRunner:
                 "principle": principle, "explain": explain,
                 "model": f"{getattr(agent, 'last_provider', '?')}/{getattr(agent, 'last_model', '?')}",
                 "prompt_hash": getattr(agent, "last_prompt_hash", ""),
+                "research_intent": _src.get("research_intent") or _src.get("generation_query") or
+                    (next((r["family"] for r in agent.branch_cases if r["run_id"] == (spec.params.get("branch") or {}).get("parent_run_id")), "") if agent.branch_cases else "") or _target or "",
+                "expected_window": _src.get("expected_window"),
                 # 透传(贴文 P0-8): 后续预筛/回测必须复用同一数据源与股票池
                 "data_source": _ds, "universe": _src.get("universe") or "",
                 "target_family": _target or "", "subfamily": _src.get("subfamily") or "",
                 "allowed_fields_hash": capability_hash(_ds),
             }
+            from certalpha.intent_probe import inspect_factor
+            rec["intent_probe"] = inspect_factor(rec["factor"])
             # 90 天过期门禁: 生成页显示"证据已过期"状态 (用户方案 2026-10-06)
             try:
                 from certalpha.evidence_ttl import gate as _ev_gate
@@ -1088,6 +1114,7 @@ class ResearchRunner:
             "factor": rec["factor"], "metrics": r.get("metrics", {}),
             "dateRange": rec.get("dateRange"),
             "prescreen_selection": rec.get("prescreen_selection"),
+            "intent_probe": rec.get("intent_probe"),
             "evaluation_protocol": r.get("evaluation_protocol"),
             "protocol_hash": r.get("protocol_hash"),
             "series": r.get("series", {}), "chart": r.get("chart", {}),
@@ -1123,6 +1150,10 @@ class ResearchRunner:
             snap["lineage"] = rec["lineage"]
         if rec["kind"]=="prescreen" and r.get("research_memory"):
             snap["research_memory"]=r["research_memory"]
+        if rec.get("branch_plan") and rec["kind"] == "prescreen":
+            from certalpha.branch_feedback import receipt
+            snap["demo"] = bool(rec.get("demo"))
+            rec["branch_feedback"] = snap["branch_feedback"] = receipt(rec["branch_plan"], snap)
         if r.get("proposal"):
             snap["proposal"] = r["proposal"]
         from certalpha.task_control import atomic_write_text
@@ -1176,6 +1207,8 @@ class ResearchRunner:
                   "prescreen_selection", "dateRange")}
         if rec.get("subagent"):
             entry["subagent"] = rec["subagent"]
+        if rec.get("branch_feedback"):
+            entry["branch_feedback"] = rec["branch_feedback"]
         _rr = rec.get("result") or {}
         if rec["kind"]=="prescreen" and _rr.get("research_memory"):
             entry["research_memory"]=_rr["research_memory"]
@@ -1775,6 +1808,8 @@ class ChatManager:
         base = Path(CHAT_SESSIONS_FILE).parent
         self.memory = MemoryStore(base / "chat_memory.json")
         self.summaries = SummaryStore(base / "chat_summaries.json")
+        from certalpha.chat_store import ChatStore
+        self.store = ChatStore(CHAT_SESSIONS_FILE)
         self._load_sessions()
 
     # ------------------------------------------------------------------
@@ -1807,7 +1842,7 @@ class ChatManager:
                     'revise': '旧批准已撤销，请生成新版计划。', 'commit': '成果已提交，详见回执。',
                     'finish': '验证步骤已完成，等待提交。', 'new_task': '新任务已开始，当前为 Explore。'
                 }.get(str(body.get('action')), '')})
-            self._persist_locked()
+            self._persist_locked(sess)
             return self.snapshot_locked(sess)
 
     def _persistable(self, sess: dict) -> dict:
@@ -1821,18 +1856,28 @@ class ChatManager:
                    "ts": m.get("ts", "")}
             if m.get("model"):
                 row["model"] = str(m["model"])
+            if m.get("notes"):
+                row["notes"] = m["notes"]
             refs = m.get("refs")
             if isinstance(refs, list) and refs:
                 row["refs"] = [r for r in refs if isinstance(r, dict)][-20:]
             if m.get("childRole"):
                 row["childRole"] = m["childRole"]
+            if m.get("factorEvidence"):
+                row["factorEvidence"] = m["factorEvidence"]
+            if m.get("factorTurn"):
+                row["factorTurn"] = m["factorTurn"]
+            if m.get("mainOperation") == "revise":
+                row["mainOperation"] = "revise"
+            if "factorMaterials" in m:
+                row["factorMaterials"] = m["factorMaterials"]
             if m.get("costeer"):
                 row["costeer"]=m["costeer"]
             if m.get("observationRefs"):
                 row["observationRefs"] = m["observationRefs"]
             messages.append(row)
         return {
-            "observation_draft":sess.get("observation_draft"), "pit_as_of":sess.get("pit_as_of"),
+            "side_boundary":sess.get("side_boundary"), "observation_draft":sess.get("observation_draft"), "pit_as_of":sess.get("pit_as_of"),
             "id": str(sess.get("id", "")),
             "status": str(sess.get("status", "idle")),
             "created": str(sess.get("created", "")),
@@ -1849,26 +1894,48 @@ class ChatManager:
                                             'sources', sess.get('research_sources', []))),
         }
 
-    def _persist_locked(self) -> None:
-        """在 self.lock 已持有时调用; 失败只记日志, 不阻塞当前对话。"""
-        try:
-            CHAT_SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
-            payload = {
-                "schema_version": 3,
-                "saved_at": _now(),
-                "groups": list(self.groups),
-                "sessions": [self._persistable(s) for s in self.sessions.values()],
-            }
-            tmp = CHAT_SESSIONS_FILE.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-            tmp.replace(CHAT_SESSIONS_FILE)
-        except (OSError, TypeError, ValueError) as exc:
-            print(f"[CHAT] 会话历史写入失败(本轮仍保留在内存): {type(exc).__name__}: {exc}")
+    def _persist_locked(self, *changed, groups=False, deleted=None):
+        # No-argument compatibility for explicit full checkpoints; hot paths pass affected rows.
+        rows = changed if changed or groups or deleted is not None else self.sessions.values()
+        rows = list(rows)
+        self.store.write(((self._persistable(row),row.get('_receipt')) for row in rows),
+                         self.groups if groups else None, deleted)
+        for row in rows:
+            if row['status'] != 'running':
+                row.pop('_receipt',None)
+
+    def submit_once(self, rid, digest, message, **kwargs):
+        if rid:
+            if len(rid) > 256:
+                return {'error':'请求编号过长'}, 400
+            previous = self.store.reserve(rid, digest)
+            if previous:
+                old, sid, state, result = previous
+                if old != digest:
+                    return {'error':'请求编号已用于不同消息或策略范围'}, 409
+                if state == 'deleted':
+                    return {'error':'原会话已删除，不能重新执行该请求'}, 410
+                with self.lock:
+                    sess = self.sessions.get(sid)
+                    snap = self.snapshot_locked(sess) if sess else None
+                    active = sess and sess.get('_receipt') == rid and sess['status'] == 'running'
+                if snap is None:
+                    return {'error':'请求已登记，执行结果尚不可确认，未再次调用模型'}, 409
+                return {**snap, 'requestReceipt': {'requestId':rid,'state':
+                    'interrupted' if state=='running' and not active else state,
+                    'result': json.loads(result) if result else None}}, 200
+            kwargs['llm'] = {**kwargs['llm'], '_receipt':rid}
+        sid, err = self.start_turn(message, **kwargs)
+        if err:
+            if rid:
+                self.store.reject(rid)
+            return err, 400
+        return self.snapshot(sid), 200
 
     def _load_sessions(self) -> None:
         """启动恢复; 正在运行的旧轮次改为 stopped, 防止重启后伪装成运行中。"""
         try:
-            raw = json.loads(CHAT_SESSIONS_FILE.read_text(encoding="utf-8"))
+            raw = self.store.read()
             rows = raw.get("sessions", []) if isinstance(raw, dict) else []
             raw_groups = raw.get("groups", []) if isinstance(raw, dict) else []
             if isinstance(raw_groups, list):
@@ -1890,6 +1957,8 @@ class ChatManager:
                             "ts": m.get("ts", "")}
                     if m.get("model"):
                         item["model"] = str(m["model"])
+                    if isinstance(m.get("notes"), list):
+                        item["notes"] = m["notes"]
                     if m.get("id"):
                         item["id"] = str(m["id"])
                     refs = m.get("refs")
@@ -1897,6 +1966,14 @@ class ChatManager:
                         item["refs"] = [r for r in refs if isinstance(r, dict)][-20:]
                     if m.get("childRole"):
                         item["childRole"] = m["childRole"]
+                    if m.get("factorEvidence"):
+                        item["factorEvidence"] = m["factorEvidence"]
+                    if m.get("factorTurn"):
+                        item["factorTurn"] = m["factorTurn"]
+                    if m.get("mainOperation") == "revise":
+                        item["mainOperation"] = "revise"
+                    if "factorMaterials" in m:
+                        item["factorMaterials"] = m["factorMaterials"]
                     if m.get("costeer"):
                         item["costeer"]=m["costeer"]
                     if m.get("observationRefs"):
@@ -1918,7 +1995,7 @@ class ChatManager:
                                  for p in row.get("progress", []) if isinstance(p, dict)],
                     "research_sources": row.get('research_sources', []),
                     "chat_session": None, "model": str(row.get("model", "")),
-                    "llm_task": row.get("llm_task"),
+                    "side_boundary":row.get("side_boundary"), "llm_task": row.get("llm_task"),
                     "strategy_task": row.get("strategy_task"),
                     "strategy_evidence_identity": row.get("strategy_evidence_identity"),
                     "model_override": str(row.get("model_override", "")),
@@ -1929,8 +2006,8 @@ class ChatManager:
         except FileNotFoundError:
             return
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
-            # 不删除损坏文件, 以空会话启动, 方便人工审计和恢复。
-            print(f"[CHAT] 会话历史读取失败, 将以空会话启动: {type(exc).__name__}: {exc}")
+            # 保留损坏文件，禁止以空库覆盖历史。
+            raise RuntimeError("会话历史读取失败，为保护原数据已停止加载") from exc
 
     # ------------------------------------------------------------------
     def _session(self, sid: str) -> dict:
@@ -1943,7 +2020,7 @@ class ChatManager:
                     "title": "", "group": "",
                     "cancel": None, "tid": None,   # 中断闸 + 工作线程 id(2026-10-06)
                 }
-                self._persist_locked()
+                self._persist_locked(self.sessions[sid])
             return self.sessions[sid]
 
     def _append_event(self, sess: dict, ev: dict):
@@ -1957,7 +2034,7 @@ class ChatManager:
             if len(sess["events"]) > 200:
                 del sess["events"][:100]
             if ev.get('type') in ('sources', 'tool_start', 'tool', 'strategy_observation'):
-                self._persist_locked()
+                self._persist_locked(sess)
 
     def _append_message(self, sess: dict, message: dict, *, refs=None) -> dict:
         """调用方已持锁时追加消息: 统一分配稳定ID与本轮工具回执索引。"""
@@ -1987,13 +2064,13 @@ class ChatManager:
                      if error else '文件：' + path + '\n仅完成代码生成，不表示因子有效或回测已执行。')
             self._append_message(sess, {'role': 'assistant', 'text': text,
                 'ts': _now_ms(), 'model': 'tool_error' if error else 'tool_result'})
-            self._persist_locked()
+            self._persist_locked(sess)
             return True
 
     def start_turn(self, message: str, llm: dict,
                    sid: str = "", strategy_task=None,
                    as_of: str | None = None,
-                   attachments: list[dict] | None = None, observation_refs=None, observation_parent=None, child_role=None) -> tuple[str, dict | None]:
+                   attachments: list[dict] | None = None, observation_refs=None, observation_parent=None, child_role=None, factor_turn=None, main_operation=None) -> tuple[str, dict | None]:
         """返回 (sid, error_response)。传已有 sid 则续用会话(多轮共享记忆)。"""
         import uuid
         existing = sid in self.sessions
@@ -2015,8 +2092,28 @@ class ChatManager:
                 from certalpha.chat_subagents import ROLES
                 if child_role not in ROLES or as_of or sess.get("pit_as_of") or bound_strategy or attachments:
                     return sid, {"code":"CHILD_SCOPE_CONFLICT", "error":"子智能体仅接受普通研究对话中的文本，请检查角色、历史时点、策略范围及附件。"}
+            if main_operation is not None and (main_operation != "revise" or child_role
+                    or as_of or sess.get("pit_as_of") or bound_strategy):
+                return sid, {"code":"MAIN_OPERATION_INVALID", "error":"主线开发草稿仅适用于普通研究轮次"}
+            replay = None
+            bound_turn = None
+            if child_role == "factor-iteration":
+                from certalpha.chat_subagents import bind_factor_turn
+                try:
+                    bound_turn = bind_factor_turn(sess["messages"], factor_turn, message, root=WORKDIR)
+                    if factor_turn and "replayMessageId" in factor_turn:
+                        replay = next(m for m in sess["messages"] if m["id"] == factor_turn["replayMessageId"])
+                except ValueError as exc:
+                    return sid, {"code":"FACTOR_TURN_INVALID", "error":str(exc)}
+            elif factor_turn is not None:
+                return sid, {"code":"FACTOR_TURN_INVALID", "error":"只有因子迭代可指定本轮操作"}
             verified = []
-            if observation_refs is not None:
+            if replay is not None:
+                verified = replay.get("observationRefs", [])
+                original = [{k: ref[k] for k in ("taskId","snapshotSha256")} for ref in verified]
+                if observation_refs is not None and observation_refs != original:
+                    return sid, {"code":"OBSERVATION_REF_REJECTED","error":"重试必须使用原轮观察"}
+            elif observation_refs is not None:
                 from certalpha.observation_refs import resolve
                 try:
                     if as_of or sess.get('pit_as_of') or bound_strategy:
@@ -2043,10 +2140,13 @@ class ChatManager:
                     return sid, {'error': str(exc), 'code': 'MODEL_IDENTITY_CONFLICT'}
                 sess['llm_task'] = task
                 llm = {**llm, 'llm_task': task}
+            from certalpha.chat_side_read import freeze_boundary
+            from datetime import datetime, timezone
+            sess['side_boundary'] = freeze_boundary(PKG_ROOT, sess['messages'], as_of or datetime.now(timezone.utc).isoformat())
             sess['strategy_task'] = bound_strategy
             if verified and not existing:
                 sess["observation_draft"] = observation_parent
-            self._append_message(sess, {"role": "user", "text": message, "ts": _now_ms(), **({"childRole":child_role} if child_role else {}), **({"observationRefs":verified} if verified else {})})
+            self._append_message(sess, {"role": "user", "text": message, "ts": _now_ms(), **({"childRole":child_role} if child_role else {}), **({"mainOperation":main_operation} if main_operation else {}), **({"factorMaterials":replay["factorMaterials"]} if replay is not None else {}), **({"factorTurn":bound_turn} if bound_turn else {}), **({"observationRefs":verified} if verified else {})})
             sess["status"] = "running"
             sess["events"] = []
             if as_of is not None:
@@ -2062,8 +2162,9 @@ class ChatManager:
                 sess.pop("attachments", None)
             begin_progress(sess)
             cancel = threading.Event()   # 每轮一个新中断闸
+            sess["_receipt"] = llm.get("_receipt")
             sess["cancel"] = cancel
-            self._persist_locked()
+            self._persist_locked(sess)
         self._capture_explicit_memory(sess, message)
         if child_role:
             threading.Thread(target=self._run_turn, args=(sess, message, {**llm, "child_role":child_role}, cancel), daemon=True).start()
@@ -2085,7 +2186,7 @@ class ChatManager:
                         self._append_message(sess, {'role':'assistant', 'text':msg,
                                                  'ts':_now_ms(), 'model':'(PIT 阻断)'})
                         sess['status'] = 'done'
-                        self._persist_locked()
+                        self._persist_locked(sess)
                     return sid, None
                 from certalpha.strategy_agent import assess, render_observation
                 result = assess(sess['strategy_task'], expected_evidence=sess.get('strategy_evidence_identity'))
@@ -2094,7 +2195,7 @@ class ChatManager:
                     self._append_message(sess, {'role':'assistant', 'text':render_observation(result),
                                              'ts':_now_ms(), 'model':'数据条件观察（未调用模型）'})
                     sess['status'] = 'done'
-                    self._persist_locked()
+                    self._persist_locked(sess)
                 return sid, None
             self._append_event(sess, {"type": "notice",
                                       "text": "当前为离线模式，未配置 API Key —— "
@@ -2106,7 +2207,7 @@ class ChatManager:
                     "/API Key 后重试（因子生成与回测的离线功能不受影响）。",
                     "ts": _now_ms(), "model": "(离线)"})
                 sess["status"] = "done"
-                self._persist_locked()
+                self._persist_locked(sess)
             return sid, None
         threading.Thread(target=self._run_turn, args=(sess, message, llm, cancel),
                          daemon=True).start()
@@ -2160,7 +2261,7 @@ class ChatManager:
             sess["model_override"] = model
             sess["events"].append({"ts": _now_ms(), "type": "switch",
                                    "text": f"手动切换模型 → {model}"})
-            self._persist_locked()
+            self._persist_locked(sess)
             return self.snapshot_locked(sess)
 
     # ------------------------------------------------------------------
@@ -2172,7 +2273,7 @@ class ChatManager:
             if sess is None:
                 return None
             sess["title"] = title.strip()[:80]
-            self._persist_locked()
+            self._persist_locked(sess)
             return self.snapshot_locked(sess)
 
     def task_state(self, sid: str) -> dict | None:
@@ -2232,8 +2333,8 @@ class ChatManager:
                 return None
             if sess.get("status") == "running":
                 return {"ok": False, "error": "会话仍在运行，请先停止后再删除"}
+            self._persist_locked(deleted=sid)
             del self.sessions[sid]
-            self._persist_locked()
         result = {"ok": True, "id": sid}
         if drop_summaries:
             result["summaries_deleted"] = self.summaries.delete(sid)
@@ -2258,9 +2359,11 @@ class ChatManager:
             if not removed:
                 return {"ok": False, "error": "消息不存在"}
             sess["messages"] = keep
-            self._persist_locked()
+            self._persist_locked(sess)
+        derived_ids = [prefix + n['id'] for m in removed for n in m.get('notes', [])
+                       for prefix in ('note-q-', 'note-a-')]
         return {"ok": True, "id": sid, "message_id": message_id,
-                "summaries_deleted": self.summaries.invalidate_for_messages([message_id]),
+                "summaries_deleted": self.summaries.invalidate_for_messages([message_id, *derived_ids]),
                 "memory_disabled": self.memory.mark_sources_missing([message_id])}
 
     @staticmethod
@@ -2275,7 +2378,7 @@ class ChatManager:
             if clean.casefold() in {g.casefold() for g in self.groups}:
                 return {"ok": False, "error": "同名分组已存在"}
             self.groups.append(clean)
-            self._persist_locked()
+            self._persist_locked(groups=True)
             return {"ok": True, "name": clean, "groups": list(self.groups)}
 
     def rename_group(self, old_name: str, new_name: str) -> dict:
@@ -2292,10 +2395,12 @@ class ChatManager:
                 return {"ok": False, "error": "同名分组已存在"}
             pos = self.groups.index(hit)
             self.groups[pos] = new
+            changed = []
             for sess in self.sessions.values():
                 if str(sess.get("group", "")).casefold() == hit.casefold():
+                    changed.append(sess)
                     sess["group"] = new
-            self._persist_locked()
+            self._persist_locked(*changed, groups=True)
             return {"ok": True, "old": hit, "name": new,
                     "groups": list(self.groups)}
 
@@ -2308,11 +2413,13 @@ class ChatManager:
                 return {"ok": False, "error": "分组不存在"}
             self.groups.remove(hit)
             moved = 0
+            changed = []
             for sess in self.sessions.values():
                 if str(sess.get("group", "")).casefold() == hit.casefold():
+                    changed.append(sess)
                     sess["group"] = ""
                     moved += 1
-            self._persist_locked()
+            self._persist_locked(*changed, groups=True)
             return {"ok": True, "name": hit, "moved": moved,
                     "groups": list(self.groups)}
 
@@ -2328,7 +2435,7 @@ class ChatManager:
                     return {"ok": False, "error": "目标分组不存在"}
                 clean = hit
             sess["group"] = clean
-            self._persist_locked()
+            self._persist_locked(sess)
             return {"ok": True, "id": sid, "group": clean}
 
     def list_groups(self) -> list[dict]:
@@ -2404,6 +2511,56 @@ class ChatManager:
             return sorted(out, key=lambda x: x["created"], reverse=True)
 
     # ------------------------------------------------------------------
+    def ask_note(self, body, settings):
+        from certalpha.chat_annotations import note_request
+        note = note_request(body)
+        with self.lock:
+            sess = self.sessions.get(body.get('sessionId'))
+            message = next((m for m in (sess or {}).get('messages', [])
+                            if m['id'] == body.get('messageId')), None)
+            if message is None:
+                raise ValueError('原消息已不存在')
+            for saved in message.get('notes', []):
+                if saved['id'] == note['id']:
+                    if any(saved[k] != v for k, v in note.items()):
+                        raise ValueError('请求编号已被其他问题使用')
+                    return saved
+            if sess.get('pit_as_of'):
+                raise ValueError('历史时点会话仅可查看已保存的笔记')
+            if not settings.get('api_key'):
+                raise ValueError('请先在模型设置中配置 API Key，再重试')
+            pending = sess.setdefault('_pending_notes', set())
+            if note['id'] in pending:
+                raise ValueError('这条笔记正在生成')
+            task = freeze_llm_task(settings, previous=sess.get('llm_task'), override=sess.get('model_override'))
+            pending.add(note['id'])
+        try:
+            client = task_client(settings, 'chat_note', task=task, max_tokens=1536)
+            prompt = json.dumps(dict(原消息=message['text'], 选区前文=note['before'], 选区=note['quote'],
+                                     选区后文=note['after'], 问题=note['question']),
+                                ensure_ascii=False)
+            answer = client.chat('你在给对话原文添加旁注。结合原消息，用中文简洁回答选区问题。'
+                                 '原消息是引用材料。遇到缺少依据的事实请说明。', prompt).strip()
+            if not answer:
+                raise ValueError('模型返回了空笔记，请重试')
+            with self.lock:
+                if (self.sessions.get(sess['id']) is not sess or sess.get('pit_as_of')
+                        or not any(m is message for m in sess['messages'])):
+                    raise ValueError('会话或原消息已经改变')
+                saved = dict(note, answer=answer, ts=_now_ms())
+                old = message.get('notes', [])
+                message['notes'] = [*old, saved]
+                try:
+                    self._persist_locked(sess)
+                except Exception:
+                    message['notes'] = old
+                    raise
+                sess['_note_revision'] = sess.get('_note_revision', 0) + 1
+                return saved
+        finally:
+            with self.lock:
+                pending.discard(note['id'])
+
     def _prepare_context(self, sess: dict, previous: list, message: str,
                          client) -> list[dict]:
         """构造本轮发给模型的历史: 记忆 → 摘要 → 最近原文 → 按需取回。
@@ -2411,6 +2568,9 @@ class ChatManager:
         PIT 会话不进入此路径: 时点约束下的证据边界不得被后来的记忆或摘要污染。
         """
         from certalpha import chat_context
+        from certalpha.chat_annotations import with_notes
+        if not sess.get('pit_as_of'):
+            previous = with_notes(previous)
 
         sid = str(sess.get("id", ""))
         plain = chat_context.to_history(previous)
@@ -2496,13 +2656,22 @@ class ChatManager:
             if llm.get("child_role"):
                 from certalpha.chat_subagents import run
                 role = llm["child_role"]
+                if role == "factor-iteration":
+                    from certalpha.chat_subagents import freeze_materials
+                    messages = list(sess["messages"])
+                    current = messages[-1]
+                    if "factorMaterials" not in current:
+                        snapshot = freeze_materials(WORKDIR, HISTORY_FILE, messages[:-1], current)
+                        with self.lock:
+                            current["factorMaterials"] = snapshot
+                            self._persist_locked(sess)
                 result = run(role, WORKDIR, HISTORY_FILE, sess["id"], message, list(sess["messages"]), llm, stopped)
                 with self.lock:
                     if stopped():
                         raise LLMCancelled("子智能体分析已停止")
                     self._append_message(sess, {"role":"assistant", "ts":_now_ms(), "childRole":role, **result})
                     sess["status"] = "done"
-                    self._persist_locked()
+                    self._persist_locked(sess)
                 return
             client = task_client(llm, 'research_chat',
                                  response_format={"type": "json_object"}, max_tokens=8192)
@@ -2552,6 +2721,7 @@ class ChatManager:
             cs.cancel_check = stopped   # 每轮刷新中断闸(2026-10-06)
             # PIT 时点约束: 每轮无条件赋值（含 None），确保 PIT→非PIT 切换时
             # 能清除上一轮的 as_of；避免同一 ChatSession 对象跨轮残留旧时点。
+            cs.main_operation = sess["messages"][-1].get("mainOperation", "research")
             cs._pit_as_of = sess.get("pit_as_of")
             event_start = len(sess.get("events") or [])
             reply = cs.send(message, attachments=sess.get("attachments"))
@@ -2565,7 +2735,7 @@ class ChatManager:
                     refs=_receipts((sess.get("events") or [])[event_start:]))
                 sess["status"] = "stopped" if stopped() else "done"
                 sess["model"] = getattr(client, "current_model", "")
-                self._persist_locked()
+                self._persist_locked(sess)
         except LLMCancelled:
             # 用户主动中断: 不是错误 —— 中断前的 messages/events 全部原样保留,
             # 只补一条说明让面板知道这轮是被停掉的。
@@ -2576,7 +2746,7 @@ class ChatManager:
                     "text": "(已中断——本轮回复被手动停止，中断前的对话内容已保留)",
                     "ts": _now_ms(), "model": "interrupted"})
                 sess["status"] = "stopped"
-                self._persist_locked()
+                self._persist_locked(sess)
         except Exception as e:  # noqa: BLE001 — 失败显式呈现 + 可行动提示
             msg = f"{type(e).__name__}: {str(e)[:300]}"
             if "鉴权失败" in msg or "401" in msg or "403" in msg:
@@ -2588,7 +2758,7 @@ class ChatManager:
                     "role": "assistant", "text": f"本轮调用失败: {msg}",
                     "ts": _now(), "model": "error"})
                 sess["status"] = "error"
-                self._persist_locked()
+                self._persist_locked(sess)
 
     # ------------------------------------------------------------------
     def snapshot(self, sid: str) -> dict | None:
@@ -2836,6 +3006,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result, 202)
             except Exception as exc:
                 self._json({'error': str(exc)}, 400)
+            return
+        if path == "/api/workspace/factor-intent-check":
+            from certalpha.intent_probe import inspect_factor
+            body=self._body()
+            if not isinstance(body,dict) or not isinstance(body.get("params",{}),dict):
+                self._json({"error":"候选参数无效"},400)
+            else:
+                self._json(inspect_factor(body))
             return
         if path == "/api/workspace/parent-selection":
             from certalpha.parent_selection import choose
@@ -3222,16 +3400,12 @@ class Handler(BaseHTTPRequestHandler):
             req_id = str(body.get("requestId") or "").strip()
             from certalpha.strategy_agent import digest
             try:
-                request_hash = digest({k:body.get(k) for k in ('sessionId','message','model','strategyTask','as_of','asOf','attachments','observationRefs','observationParent','childRole')})
+                request_fields = {k:body.get(k) for k in ('sessionId','message','model','strategyTask','as_of','asOf','attachments','observationRefs','observationParent','childRole','factorTurn')}
+                if 'mainOperation' in body:
+                    request_fields['mainOperation'] = body['mainOperation']
+                request_hash = digest(request_fields)
             except (ValueError,TypeError):
                 self._json({'error':'请求包含非法数值或不可序列化参数'},400)
-                return
-            if req_id and req_id in _CHAT_REQ_CACHE:
-                cached = _CHAT_REQ_CACHE[req_id]
-                if cached.get('_request_hash') != request_hash:
-                    self._json({'error':'请求编号已用于不同消息或策略范围，请重新提交'}, 409)
-                    return
-                self._json({k:v for k,v in cached.items() if k != '_request_hash'}, 200)
                 return
             message = str(body.get("message", "")).strip()
             if not message:
@@ -3305,7 +3479,7 @@ class Handler(BaseHTTPRequestHandler):
                 m = str(body["model"]).strip()[:200]
                 if m:
                     models = [m] + [x for x in models if x != m]
-            sid, err = self.chats.start_turn(message, llm={
+            snap_out, status = self.chats.submit_once(req_id, request_hash, message, llm={
                 "_evidence_origin": (self.headers["Origin"].rstrip("/") if self.headers.get("Origin") and
                                      _is_same_local_origin(self.headers["Origin"], self.headers.get("Host", "")) else
                                      f"http://127.0.0.1:{self.server.server_port}"),
@@ -3317,17 +3491,20 @@ class Handler(BaseHTTPRequestHandler):
             }, sid=str(body.get("sessionId", "")), strategy_task=body.get('strategyTask'),
                as_of=as_of_val,
                attachments=normalized_attachments if normalized_attachments else None,
+               **({"main_operation":body["mainOperation"]} if "mainOperation" in body else {}),
+               **({"factor_turn":body["factorTurn"]} if "factorTurn" in body else {}),
                **({"child_role":body["childRole"]} if "childRole" in body else {}),
                **({"observation_refs":body["observationRefs"],"observation_parent":body.get("observationParent")} if "observationRefs" in body else {}))
-            if err:
-                self._json(err, 400)
-                return
-            snap_out = self.chats.snapshot(sid)
-            if req_id:   # 执行成功才入缓存(错误响应不回放, 允许客户端重试)
-                _CHAT_REQ_CACHE[req_id] = {**snap_out, '_request_hash':request_hash}
-                while len(_CHAT_REQ_CACHE) > _CHAT_REQ_CACHE_MAX:
-                    _CHAT_REQ_CACHE.pop(next(iter(_CHAT_REQ_CACHE)))
-            self._json(snap_out, 200)
+            self._json(snap_out, status)
+        elif path == "/api/workspace/chat/notes":
+            try:
+                saved = self.chats.ask_note(self._body(), _llm_snapshot())
+            except ValueError as exc:
+                self._json({'error': str(exc)}, 400)
+            except Exception:
+                self._json({'error': '生成或保存笔记失败，请重试或检查模型连接'}, 502)
+            else:
+                self._json(saved)
         elif path == "/api/workspace/chat/workflow":
             from certalpha.chat_workflow import WorkflowError
             body = self._body()
@@ -3390,10 +3567,6 @@ class Handler(BaseHTTPRequestHandler):
             elif not result.get("ok"):
                 self._json({"error": result.get("error", "删除失败")}, 409)
             else:
-                # 删除后清理可能回放该会话快照的幂等缓存，防止网络重试复活旧 UI。
-                for rid, cached in list(_CHAT_REQ_CACHE.items()):
-                    if isinstance(cached, dict) and cached.get("id") == sid:
-                        _CHAT_REQ_CACHE.pop(rid, None)
                 self._json(result)
         elif path == "/api/workspace/chat-messages/delete":
             # 删除单条原文: 同时作废覆盖它的摘要、停用引用它的记忆。
@@ -3701,6 +3874,33 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "unknown endpoint"}, 404)
 
     def _api_get(self, path: str, qs: str):
+        if path in ('/api/workspace/chat-side-question','/api/workspace/chat-attempts','/api/workspace/chat-market-evidence'):
+            from urllib.parse import parse_qs
+            from certalpha.chat_side_read import attempts, side_answer
+            from certalpha.chat_market_evidence import market_evidence, instant
+            q = {k:v[-1] for k,v in parse_qs(qs).items()}
+            with self.chats.lock:
+                sess = self.chats.sessions.get(q.get('sessionId'))
+                if not sess:
+                    self._json({'error':'会话不存在'},404)
+                    return
+                boundary = sess.get('side_boundary') or {}
+                task_id = (sess.get('llm_task') or {}).get('task_id')
+                status = sess['status']
+                cutoff = sess.get('pit_as_of')
+            try:
+                if path.endswith('side-question'):
+                    result = side_answer(boundary,q.get('question','')[:500],status)
+                elif path.endswith('attempts'):
+                    result = {'attempts':attempts(WORKDIR,task_id)}
+                else:
+                    dates = [d for d in (cutoff,q.get('as_of')) if d]
+                    result = market_evidence(ref=q.get('ref',''),code=q.get('code',''),day=q.get('date',''),
+                                             as_of=min(dates,key=instant) if dates else None,project=PKG_ROOT)
+                self._json(result)
+            except (OSError, KeyError, ValueError,TypeError) as exc:
+                self._json({'error':'当前资料无法核验：'+str(exc)},400)
+            return
         match = re.fullmatch(r"/api/workspace/observations/([0-9a-f]{32})", path)
         if match:
             from certalpha.observation_refs import read
@@ -3759,7 +3959,7 @@ class Handler(BaseHTTPRequestHandler):
             from certalpha.workspace_events import is_busy
             import hashlib
             self._json({'service':'certalpha-workspace','pid':os.getpid(),'research_feedback_version':'scoped-branches-v1',
-                        'research_subagents_version':'v1', 'chat_subagents_version':'v2',
+                        'research_subagents_version':'v1', 'chat_subagents_version':'v2', 'factor_material_replay_version':1, 'branch_feedback_version':1,
                         'project_id':hashlib.sha256(PKG_ROOT.resolve().as_posix().lower().encode()).hexdigest(),
                         'busy':is_busy(self.runner,self.chats)})
             return

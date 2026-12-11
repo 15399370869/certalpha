@@ -157,7 +157,13 @@ def build_profile(notes_dir: str | None = None,
         if not metrics:
             continue
         factor = row.get("factor") or {}
+        branch = snap.get("branch_feedback") or {}
+        branch_info = {}
+        if branch.get("schema") == "branch-feedback/v1" and branch.get("prompt_allowed") and branch.get("child_id") == row.get("runId"):
+            from .branch_feedback import compact
+            branch_info["branch_feedback"] = compact(branch)
         observations.append({
+            **branch_info,
             "run_id": _str(row.get("runId")),
             "name": _str(factor.get("name")), "factor_id": _str(factor.get("id")),
             "finished_at": _str(row.get("finishedAt") or row.get("startedAt")),

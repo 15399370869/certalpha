@@ -15,6 +15,10 @@ from __future__ import annotations
 import json
 import os
 import re
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from uuid import uuid4
+import math
 import threading
 import time
 import urllib.request
@@ -72,6 +76,23 @@ class LLMClient(Protocol):
     def chat(self, system: str, user: str) -> str: ...
 
 
+_attempt_context = threading.local()
+
+
+def retry_delay(error, fallback):
+    value = getattr(error, 'headers', {}).get('Retry-After') if getattr(error, 'headers', None) else None
+    if not value:
+        return fallback
+    try:
+        delay = float(value)
+    except (TypeError, ValueError):
+        try:
+            delay = (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+        except (ValueError, TypeError, OverflowError):
+            return fallback
+    return max(0., delay) if math.isfinite(delay) else fallback
+
+
 @dataclass
 class OpenAICompatClient:
     """DeepSeek v4 / OpenAI 兼容接口。零第三方依赖(urllib)。
@@ -120,6 +141,7 @@ class OpenAICompatClient:
                     _INFLIGHT[tid] = r            # 仍登记, 中断时顺手关连接
                     try:
                         box["body"] = read_chat_response(r)
+                        box["body"]["_http_status"] = getattr(r, "status", None)
                         from .workspace_usage import record
                         record(self.model, box["body"])
                     finally:
@@ -129,7 +151,7 @@ class OpenAICompatClient:
 
         th = threading.Thread(target=_work, daemon=True, name="llm-call")
         th.start()
-        deadline = time.monotonic() + self.timeout_s
+        deadline = getattr(_attempt_context, "deadline", time.monotonic() + self.timeout_s)
         while th.is_alive():
             if cancelled_now():
                 raise LLMCancelled("已中断")
@@ -156,7 +178,12 @@ class OpenAICompatClient:
         payload = json.dumps(request_body).encode()
         last_err: Exception | None = None
         tid = threading.get_ident()
+        call_id = uuid4().hex
+        deadline = time.monotonic() + self.timeout_s
+        waited = 0.
         for attempt in range(self.max_retries):
+            _attempt_context.call = dict(call_id=call_id, attempt_number=attempt+1, wait_before_s=round(waited,3))
+            _attempt_context.deadline = deadline
             if cancelled_now():                  # 中断检查: 退避重试边界
                 raise LLMCancelled("已中断")
             try:
@@ -176,8 +203,20 @@ class OpenAICompatClient:
                     raise LLMCancelled("已中断") from e
                 last_err = RuntimeError(provider_error(e, self.api_key))
                 if attempt + 1 < self.max_retries:
-                    time.sleep(2.0 * (attempt + 1))   # 指数退避
-        raise RuntimeError(f"LLM 调用失败({self.max_retries}次): {last_err}")
+                    code = getattr(e, 'code', None)
+                    if code in (400, 401, 403, 404):
+                        break
+                    delay = retry_delay(e, 2.0 * (attempt + 1))
+                    start_wait = time.monotonic()
+                    until = start_wait + delay
+                    if until >= deadline:
+                        break
+                    while time.monotonic() < until:
+                        if cancelled_now():
+                            raise LLMCancelled('已中断')
+                        time.sleep(max(0., min(.1, until-time.monotonic())))
+                    waited = time.monotonic()-start_wait
+        raise RuntimeError(f"LLM 调用失败({attempt+1}次): {last_err}")
 
 
 def _classify_llm_error(e: Exception) -> str:
@@ -794,6 +833,8 @@ class HypothesisAgent:
         if getattr(self,'costeer_enabled',False):
             from .costeer_development import develop
             costeer = develop(self.client,d.get('hypothesis',''),'',self._prompt_ds,
+                intent={"expected_window":getattr(self,"requested_window",None),"research_intent":getattr(self,"requested_intent",""),"target_family":getattr(self,"_prompt_family",""),
+                        "hypothesis":d.get("hypothesis",""),"family":(d.get("params") or {}).get("family",""),"params":d.get("params") or {}},
                 context='请实现原假设，保持方向、字段与交易设计。参考表达式 '+str(d['expression'])+
                 '\n'+str(getattr(self,'costeer_context','')),cancelled=self.costeer_cancelled)
             if not costeer['accepted']:
@@ -905,6 +946,8 @@ class HypothesisAgent:
         self._prompt_family = target_family or None
         ctx = self.build_context(rejection_log_rows, query=query,
                                  prior_candidates=prior_candidates)
+        if getattr(self,"requested_intent","") or getattr(self,"requested_window",None):
+            ctx += "\n本次研究意图与回看窗口：" + str(getattr(self,"requested_intent","")) + "；" + str(getattr(self,"requested_window",None) or "未指定")
         if getattr(self,"costeer_enabled",False):
             ctx += "\n研究来源，仅用于形成假设，禁止据此判断收益或放宽合同：" + self.costeer_context[:4000]
         if self.generation_contract is not None:

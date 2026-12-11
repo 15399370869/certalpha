@@ -6,6 +6,7 @@ is uncertain, never automatically retried. Evidence/cache writes are isolated.
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -17,9 +18,10 @@ import threading
 import tempfile
 import uuid
 
+from .mine_receipt import EVALUATED, MineFactorReceipt
 
 READ_ACTIONS = frozenset({
-    'costeer_factor',
+    "market_reconciliation", "read_market_evidence",
     'reply', 'search_papers', 'random_paper', 'fetch_url', 'download_paper_pdf',
     'read_paper_section', 'locate_paper_quotes', 'list_factor_history',
     'search_runs', 'get_run_detail', 'get_run_evaluation',
@@ -48,6 +50,56 @@ class WorkflowError(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class StepTools:
+    actions: frozenset[str]
+    plan_step: tuple | None = None
+
+    def require(self, action):
+        if not isinstance(action, str) or action not in self.actions:
+            raise WorkflowError(f"本步骤禁止使用 {action}；请核对本轮操作与计划批准状态")
+
+    def prompt(self):
+        return "本步骤可调用的 action 仅限 " + ", ".join(sorted(self.actions))
+
+    def develop(self, *args, **kwargs):
+        from .costeer_development import develop
+        self.require("costeer_factor")
+        return develop(*args, **kwargs)
+
+
+def step_tools(role, operation, *, as_of=None, workflow=None):
+    reply = frozenset({"reply"})
+    if as_of is not None:
+        return StepTools(reply)
+    if role == "strategy":
+        return StepTools(reply | {"assess_strategy"})
+    develop = frozenset({"costeer_factor"}) if operation == "revise" else frozenset()
+    if role == "factor-iteration":
+        # Evidence is bound by the server and delivered in the prompt.
+        return StepTools(reply | develop)
+    if role != "main":
+        return StepTools(reply)
+    if workflow is None:
+        # Standalone CLI uses the existing explicit naming and per-turn guards.
+        return StepTools(READ_ACTIONS | EFFECT_ACTIONS | develop)
+    with workflow.lock:
+        state = workflow.state
+        if state["stage"] in ("explore", "plan"):
+            return StepTools(READ_ACTIONS | develop | {"propose_plan"})
+        approval = state.get("approval") or {}
+        if (state["stage"] != "implement" or not approval.get("plan_hash")
+                or approval["plan_hash"] != state["plan_hash"] or approval.get("version") != state["version"]):
+            return StepTools(READ_ACTIONS)
+        step = next((s for s in state["steps"] if s["status"] != "succeeded"), None)
+        if step is None:
+            return StepTools(READ_ACTIONS | {"finish_implementation"})
+        if step["status"] != "pending":
+            return StepTools(READ_ACTIONS)
+        return StepTools(READ_ACTIONS | {step["command"]["action"]},
+                         (state["task_id"],state["version"],state["plan_hash"],step["index"]))
+
+
 def now():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
@@ -59,6 +111,39 @@ def digest(value):
 
 def file_hash(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def verified_experiment(receipt, workspace, command):
+    """Compare producer digests with the bytes offered for this reserved step."""
+    if not receipt.artifacts and receipt.execution_status != "completed":
+        return []
+    if not re.fullmatch(r"chat_[0-9a-f]{8}", receipt.run_id or ""):
+        raise WorkflowError("实验编号无效")
+    run_dir = workspace.resolve() / receipt.run_id
+    artifacts = []
+    snapshot = None
+    seen = set()
+    for bound in receipt.artifacts:
+        path = Path(bound.path).resolve()
+        if path.parent != run_dir or path in seen or not path.is_file():
+            raise WorkflowError("实验回执文件缺失、重复或与实验编号不一致")
+        seen.add(path)
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != bound.sha256:
+            raise WorkflowError("实验产物指纹不符：" + path.name)
+        if path.name == "report_snapshot.json":
+            snapshot = json.loads(raw)
+        artifacts.append(dict(path=str(path), sha256=bound.sha256, kind="experiment"))
+    if not isinstance(snapshot, dict) or snapshot.get("runId") != receipt.run_id:
+        raise WorkflowError("实验回执缺少对应的报告快照")
+    if receipt.execution_status == "completed" and not (
+            receipt.evaluation_result in EVALUATED and snapshot.get("status") == receipt.evaluation_result
+            and snapshot.get("exitCode") == 0 and snapshot.get("execution_state") == "succeeded"
+            and snapshot.get("evaluated") is True and snapshot.get("kind") == "prescreen"
+            and isinstance(snapshot.get("factor"), dict)
+            and snapshot["factor"].get("expression") == command["expression"]):
+        raise WorkflowError("报告快照与预筛回执不一致")
+    return artifacts
 
 
 def publish_file(source, destination, expected_hash):
@@ -303,7 +388,7 @@ class ChatWorkflow:
             self._save()
             return self.snapshot()
 
-    def execute(self, cmd, invoke, *, cancelled=lambda: False, evidence_paths=lambda: []):
+    def execute(self, cmd, invoke, *, cancelled=lambda: False, expected_step=None):
         command = canonical_command(cmd)
         with self.lock:
             self._check_storage()
@@ -311,6 +396,9 @@ class ChatWorkflow:
             if self.state['stage'] != 'implement' or approval.get('plan_hash') != digest(self.state['plan']):
                 raise WorkflowError('执行未获当前计划批准，请先完成 Explore / Plan')
             next_step = next((s for s in self.state['steps'] if s['status'] != 'succeeded'), None)
+            if expected_step is not None and (not next_step or expected_step != (
+                    self.state["task_id"], self.state["version"], self.state["plan_hash"], next_step["index"])):
+                raise WorkflowError("本次模型调用对应的计划步骤已变化")
             if not next_step or next_step['command'] != command:
                 raise WorkflowError('工具或参数不属于当前待执行步骤；已完成步骤不可重复执行')
             if next_step['status'] != 'pending':
@@ -325,14 +413,16 @@ class ChatWorkflow:
             self._event('step_started')
             self._save()  # no effect unless the reservation is durable
         try:
-            result = str(invoke(command))
+            response = invoke(command)
+            receipt = response if isinstance(response, MineFactorReceipt) else None
+            result = receipt.message if receipt else str(response)
             action = command['action']
             if action == 'gen_strategy_code':
                 ok = result.startswith('[回测代码已生成]')
             elif action == 'save_digest':
                 ok = result.startswith('已保存:')
             elif action == 'mine_factor':
-                ok = bool(re.search(r'\[挖掘结果\] status=(success|rejected|needs_revision)\b', result))
+                ok = receipt is not None and receipt.execution_status == "completed"
             elif action == 'assess_financial_entailment':
                 ok = result.startswith('[金融NLI+确定性规则结果]')
             elif action == 'run_truncation_demo':
@@ -345,13 +435,15 @@ class ChatWorkflow:
                     if p.is_file() and str(p.resolve()) not in before:
                         artifacts.append({'path': str(p.resolve()), 'sha256': file_hash(p)})
             if action == 'mine_factor':
-                for p in evidence_paths():
-                    p = Path(p).resolve()
-                    if not p.is_relative_to(self.root.parent.parent.resolve()) or not p.is_file():
-                        raise WorkflowError('实验回执路径不在工作区或文件不存在')
-                    artifacts.append({'path': str(p), 'sha256': file_hash(p), 'kind': 'experiment'})
-                if not artifacts:
-                    ok = False
+                if receipt:
+                    with self.lock:
+                        next_step["execution_receipt"] = receipt.record()
+                    try:
+                        artifacts.extend(verified_experiment(receipt, self.root.parent.parent, command))
+                    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                        raise WorkflowError(f"实验回执文件无法核验：{exc}") from exc
+                else:
+                    result = "预筛缺少结构化执行回执"
             if action in ('gen_strategy_code', 'save_digest') and not artifacts:
                 ok = False
             with self.lock:

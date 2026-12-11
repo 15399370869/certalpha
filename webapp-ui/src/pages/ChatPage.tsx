@@ -1,3 +1,4 @@
+import { ChatInspection } from '../components/ChatInspection'
 import { ResearchSubagents, type ChildRole } from '../components/ResearchSubagents'
 
 import {ObservationLinks} from '../components/ObservationLinks'
@@ -8,7 +9,7 @@ import { streamConnected, subscribeWorkspace } from '../lib/workspaceEvents'
 // 实时: 轮询会话快照(1.2s); 事件流仅做展示不入历史(与 Hermes stream_events 同纪律)
 import { MessageSquare, BookOpenText, Bot, Check, ChevronRight, CircleUser, FileCode2, FlaskConical, FolderPlus, Loader2, Pencil, Send, Settings2, ShieldCheck, Square, Trash2, Wrench, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ObservationRef, ChatProgressRecord, ChatEvent, ChatGroupRow, ChatMessage, ChatSnapshot, ChatSessionRow, FactorEvidenceGrade, FactorLifecycle } from '../lib/api'
+import type { FactorTurnOptions, ObservationRef, ChatProgressRecord, ChatEvent, ChatGroupRow, ChatMessage, ChatSnapshot, ChatSessionRow, FactorEvidenceGrade, FactorLifecycle } from '../lib/api'
 import { api } from '../lib/api'
 import { sortSessions, activityLabel, shouldSendOnEnter, ATTACHMENT_ACCEPT } from '../lib/chatExperience'
 import { LoadingBlock } from '../components/LoadingBlock'
@@ -23,6 +24,8 @@ import { ChatWorkflow } from '../components/ChatWorkflow'
 import ChatMemoryPanel from '../components/ChatMemoryPanel'
 import type { WorkflowAction } from '../lib/api'
 import { AssistantAnswer } from '../components/AssistantAnswer'
+import { AnnotatedMessage } from '../components/AnnotatedMessage'
+import type { ChatNote, NoteAnchor } from '../lib/api'
 import { replyContext } from '../lib/answerPresentation'
 import type { AnswerSource } from '../lib/answerPresentation'
 import { TruncationReport } from '../components/TruncationReport'
@@ -105,6 +108,8 @@ export function ChatPage() {
   const [mode, setMode] = useState<ChatMode>('ai')
   const [advancedChild, setAdvancedChild] = useState<ChildRole | null>(null)
   const composerRef = useRef<HTMLTextAreaElement>(null)
+  const [developDraft, setDevelopDraft] = useState(false)
+  const [factorOptions, setFactorOptions] = useState<FactorTurnOptions>({operation:'explain',dataSource:'csmar',universe:'hs300'})
   const [child, setChild] = useState<ChildRole | null>(null)
   const [draftRef,setDraftRef]=useState(()=>sessionStorage.getItem(DRAFT_KEY)||freshDraft())
   const [observations,setObservations]=useState<ObservationRef[]>(()=>restoreDraft(sessionId||draftRef).refs)
@@ -314,16 +319,27 @@ export function ChatPage() {
     setReadingAttachments(false)
   }
 
-  const send = async (text?: string, regenerate = false, approvedContinuation = false) => {
+  const send = async (text?: string, regenerate = false, approvedContinuation = false, factorAction?: {message:ChatMessage; latest:boolean}, continuation?:FactorTurnOptions) => {
     if (workflowBusyRef.current && !approvedContinuation) return
     const msg = (text ?? input).trim()
     if ((!msg && attachments.length === 0) || sendingRef.current || readingAttachmentsRef.current || running) return
-    const priorUser = [...(snap?.messages ?? [])].reverse().find(m => m.role === 'user')
-    const role = regenerate ? (text === priorUser?.text && !approvedContinuation ? priorUser?.childRole : undefined) : (child ?? undefined)
+    const priorUser = factorAction?.message ?? [...(snap?.messages ?? [])].reverse().find(m => m.role === 'user')
+    const role = regenerate ? (text === priorUser?.text && !approvedContinuation ? priorUser?.childRole : undefined) : (continuation ? 'factor-iteration' : child ?? undefined)
+    const original = priorUser?.factorTurn
+    const latestOptions: FactorTurnOptions = {operation:original?.operation ?? 'explain',
+      dataSource:original?.dataSource ?? 'csmar', universe:original?.universe ?? 'hs300', feedbackRunId:original?.feedbackRunId}
+    const mainOperation = !role && !asOf && !snap?.pit_as_of && !strategyMode && !snap?.strategyTask &&
+      (regenerate ? !approvedContinuation && priorUser?.text === msg && priorUser.mainOperation === 'revise' : developDraft)
+      ? 'revise' : undefined
+    const factorTurn = role !== 'factor-iteration' ? undefined : regenerate
+      ? (factorAction?.latest ? latestOptions : priorUser?.id ? {replayMessageId:priorUser.id} : undefined) : continuation ?? factorOptions
     if (role && (asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask || (!regenerate && attachments.length))) {
       setErr('请在普通研究对话中使用子智能体，并先移除附件或退出子智能体。'); return
     }
-    const submittedRefs = regenerate ? (text===lastQuestion(snap?.messages??[]) ? [...(snap?.messages??[])].reverse().find(m=>m.role==='user')?.observationRefs??[] : []) : observations
+    let submittedRefs = observations
+    if (regenerate && !factorAction?.latest) {
+      submittedRefs = role === 'factor-iteration' ? [] : (text === priorUser?.text ? priorUser?.observationRefs ?? [] : [])
+    }
     if(submittedRefs.length && (asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask)){setErr('当前主线时点或策略范围不接受问股观察');return}
     const strategyTask = snap?.strategyTask?.parameters
     sendingRef.current = true
@@ -362,15 +378,17 @@ export function ChatPage() {
       // Explicit choice, existing session, then provider default; never list order.
       const effective = selectedModel || undefined
       // §6.3 requestId: 同文本重试复用编号 —— 服务端命中缓存直接回放, 不重复执行
-      const requestKey = JSON.stringify([sessionId, msg, effective, role, strategyTask, asOf, submittedRefs, attachments.map((a) => ({ name: a.name, originalChars: a.originalChars }))])
+      const requestKey = JSON.stringify([sessionId, msg, effective, role, factorTurn, mainOperation, strategyTask, asOf, submittedRefs, attachments.map((a) => ({ name: a.name, originalChars: a.originalChars }))])
       const rid = !regenerate && reqRidRef.current?.msg === requestKey
         ? reqRidRef.current.rid
         : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
       reqRidRef.current = { rid, msg: requestKey }
       // §6.3 attachments 作为独立字段发送，PIT 模式下前后端均拒绝
       const s = await api.chatSend(sessionId, msg, effective, rid, strategyTask, asOf ? asOf + 'T00:00:00+08:00' : undefined,
-        !regenerate && attachments.length ? attachments : undefined, submittedRefs, sessionId || draftRef, role)
+        !regenerate && attachments.length ? attachments : undefined, submittedRefs, sessionId || draftRef, role, factorTurn, mainOperation)
+      if (!regenerate && role === 'factor-iteration') setFactorOptions(v=>({dataSource:v.dataSource,universe:v.universe,operation:'explain'}))
       if (!regenerate) {setObservations([]);localStorage.removeItem(DRAFT_KEY+(sessionId||draftRef))}
+      setDevelopDraft(false)
       reqRidRef.current = null
       setSessionId(s.id)
       localStorage.setItem(SID_KEY, s.id)
@@ -416,6 +434,16 @@ export function ChatPage() {
     if (pendingChatPrompt && !sending) {
       const p = pendingChatPrompt
       setPendingChatPrompt(null)
+      if (typeof p !== 'string') {
+        setChild('factor-iteration')
+        setDevelopDraft(false)
+        setFactorOptions(p)
+        setInput('相对父版本，这次修改验证了什么？')
+        if (!running && !attachments.length && !readingAttachments && !workflowBusy && !asOf && !snap?.pit_as_of && !strategyMode && !snap?.strategyTask) {
+          void send('相对父版本，这次修改验证了什么？',false,false,undefined,p)
+        } else composerRef.current?.focus()
+        return
+      }
       setInput(p)
       // 用 setTimeout 等 send 函数和 input state 都就绪
       setTimeout(() => send(p), 100)
@@ -441,6 +469,8 @@ export function ChatPage() {
     localStorage.removeItem(SID_KEY)
     setSessionId('')
     setChild(null)
+    setDevelopDraft(false)
+    setFactorOptions({operation:'explain',dataSource:'csmar',universe:'hs300'})
     setAdvancedChild(null)
     setDraftRef(freshDraft())
     setSnapshotState('ready')
@@ -455,8 +485,12 @@ export function ChatPage() {
   }
 
   const openSession = (sid: string) => {
-    if (sendingRef.current || sid === sessionId) return
+    if (sendingRef.current) return
+    setShowSessions(false)
+    if (sid === sessionId) return
     setChild(null)
+    setDevelopDraft(false)
+    setFactorOptions({operation:'explain',dataSource:'csmar',universe:'hs300'})
     setAdvancedChild(null)
     setDraftRef(freshDraft())
     setSnapshotState('loading')
@@ -674,7 +708,7 @@ export function ChatPage() {
               <span className="text-muted">子智能体</span>
               {([['factor-iteration','因子迭代'],['stock-inquiry','问股票']] as const).map(([role,label]) =>
                 <button type="button" key={role} aria-pressed={child === role} disabled={sending || !!running || !!asOf || !!snap?.pit_as_of || strategyMode || attachments.length > 0}
-                  onClick={() => {setChild(role); setErr(''); composerRef.current?.focus()}}
+                  onClick={() => {if (role === 'factor-iteration' && role !== child) {const prior=[...(snap?.messages??[])].reverse().find(m=>m.childRole===role && m.factorTurn)?.factorTurn; setFactorOptions({operation:'explain',dataSource:prior?.dataSource??'csmar',universe:prior?.universe??'hs300'})} setDevelopDraft(false); setChild(role); setErr(''); composerRef.current?.focus()}}
                   className={`rounded-full border px-3 py-1 focus-visible:outline-brand disabled:opacity-50 ${child === role ? 'border-brand bg-brand/10 text-brand' : 'border-line text-ink hover:border-brand'}`}>{label}</button>)}
               {child && <>
                 <button type="button" disabled={sending || !!running} className="text-muted underline" onClick={() => setChild(null)}>返回普通对话</button>
@@ -682,7 +716,18 @@ export function ChatPage() {
               </>}
             </nav>}
           <ObservationLinks refs={observations} remove={sending ? undefined : id=>setObservations(xs=>xs.filter(x=>x.taskId!==id))}/>
-          {child && <p role="status" className="text-xs text-muted">{child === 'factor-iteration' ? '当前由因子迭代回答。描述想检验的假设，或继续修改上一条候选表达式。默认参考 CSMAR 沪深300 实验。' : '当前由问股票回答。输入股票简称或六位代码，可继续追问走势、风险或基本面。'}</p>}
+          {!child && !strategyMode && !asOf && !snap?.pit_as_of && !snap?.strategyTask &&
+            (!snap?.workflow || ['explore','plan'].includes(snap.workflow.stage)) &&
+            <label className="text-xs"><input type="checkbox" checked={developDraft} disabled={sending || !!running}
+              onChange={e=>setDevelopDraft(e.target.checked)}/> 本轮允许 Co-STEER 开发因子草稿</label>}
+          {child === 'factor-iteration' && factorOptions.feedbackRunId && <p className="text-xs">本轮引用子实验 {factorOptions.feedbackRunId}</p>}
+          {child === 'factor-iteration' && <fieldset disabled={sending || !!running} className="flex flex-wrap gap-3 text-xs">
+            <legend>因子迭代 · 本轮操作</legend>
+            {(['explain','revise'] as const).map(op=><label key={op}><input type="radio" name="factor-operation" checked={factorOptions.operation===op} onChange={()=>setFactorOptions(v=>({...v,operation:op}))}/> {op==='explain'?'只解释':'修改草稿'}</label>)}
+            <label>数据源 <select aria-label="数据源" value={factorOptions.dataSource} onChange={e=>setFactorOptions(v=>({...v,dataSource:e.target.value as FactorTurnOptions['dataSource'],universe:e.target.value==='static'?'hs300':v.universe}))}><option value="csmar">CSMAR</option><option value="static">本地静态</option></select></label>
+            <label>股票池 <select aria-label="股票池" value={factorOptions.universe} onChange={e=>setFactorOptions(v=>({...v,universe:e.target.value as FactorTurnOptions['universe']}))}><option value="hs300">{factorOptions.dataSource==='static'?'沪深300静态快照':'沪深300'}</option>{factorOptions.dataSource==='csmar' && <><option value="zz1000">中证1000</option><option value="a500">中证A500</option><option value="all">全市场</option></>}</select></label>
+          </fieldset>}
+          {child && <p role="status" className="text-xs text-muted">{child === 'factor-iteration' ? '当前由因子迭代回答。只解释不会生成表达式。选择修改草稿后，可创建候选或修订同一股票池和数据源下的上一版。' : '当前由问股票回答。输入股票简称或六位代码，可继续追问走势、风险或基本面。'}</p>}
           <textarea
             ref={composerRef}
             value={input}
@@ -970,6 +1015,8 @@ export function ChatPage() {
       </aside>
 
       {/* 主区: 空状态 = 居中问好+大输入框; 有对话 = 时间线+底部输入 */}
+      <div className="chat-content-column">
+      {sessionId && <ChatInspection key={sessionId+'|'+asOf} sessionId={sessionId} asOf={asOf}/>}
       {sessionId && !snap ? (
         <div className="chat-session-gate">
           {snapshotState === 'error' ? <div className="load-error" role="alert"><span>无法读取这条对话，历史内容尚未加载。</span><button type="button" onClick={() => { setSnapshotState('loading'); setSnapshotRetry(v => v + 1) }}>重新读取对话</button></div> : <LoadingBlock label="正在读取对话内容" />}
@@ -1116,13 +1163,25 @@ export function ChatPage() {
             {lifecycle && <FactorLifecycleCard lifecycle={lifecycle} />}
             {items.map((it, i) =>
               it.kind === 'msg'
-                ? <div key={`m${i}`} id={it.m.id ? `msg-${it.m.id}` : undefined} data-mid={it.m.id || undefined}>
-                    <MessageBubble m={it.m} pending={sending && it.m.role === 'user' && it.m.ts === pendingMessageTs}
+                ? <div key={`${sessionId}:${it.m.id || i}`} id={it.m.id ? `msg-${it.m.id}` : undefined} data-mid={it.m.id || undefined}>
+                    <MessageBubble m={it.m} sid={snap?.id || ''} readOnly={!!snap?.pit_as_of} onNote={note => {
+                      setSnap(current => !current || current.id !== snap?.id ? current : {...current,
+                        messages: current.messages.map(msg => msg.id !== it.m.id ? msg : {...msg,
+                          notes: [...(msg.notes ?? []).filter(n => n.id !== note.id), note]})})
+                    }} pending={sending && it.m.role === 'user' && it.m.ts === pendingMessageTs}
                       context={replyContext(it.m, snap?.messages ?? [], snap?.events ?? [])}
                       latestExpression={candidateExpression}
                       latestGrade={lifecycle?.evidence_grade}
                       onSendToLab={(expression) => sendToLab(expression, 'AI 对话因子')}
                       onGenCode={genCodeFromExpr} />
+                    {it.m.role === 'user' && it.m.childRole === 'factor-iteration' && it.m.id &&
+                      <div className="mt-1 flex justify-end gap-3 pr-6 text-xs text-muted">
+                        <button disabled={running || sending || readingAttachments || workflowBusy || !it.m.factorMaterials}
+                          title={it.m.factorMaterials ? '使用当时保存的材料' : '此轮没有保存原始材料'}
+                          onClick={() => {void send(it.m.text,true,false,{message:it.m,latest:false})}}>用原材料重试</button>
+                        <button disabled={running || sending || readingAttachments || workflowBusy}
+                          onClick={() => {void send(it.m.text,true,false,{message:it.m,latest:true})}}>按最新材料重新分析</button>
+                      </div>}
                   </div>
                 : it.kind === 'progress' ? <ChatProgress key={it.p.id} record={it.p} />
                 : <EventLine key={`e${i}`} ev={it.e} model={snap?.model} />,
@@ -1146,6 +1205,7 @@ export function ChatPage() {
           </div>
         </Panel>
       )}
+      </div>
 
       <ResearchSubagents key={sessionId || draftRef} parentRef={sessionId || draftRef} active={advancedChild} observations={asOf || snap?.pit_as_of || strategyMode || snap?.strategyTask ? [] : observations}
         close={() => setAdvancedChild(null)} settings={() => { setAdvancedChild(null); setSettingsOpen(true) }}
@@ -1154,6 +1214,8 @@ export function ChatPage() {
           if(ref) setObservations(xs=>xs.some(x=>x.taskId===ref.taskId)?xs:[...xs,ref])
           setInput(previous => [previous, text].filter(Boolean).join('\n\n'))
           setChild(null)
+          setDevelopDraft(false)
+          setFactorOptions({operation:'explain',dataSource:'csmar',universe:'hs300'})
           setAdvancedChild(null)
         }} />
       {memoryOpen && sessionId && (
@@ -1219,8 +1281,11 @@ export function ChatPage() {
   )
 }
 
-function MessageBubble({ m, pending = false, context, latestExpression, latestGrade, onSendToLab, onGenCode }: {
+function MessageBubble({ m, sid, readOnly, onNote, pending = false, context, latestExpression, latestGrade, onSendToLab, onGenCode }: {
   m: ChatMessage
+  sid: string
+  readOnly: boolean
+  onNote: (note: ChatNote) => void
   pending?: boolean
   context: { question: string; sources: AnswerSource[] }
   latestExpression?: string
@@ -1229,6 +1294,8 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
   onGenCode: (expression: string) => void
 }) {
   const expressions = extractExpressions(m.text)
+  const annotate = (body: React.ReactNode, view: NoteAnchor['view']) => m.id && sid && !pending
+    ? <AnnotatedMessage key={view} message={m} sid={sid} view={view} onNote={onNote} readOnly={readOnly}>{body}</AnnotatedMessage> : body
   const [choice, setChoice] = useState('')
   const expression = expressions.includes(choice) ? choice : expressions[0]
   const normalized = (value?: string) => (value ?? '').replace(/\s+/g, '')
@@ -1238,8 +1305,9 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
       <div className="flex justify-end">
         <div className="flex max-w-[78%] items-start gap-2">
           <div className={`whitespace-pre-wrap rounded-lg rounded-tr-sm border px-3.5 py-2 text-sm leading-relaxed ${pending ? 'chat-pending-message' : 'border-brand-dim/50 bg-brand/10 text-ink'}`}>
+            {m.factorTurn && <details className="mb-1 text-xs"><summary>{m.factorTurn.operation==='revise'?'修改草稿':'只解释'} · {m.factorTurn.dataSource.toUpperCase()} · {m.factorTurn.universe.toUpperCase()}</summary>上一版公式：<code>{m.factorTurn.previousExpression || '无'}</code></details>}
             {m.childRole && <div className="mb-1 text-xs font-medium text-brand">发给{m.childRole === 'factor-iteration' ? '因子迭代' : '问股票'}</div>}
-            {m.text}
+            {annotate(m.text, 'plain')}
             <ObservationLinks refs={m.observationRefs??[]} />
             {pending && <div className="mt-2 flex items-center gap-1.5 text-xs" role="status"><Loader2 size={12} className="animate-spin" aria-hidden />发送中… <time dateTime={m.ts}>{new Date(m.ts).toLocaleTimeString('zh-CN', { hour12: false })}</time></div>}
           </div>
@@ -1260,8 +1328,16 @@ function MessageBubble({ m, pending = false, context, latestExpression, latestGr
           }`}>
             {m.childRole && <div className="mb-2 text-xs font-medium text-brand">{m.childRole === 'factor-iteration' ? '因子迭代' : '问股票'}</div>}
             {m.childRole === 'stock-inquiry' && <ObservationLinks refs={m.observationRefs??[]} />}
+            {m.factorEvidence?.map(e => <details key={e.id} className="my-2 text-xs">
+              <summary>查看实验 {e.number} 的依据 · {e.row.name || e.row.run_id}</summary>
+              <p>{e.universe} · {e.row.metric_start || '起始日待补全'} 至 {e.row.metric_end || '结束日待补全'}</p>
+              <p>实验编号 {e.row.run_id} · 材料截至 {e.asOf}</p>
+              <p>RankIC {e.row.rankic ?? '待补全'} · ICIR {e.row.icir ?? '待补全'}</p>
+              <code>{e.row.expression}</code>
+              <details><summary>冻结记录与校验值</summary><pre className="whitespace-pre-wrap break-all">{JSON.stringify(e,null,2)}</pre></details>
+            </details>)}
             {m.costeer && <details className="my-2"><summary>Co-STEER 表达式开发记录</summary><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(m.costeer,null,2)}</pre></details>}
-            {isErr ? <div className="whitespace-pre-wrap">{m.text}</div> : <AssistantAnswer text={m.text} question={context.question} sources={context.sources} model={m.model} repliedAt={m.ts} />}
+            {isErr ? annotate(<div className="whitespace-pre-wrap">{m.text}</div>, 'plain') : <AssistantAnswer annotate={annotate} text={m.text} question={context.question} sources={context.sources} model={m.model} repliedAt={m.ts} />}
             {m.model && !isErr && (
               <div className="mt-1.5 border-t border-line/60 pt-1 font-mono text-xs text-muted">
                 {m.model === 'tool_result' ? '系统工具记录' : m.model}

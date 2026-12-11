@@ -151,7 +151,7 @@ def test_chat_stops_before_subprocess(monkeypatch):
     run=Mock(side_effect=AssertionError('must not launch'))
     monkeypatch.setattr(subprocess,'run',run)
     out=tools.mine_factor('rank(close)',name='test')
-    assert '挖掘未执行' in out and '合成' in out
+    assert out.execution_status == 'not_executed' and '合成' in out.message
     run.assert_not_called()
 
 
@@ -160,7 +160,7 @@ def test_csmar_does_not_inherit_static_cache_demo_fallback(monkeypatch):
     tools=_Tools.__new__(_Tools); tools.sources=[]; tools.demo_fallback=True
     gate=Mock(return_value={'allowed':False,'reason':'required data check'})
     monkeypatch.setattr('certalpha.paper_data_gate.check_paper_data',gate)
-    assert '挖掘未执行' in tools.mine_factor('rank(close)',data_source='csmar')
+    assert tools.mine_factor('rank(close)',data_source='csmar').execution_status == 'not_executed'
     assert gate.call_args.kwargs['demo'] is False
 
 

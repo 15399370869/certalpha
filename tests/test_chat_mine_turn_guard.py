@@ -34,8 +34,9 @@ class ScriptedClient:
 
 
 def rejected_result():
-    return ("[挖掘结果] status=rejected mode=prescreen\n"
-            "[判定说明] 预筛拒绝: ICIR=0.205 < 0.3")
+    from certalpha.mine_receipt import MineFactorReceipt
+    return MineFactorReceipt("completed", "rejected", "chat_abcd1234", (), "独立展示文案")
+
 
 
 # M1: LLM 自造名称 / 用户没写名称 → 不得执行。

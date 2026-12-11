@@ -17,6 +17,7 @@ RUN = ROOT / "certalpha_runs/tsfresh_stability_search_20261023/v1"
 METHOD = ROOT / "profiles/pku_certalpha/tsfresh_forward_method_addendum_v1.json"
 
 
+@pytest.mark.history
 def test_frozen_forward_contract_binding():
     contract = verify_contract(RUN / "prospective_forward_contract.json", model_dir=RUN)
     method = json.loads(METHOD.read_text(encoding="utf-8"))

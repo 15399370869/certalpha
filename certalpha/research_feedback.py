@@ -39,6 +39,7 @@ class ResearchFeedback:
     operator_usage: list[str] = field(default_factory=list)
     implementation_status: str = "unknown"
     research_status: str = "not_evaluated"
+    branch_feedback: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if self.metrics and self.observed_metrics and self.metrics != self.observed_metrics:
@@ -103,6 +104,7 @@ class ResearchFeedback:
             "candidate_id": self.candidate_id, "expression": self.expression[:2000],
             "stage": self.stage, "failure_stage": self.failure_stage, "failure_type": self.failure_type,
             "baseline_id": self.baseline_id,
+            **({"branch_feedback":self.branch_feedback} if self.partition=="exploration" and self.branch_feedback else {}),
             "baseline_pool_hash": self.baseline_pool_hash,
             "failure_category": self.failure_category,
             "metric_definitions": self.metric_definitions if self.partition == 'exploration' else {},

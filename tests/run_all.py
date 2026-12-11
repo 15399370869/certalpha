@@ -8,13 +8,13 @@
 """
 from __future__ import annotations
 
-import glob
+import argparse
+import tempfile
 import hashlib
 import importlib.metadata
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -31,14 +31,24 @@ INVENTORY_PATH = HERE / "test_inventory.json"
 LOCK_PATH = PKG_ROOT / "requirements.lock"
 PYPROJECT_PATH = PKG_ROOT / "pyproject.toml"
 REQUIRED_PYTHON = (3, 12)
+# Its __main__ starts the child HTTP fixture and requires arguments from pytest.
+PYTEST_ENTRYPOINT_FILES = {"test_chat_request_recovery.py"}
 CORE_FULL_TESTS = {"test_csmar_loader.py", "test_pku_csmar_isolation.py"}
 
-os.chdir(HERE)
 sys.path.insert(0, str(PKG_ROOT))
 
-TESTS = sorted(Path(p).name for p in glob.glob("test_*.py"))
+TESTS = sorted(Path(p).name for p in HERE.glob("test_*.py"))
 SUMMARY_RE = re.compile(r"汇总:\s*(\d+)\s*/\s*(\d+)")
-PYTEST_PASS_RE = re.compile(r"(?:^|\n)\s*(\d+)\s+passed(?:[,\s]|$)")
+PYTEST_OUTCOME = re.compile(r"(\d+) (passed|failed|errors?|skipped|deselected|xfailed|xpassed)\b")
+OFFLINE_FILES = ["test_multifactor_attribution.py", "test_diagnostics_ranking.py", "test_factor_exposure.py", "test_suite_gate.py"]
+HISTORY_FILES = [
+    "test_multifactor_attribution_history.py",
+    "test_tsfresh_candidate_population.py",
+    "test_tsfresh_forward_contract.py::test_frozen_forward_contract_binding",
+    "test_project_lookahead_certification.py::test_current_inventory_blocks_blanket_claim",
+]
+INPUTS = {"pytest_config_sha256": PKG_ROOT / "pytest.ini",
+          "synthetic_cost_fixture_sha256": HERE / "fixtures/cost_ledger_synthetic_v1.json"}
 
 
 def _sha256(path: Path) -> str:
@@ -51,6 +61,21 @@ def _sha256(path: Path) -> str:
 
 def parse_summary(stdout: str) -> dict | None:
     """从最后一条 JSON 汇总解析完整状态；中文旧格式仅作兼容回退。"""
+    # pytest places all counts on one final summary line (including skip/deselect).
+    pytest_result = None
+    for line in reversed(stdout.splitlines()):
+        line = line.strip("= ").strip()
+        if not re.match(r"^\d+ (?:passed|failed|errors?|skipped|deselected|xfailed|xpassed|warnings?)\b", line):
+            continue
+        counts = dict((k, int(v)) for v,k in PYTEST_OUTCOME.findall(line))
+        if counts:
+            passed = counts.get("passed", 0)
+            skipped = sum(counts.get(k, 0) for k in ("skipped","deselected","xfailed","xpassed"))
+            pytest_result = dict(passed=passed,total=sum(counts.values()),skipped=skipped,static_only=False,
+                                 status="pass" if passed and passed == sum(counts.values()) else "partial")
+            if pytest_result["status"] != "pass":
+                return pytest_result
+            break
     for raw in reversed(stdout.splitlines()):
         raw = raw.strip()
         if not raw.startswith("{"):
@@ -74,12 +99,7 @@ def parse_summary(stdout: str) -> dict | None:
         return {"passed": passed, "total": total,
                 "status": "pass" if passed == total else "fail",
                 "static_only": False, "skipped": 0}
-    pytest_matches = list(PYTEST_PASS_RE.finditer(stdout))
-    if pytest_matches:
-        passed = int(pytest_matches[-1].group(1))
-        return {"passed": passed, "total": passed, "status": "pass",
-                "static_only": False, "skipped": 0}
-    return None
+    return pytest_result
 
 
 def _read_lock() -> dict[str, str]:
@@ -154,6 +174,7 @@ def verify_inventory(tests: list[str]) -> tuple[dict | None, list[str]]:
         "requirements_lock_sha256": LOCK_PATH,
         "pyproject_sha256": PYPROJECT_PATH,
     }
+    config_paths.update(INPUTS)
     for key, path in config_paths.items():
         if not path.is_file() or inv.get(key) != _sha256(path):
             errors.append(f"inventory 配置哈希不匹配: {key}")
@@ -174,6 +195,7 @@ def write_inventory(tests: list[str], expected_cases: int) -> dict:
         "core_full_tests": sorted(CORE_FULL_TESTS),
         "test_files": tests,
         "source_sha256": {name: _sha256(HERE / name) for name in tests},
+        **{k:_sha256(p) for k,p in INPUTS.items()},
         "runner_sha256": _sha256(Path(__file__).resolve()),
         "requirements_lock_sha256": _sha256(LOCK_PATH),
         "pyproject_sha256": _sha256(PYPROJECT_PATH),
@@ -217,11 +239,28 @@ def _print_preflight_failure(errors: list[str]) -> int:
 
 
 def main() -> int:
-    refresh_inventory = "--refresh-inventory" in sys.argv[1:]
-    shuffle = "--shuffle" in sys.argv[1:]
-    unknown = [x for x in sys.argv[1:] if x not in {"--refresh-inventory", "--shuffle"}]
-    if unknown:
-        return _print_preflight_failure([f"未知参数: {unknown}"])
+    os.chdir(HERE)
+    parser = argparse.ArgumentParser(description="CertAlpha test suites")
+    parser.add_argument("--suite", choices=("offline", "history", "full"), default="full")
+    parser.add_argument("--refresh-inventory", action="store_true")
+    parser.add_argument("--shuffle", action="store_true")
+    parser.add_argument("--fail-fast", action="store_true")
+    args = parser.parse_args()
+    refresh_inventory, shuffle = args.refresh_inventory, args.shuffle
+    if args.suite != "full":
+        if refresh_inventory or shuffle or args.fail_fast:
+            parser.error("封存、乱序及提前结束选项仅用于 full")
+        files = OFFLINE_FILES if args.suite == "offline" else HISTORY_FILES
+        with tempfile.TemporaryDirectory(prefix="certalpha-test-") as tmp:
+            env = dict(os.environ, PYTHONPATH=str(PKG_ROOT), PYTHONUTF8="1",
+                       PYTHONDONTWRITEBYTECODE="1", CERTALPHA_LOCKS=tmp, PYTEST_ADDOPTS="")
+            proc = subprocess.run([sys.executable, "-m", "pytest", "-o", "addopts=", "-q", *files],
+                                  cwd=HERE, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  encoding="utf8", errors="replace")
+            print(proc.stdout)
+            result = parse_summary(proc.stdout)
+            return int(not (proc.returncode == 0 and result and result["status"] == "pass"
+                            and result["passed"] == result["total"] and result["passed"] > 0 and not result["skipped"]))
 
     runtime_errors = verify_runtime()
     if runtime_errors:
@@ -234,6 +273,8 @@ def main() -> int:
             return _print_preflight_failure(inv_errors)
 
     tests = list(TESTS)
+    if args.fail_fast:
+        tests.sort(key=lambda f: (f not in CORE_FULL_TESTS, f not in OFFLINE_FILES + HISTORY_FILES, f))
     if shuffle:
         import random
         random.SystemRandom().shuffle(tests)
@@ -249,7 +290,7 @@ def main() -> int:
         return _print_preflight_failure([f"测试清单路径 fail-closed: {exc}"])
     log_path = out_dir / ("run_all_" +
                           time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + ".log")
-    log_fh = open(log_path, "w", encoding="utf-8", errors="replace")
+    log_fh = open(log_path, "w", buffering=1, encoding="utf-8", errors="replace")
     _orig_stdout = sys.stdout
     sys.stdout = _Tee(sys.stdout, log_fh)
 
@@ -267,18 +308,37 @@ def main() -> int:
     print(f"[BIND] 执行代码清单(开跑) hash={code_start['hash'][:16]}… "
           f"files={code_start['n_files']} pkg_live={live_start[:16]}…")
 
+    def suite_digest():
+        paths = [*HERE.glob("test_*.py"), *INPUTS.values(), LOCK_PATH, PYPROJECT_PATH, Path(__file__)]
+        return {str(p): _sha256(p) for p in paths}
+
+    temp_root = PKG_ROOT / ".runtime" / "tmp"
+    temp_root.mkdir(parents=True, exist_ok=True)
+    run_locks = tempfile.TemporaryDirectory(prefix="reg-", dir=temp_root)
+    suite_start = suite_digest()
     total_pass = total_cases = total_skipped = 0
     file_results: list[dict] = []
     failed_files: list[str] = []
     static_only_files: list[str] = []
 
     for test_name in tests:
+        if args.fail_fast and sorted(p.name for p in HERE.glob("test_*.py")) != TESTS:
+            failed_files.append("__test_file_set_changed__")
+            print("[STOP] 顶层测试集合在执行期间变化，需要重新核对当前版本")
+            break
+        if args.fail_fast and file_results and len(file_results) % 10 == 0:
+            if suite_digest() != suite_start or execution_code_manifest(PKG_ROOT)["hash"] != code_start["hash"]:
+                failed_files.append("__source_drift_during_run__")
+                print("[STOP] 测试或执行源码已改变，当前运行无法封存")
+                break
         env = os.environ.copy()
         env["PYTHONPATH"] = str(PKG_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+        env.update(TMP=run_locks.name, TEMP=run_locks.name, TMPDIR=run_locks.name)
+        env["PYTEST_ADDOPTS"] = "-o addopts="  # full suite includes slow/history
         env["PYTHONUTF8"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONDONTWRITEBYTECODE"] = "1"  # 审计余项: 禁子进程回写 pyc (树净保全)
-        env["CERTALPHA_LOCKS"] = str(HERE / "_locks_sandbox" / Path(test_name).stem)
+        env["CERTALPHA_LOCKS"] = str(Path(run_locks.name) / Path(test_name).stem)
         # v1.3 确定性换代 (单线程 LightGBM/CatBoost) 后台真实面端到端件耗时 >900s
         # 属预期 (R-R21 §3.1 钉死参数, 速度让位于可复现)。慢件例外集中登记于此,
         # 其余文件仍受 900s 硬门 (防挂死纪律不放宽)。
@@ -287,9 +347,11 @@ def main() -> int:
         # 判定门 (rc/全绿/summary) 一律不变。
         TIMEOUTS = {"test_smoke_nested_synthetic.py": 7200}
         tmo = TIMEOUTS.get(test_name, 900)
+        command = ([sys.executable, "-m", "pytest", "-q", test_name]
+                   if test_name in PYTEST_ENTRYPOINT_FILES else [sys.executable, test_name])
         try:
             run = subprocess.run(
-                [sys.executable, test_name], capture_output=True, text=True,
+                command, capture_output=True, text=True,
                 encoding="utf-8", errors="replace", env=env, timeout=tmo)
             returncode, stdout, stderr = run.returncode, run.stdout, run.stderr
         except subprocess.TimeoutExpired as exc:
@@ -301,7 +363,7 @@ def main() -> int:
         parsed = parse_summary(stdout)
         # 纯 pytest 文件直接执行时可能 rc=0 且零用例、零输出。此时必须
         # 显式交给 pytest 收集，禁止把“没有执行测试”误记为通过。
-        if parsed is None and returncode == 0:
+        if parsed is None and returncode == 0 and test_name not in PYTEST_ENTRYPOINT_FILES:
             try:
                 rerun = subprocess.run(
                     [sys.executable, "-m", "pytest", "-q", test_name],
@@ -352,6 +414,9 @@ def main() -> int:
             if stderr.strip():
                 print("--- stderr (tail) ---")
                 print(_tail(stderr))
+            if args.fail_fast:
+                print(f"[STOP] full regression stopped after {len(file_results)}/{len(tests)} files")
+                break
 
     # 普通运行必须与封存用例数严格一致，防止数据测试未运行却全绿。
     # --refresh-inventory 语义 = 重建基线：用例数以本次全量实测为准（前提仍是
@@ -381,6 +446,8 @@ def main() -> int:
         failed_files.append("__code_recompute_at_end__")
         print(f"[FAIL] 回归结束代码清单复算失败: {exc}")
 
+    if suite_start != suite_digest() or len(file_results) != len(TESTS):
+        failed_files.append("__suite_changed_or_incomplete__")
     if refresh_inventory:
         if failed_files or static_only_files or total_skipped:
             failed_files.append("__inventory_not_updated__")
@@ -393,7 +460,7 @@ def main() -> int:
                 failed_files.append("__inventory_write__")
                 print(f"[FAIL] inventory 写盘失败: {exc}")
 
-    shutil.rmtree(HERE / "_locks_sandbox", ignore_errors=True)
+    run_locks.cleanup()
 
     manifest_path = out_dir / "test_count.json"
 
@@ -448,7 +515,8 @@ def main() -> int:
         }
         cmd = ("python tests/run_all.py"
                + (" --refresh-inventory" if refresh_inventory else "")
-               + (" --shuffle" if shuffle else ""))
+               + (" --shuffle" if shuffle else "")
+               + (" --fail-fast" if args.fail_fast else ""))
         payload = tmf.build_payload(base, started=started_utc, command=cmd)
         tmp = manifest_path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",

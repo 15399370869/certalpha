@@ -26,6 +26,10 @@ import os
 import re
 import sys
 import time
+import tempfile
+import sqlite3
+from contextlib import closing
+from uuid import uuid4
 import zipfile
 from collections import defaultdict
 from datetime import datetime
@@ -160,12 +164,45 @@ def read_member(fn, xm):
 
 
 def ingest_table(name, spec, limit=0):
-    t0 = time.time()
     files = zlist(spec["stem"])
     if not files:
-        return {"error": f"no zip for {spec['stem']}"}
-    tdir = OUT / name
-    tdir.mkdir(parents=True, exist_ok=True)
+        raise ValueError(f"{name} 缺少输入压缩包")
+    if limit < 0:
+        raise ValueError("limit 必须非负")
+    root = OUT
+    if limit:
+        root = Path(tempfile.mkdtemp(prefix=f"{OUT.name}_smoke_", dir=OUT.parent))
+    return _publish_table(root, name, spec, files, limit)
+
+
+def _publish_table(root, name, spec, files, limit):
+    root.mkdir(parents=True, exist_ok=True)
+    target = root / name
+    with tempfile.TemporaryDirectory(prefix=".ingest_", dir=root) as tmp:
+        staged = Path(tmp) / name
+        staged.mkdir()
+        report = _convert_table(staged, name, spec, files, limit)
+        if not report["files"]:
+            raise ValueError(f"{name} 没有可发布的分片")
+        previous = None
+        if target.exists():
+            if any(not p.is_file() or not re.fullmatch(r"(?:[0-9]{4}|ALL)_p[0-9]+\.parquet", p.name) for p in target.iterdir()):
+                raise ValueError(f"{name} 含额外文件，无法自动替换")
+            previous = root / ".ingest_previous" / uuid4().hex / name
+            previous.parent.mkdir(parents=True)
+            target.rename(previous)
+        try:
+            staged.rename(target)
+        except OSError:
+            if previous is not None:
+                previous.rename(target)
+            raise
+    return dict(report, output_root=str(root))
+
+
+def _convert_table(tdir, name, spec, files, limit):
+    t0 = time.time()
+    canonical_header = None
     st = dict(rows_scanned=0, rows_kept=0, rows_dup=0, rows_type_filtered=0,
               rows_int_filtered=0, rows_bad_date=0, dmin=None, dmax=None)
     codes = set()
@@ -205,16 +242,30 @@ def ingest_table(name, spec, limit=0):
             try:
                 hdr_t = [next(it) for _ in range(HEADER_ROWS)]
             except StopIteration:
-                wb.close(); continue
+                wb.close()
+                raise ValueError(f"{f}/{xm} 缺少完整表头")
             hdr = [str(h) if h else f"col{i}" for i, h in enumerate(hdr_t[0])]
+            if len(set(hdr)) != len(hdr):
+                wb.close()
+                raise ValueError(f"{f}/{xm} 存在重名列")
             nmap = {h: i for i, h in enumerate(hdr)}
+            required = set(spec["key"])
+            required.update(x for x in (spec.get("year_col"), spec.get("type_col"),
+                            spec.get("dedup_max"), (spec.get("int_filter") or [None])[0]) if x)
+            if missing := required.difference(hdr):
+                wb.close()
+                raise ValueError(f"{f}/{xm} 缺少必要列 {sorted(missing)}")
+            if canonical_header is None:
+                canonical_header = hdr
+            elif set(hdr) != set(canonical_header):
+                wb.close()
+                raise ValueError(f"{f}/{xm} 与首卷字段不一致")
+            positions = [nmap[col] for col in canonical_header]
             yi = nmap.get(spec["year_col"])
             ti = nmap.get(spec.get("type_col") or "")
             fi_ = nmap.get(spec["int_filter"][0]) if spec.get("int_filter") else None
             fval = spec["int_filter"][1] if spec.get("int_filter") else None
-            ki = [nmap[k] for k in spec["key"] if k in nmap]
-            if len(ki) != len(spec["key"]):
-                print(f"[{name}] !! key 缺列 {set(spec['key'])-set(nmap)} in {xm}")
+            ki = [nmap[k] for k in spec["key"]]
             code_i = next((nmap[c] for c in ("Stkcd", "Stockcode", "StockCode",
                                              "Indexcd") if c in nmap), 0)
             n = 0
@@ -234,7 +285,7 @@ def ingest_table(name, spec, limit=0):
                     print(f"[{name}] {xm} !! 行数超护栏, 跳过 dedup_max 排序", flush=True)
                 rows_iter = _all
             for row in rows_iter:
-                if not row or row[0] is None:
+                if not row or all(v is None for v in row):
                     continue
                 st["rows_scanned"] += 1
                 n += 1
@@ -255,15 +306,18 @@ def ingest_table(name, spec, limit=0):
                 year = yv[:4] if yv != "ALL" else "ALL"
                 b = buf.get(year)
                 if b is None:
-                    buf[year] = b = [hdr, [[] for _ in hdr], set(), 0, 0]
+                    buf[year] = b = [canonical_header, [[] for _ in canonical_header], set(), 0, 0]
                 key = tuple(str(row[j]) if j < len(row) and row[j] is not None else ""
                             for j in ki)
+                if any(not value.strip() for value in key):
+                    wb.close()
+                    raise ValueError(f"{f}/{xm} 第 {n} 行主键为空")
                 if key in b[2]:
                     st["rows_dup"] += 1
                     continue
                 b[2].add(key)
-                for i in range(len(hdr)):
-                    b[1][i].append(row[i] if i < len(row) else None)
+                for i, src in enumerate(positions):
+                    b[1][i].append(row[src] if src < len(row) else None)
                 b[3] += 1
                 st["rows_kept"] += 1
                 codes.add(str(row[code_i]))
@@ -303,8 +357,8 @@ def _num(v):
 
 
 # ---------------- 断言 ----------------
-def assert_A2():
-    tdir = OUT / "IDX_Samples"
+def assert_A2(root=None):
+    tdir = (root or OUT) / "IDX_Samples"
     if not tdir.exists():
         return {"verdict": "SKIP", "why": "IDX_Samples 未摄取"}
     import pandas as pd
@@ -336,8 +390,8 @@ def assert_A2():
             "note": "FAIL→2014-10-17前无基期快照可回放, 向中证/国证索取最近官方成分公告作基锚"}
 
 
-def assert_A3():
-    tdir = OUT / "CHN_Stkmt_ddetails"
+def assert_A3(root=None):
+    tdir = (root or OUT) / "CHN_Stkmt_ddetails"
     if not tdir.exists():
         return {"verdict": "SKIP", "why": "未摄取"}
     yrs = sorted({p.stem.split("_")[0] for p in tdir.glob("*_p*.parquet") if p.stem[:4].isdigit()})
@@ -359,25 +413,47 @@ def main():
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args()
     globals()["DL"] = Path(args.downloads)   # 扫描 zip 的模块级目录随参数走
-    OUT.mkdir(exist_ok=True)
-    man_path = OUT / "manifest.json"
+    if args.limit < 0 or (args.limit and args.verify):
+        ap.error("--limit 适用于限量摄取并须为非负整数")
+    if args.limit:
+        root = Path(tempfile.mkdtemp(prefix=f"{OUT.name}_smoke_", dir=OUT.parent))
+    else:
+        root = OUT
+    root.mkdir(exist_ok=True)
+    with closing(sqlite3.connect(root / ".ingest.lock.sqlite", timeout=1)) as lock:
+        lock.execute("BEGIN IMMEDIATE")
+        return _run(args, root)
+
+
+def _save_manifest(path, manifest):
+    temp = path.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(manifest, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    temp.replace(path)
+
+
+def _run(args, root):
+    man_path = root / "manifest.json"
     man = json.loads(man_path.read_text(encoding="utf-8")) if man_path.exists() else \
         {"world": "data_csmar(B) — CSMAR平行数据世界, 与旧CSV世界(data/)互不覆盖",
          "created": datetime.now().isoformat(timespec="seconds"),
          "tables": {}, "assertions": {}}
-    man["assertions"]["A2_index_membership_replay"] = assert_A2()
-    man["assertions"]["A3_margin_union"] = assert_A3()
+    man["assertions"]["A2_index_membership_replay"] = assert_A2(root)
+    man["assertions"]["A3_margin_union"] = assert_A3(root)
     if args.verify:
-        man_path.write_text(json.dumps(man, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        _save_manifest(man_path, man)
         print(json.dumps(man["assertions"], ensure_ascii=False, indent=1))
-        return 1 if any(v.get("verdict") == "FAIL" for v in man["assertions"].values()) else 0
+        verdicts = [v.get("verdict") for v in man["assertions"].values()]
+        return 1 if "FAIL" in verdicts else (0 if all(v == "PASS" for v in verdicts) else 2)
     want = [t.strip() for t in args.tables.split(",") if t.strip()] or list(SPEC)
     for t in want:
-        man["tables"][t] = ingest_table(t, SPEC[t], limit=args.limit)
-        man["assertions"]["A2_index_membership_replay"] = assert_A2()
-        man["assertions"]["A3_margin_union"] = assert_A3()
+        files = zlist(SPEC[t]["stem"])
+        if not files:
+            raise ValueError(f"{t} 缺少输入压缩包")
+        man["tables"][t] = _publish_table(root, t, SPEC[t], files, args.limit)
+        man["assertions"]["A2_index_membership_replay"] = assert_A2(root)
+        man["assertions"]["A3_margin_union"] = assert_A3(root)
         man["updated"] = datetime.now().isoformat(timespec="seconds")
-        man_path.write_text(json.dumps(man, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        _save_manifest(man_path, man)
     print("MANIFEST →", man_path)
     return 1 if any(v.get("verdict") == "FAIL" for v in man["assertions"].values()) else 0
 

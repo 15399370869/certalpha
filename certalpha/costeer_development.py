@@ -29,10 +29,14 @@ def validate(expression, source):
         return {"ok":False,"reason":str(exc)[:500]}
 
 
-def develop(client, goal, seed, source, *, context="", cancelled=lambda:False):
+def develop(client, goal, seed, source, *, context="", intent=None, revision=None, cancelled=lambda:False):
     from .factor_contract import capability_text
+    if len(str(goal)) > 120_000:
+        raise ValueError("开发要求超过 120,000 字符，请缩短后重试。")
+    if revision is not None and revision["goal"] != goal:
+        raise ValueError("修订要求与冻结记录不一致。")
     scope=capability_text(source)+"\n"+str(context)[:4000]
-    return run_worker(client, dict(goal=str(goal)[:1200],seed=str(seed or "")[:2000],scope=scope), source, cancelled)
+    return run_worker(client, dict(goal=str(goal),seed=str(seed or "")[:2000],scope=scope,revision=revision,intent=intent or {"hypothesis":goal}), source, cancelled)
 
 
 def run_worker(client, request, source, cancelled=lambda: False):
@@ -87,7 +91,20 @@ def run_worker(client, request, source, cancelled=lambda: False):
                         response = _extract_json(client.chat(msg["system"]+"\n"+INSTRUCTION,msg["prompt"]))
                         send(parse_decision(response, len(request["parents"])))
                     elif msg["kind"]=="validate":
-                        send(validate(msg["expression"],source))
+                        check=validate(msg["expression"],source)
+                        window = (request.get("revision") or {}).get("window")
+                        if check["ok"] and window:
+                            from .factor_revision import check_window
+                            check.update(check_window(window, msg["expression"]))
+                        if check["ok"]:
+                            from .intent_probe import inspect_factor
+                            probe=inspect_factor({**request.get("intent",{}),"expression":msg["expression"]},
+                                                 window_edit_verified=bool(window))
+                            if probe["intent"] in ("reversal","momentum","lowvol","ambiguous"):
+                                check["intent_probe"] = probe
+                                if not window or not probe["allowed"]:
+                                    check.update(ok=probe["allowed"], reason=probe["reason"])
+                        send(check)
                     elif msg["kind"]=="generate":
                         raw_reply=client.chat("你是 Co-STEER 因子实现器。只返回 JSON 对象，expression 是 CertAlpha DSL，不生成 Python。不更改研究假设。上游模板中的 code 对应表达式。",
                                               msg["context"])
