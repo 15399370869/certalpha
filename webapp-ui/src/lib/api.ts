@@ -329,6 +329,7 @@ export interface RunResult {
 export type PrescreenOptions = { preset: 'default' | 'explore' | 'custom'; rationale?: string; thresholds?: Record<string, number> }
 export interface PrescreenSelection { preset: string; thresholds: Record<string, number>; policy_hash: string; rationale: string; scope: string }
 export interface IterationReferences {
+  exclusions?: {RUN_CODE_DRIFT?: number; RUN_DATA_DRIFT?: number}
   scope: {source: string; universe: string; protocol: string; policy: string; pool: string}
   cutoff: string; version: string
   cases: {run_id: string; name: string; family: string; expression: string; status: string; eligible_parent: boolean; rankic?: number | null; icir?: number | null; metric_start?: string; metric_end?: string}[]

@@ -53,24 +53,70 @@ def select_cases(profile, key, asof, family='', limit=8):
     for r in main+rows: add(r)
     return selected
 
+def _parent_candidate(row):
+    design = row.get("design") or {}
+    return (design.get("direction") in (-1, 1) and bool(design.get("trading_design"))
+            and editable_window(row["expression"]))
+
+
+def _case(r, eligible):
+    return dict(run_id=r['run_id'], name=r.get('name') or r.get('factor_id') or r['family'],
+                family=r['family'], expression=r['expression'], status=r['status'],
+                direction=r.get('design', {}).get('direction'),
+                trading_design=r.get('design', {}).get('trading_design'),
+                rankic=r['metrics'].get('rankic'), icir=r['metrics'].get('icir'),
+                metric_start=r['context'].get('metric_start'), metric_end=r['context'].get('metric_end'),
+                label_available=r["label_available"], evidence_sha256=content_hash(r),
+                eligible_parent=eligible, **({"branch_feedback":r["branch_feedback"]} if r.get("branch_feedback") else {}))
+
+
+def reference_proof(case):
+    return dict(runId=case["run_id"], version=content_hash(case),
+                parentId=(case.get("branch_feedback") or {}).get("parent_id"),
+                legacy="evidence_sha256" not in case)
+
+
+def invalid_references(history, source, universe, proofs):
+    """Look up the frozen IDs, independent of current rankings and the top-k limit."""
+    invalid = set()
+    if not proofs:
+        return invalid
+    from .kb_indexer import build_profile, observation_eligible
+    from .holdout import MINING_END
+    key = scope_key(source, universe if source == 'csmar' else 'hs300_snapshot')
+    ids = {p["runId"] for p in proofs} | {p["parentId"] for p in proofs if p.get("parentId")}
+    rows = build_profile(history_path=history, only_ids=ids)["experiment_observations"]
+    by_id = {r["run_id"]: r for r in rows if r.get("comparison") == key and observation_eligible(r, MINING_END)}
+    for proof in proofs:
+        row = by_id.get(proof["runId"])
+        if row:
+            current = _case(row, _parent_candidate(row))
+            if proof.get("legacy"):
+                current.pop("evidence_sha256")
+                current.pop("label_available")
+            if content_hash(current) == proof["version"]:
+                continue
+        invalid.add(proof["version"])
+    return invalid
+
+
+def check_references(history, source, universe, proofs):
+    if invalid_references(history, source, universe, proofs):
+        raise ValueError("原轮参考实验已失效或版本变化，请按最新材料重新分析。")
+
+
 def iteration_references(history, source, universe, family='', asof=None):
     from .holdout import MINING_END
     from .kb_indexer import build_profile
     cutoff = min(date.fromisoformat(asof or MINING_END).isoformat(), MINING_END)
     key = scope_key(source, universe if source == 'csmar' else 'hs300_snapshot')
-    rows = select_cases(build_profile(history_path=str(history)), key, cutoff, family)
-    parents = [r for r in rows if (not family or r['family'] == family)
-               and r.get('design', {}).get('direction') in (-1, 1)
-               and r['design'].get('trading_design') and editable_window(r['expression'])]
-    preview = dict(scope=key, cutoff=cutoff, cases=[
-        dict(run_id=r['run_id'], name=r.get('name') or r.get('factor_id') or r['family'],
-             family=r['family'], expression=r['expression'], status=r['status'],
-             direction=r.get('design', {}).get('direction'),
-             trading_design=r.get('design', {}).get('trading_design'),
-             rankic=r['metrics'].get('rankic'), icir=r['metrics'].get('icir'),
-             metric_start=r['context'].get('metric_start'), metric_end=r['context'].get('metric_end'),
-             eligible_parent=r in parents, **({"branch_feedback":r["branch_feedback"]} if r.get("branch_feedback") else {})) for r in rows])
+    profile = build_profile(history_path=str(history), diagnostic_scope=(key, cutoff))
+    rows = select_cases(profile, key, cutoff, family)
+    parents = [r for r in rows if (not family or r['family'] == family) and _parent_candidate(r)]
+    preview = dict(scope=key, cutoff=cutoff, cases=[_case(r, r in parents) for r in rows])
     preview['version'] = content_hash(preview)
+    if profile.get("exclusions"):
+        preview["exclusions"] = profile["exclusions"]
     return rows, parents, preview
 
 

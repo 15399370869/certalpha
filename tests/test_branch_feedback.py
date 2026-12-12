@@ -157,3 +157,22 @@ def test_legacy_sample_cannot_be_declared_improved(inputs):
     child["research_memory"].pop("sample")
     row=receipt(plan,child)["rows"][0]
     assert row["status"]=="证据不足" and row["delta"] is None and "证券" in row["reason"]
+
+
+def test_saved_pair_cannot_be_reused_after_panel_replacement(inputs, tmp_path):
+    from certalpha.paired_evidence import FILE
+    from certalpha.branch_memory import iteration_references
+    plan, child = inputs
+    history = tmp_path / "history.jsonl"
+    child["branch_feedback"] = receipt(plan, child, tmp_path)
+    (tmp_path / "changed" / "report_snapshot.json").write_text(json.dumps(child), encoding="utf8")
+    with history.open("a", encoding="utf8") as stream:
+        stream.write(json.dumps(child) + "\n")
+    assert read_receipt(tmp_path, "changed", "csmar", "hs300")["paired"]["dates"] == 40
+    panel = tmp_path / "original" / FILE
+    original = panel.read_bytes()
+    panel.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+    with pytest.raises(ValueError):
+        read_receipt(tmp_path, "changed", "csmar", "hs300")
+    preview = iteration_references(history, "csmar", "hs300")[2]
+    assert len(preview["cases"]) == 2 and "branch_feedback" not in json.dumps(preview)

@@ -55,19 +55,24 @@ def prepare(history, factor):
     if not isinstance(branch,dict) or not branch.get("parent_run_id"):
         return None
     parent_id = branch["parent_run_id"]
-    plan = dict(parent_id=parent_id, expression=factor.get("expression"), criteria=criteria(branch),
-                expected=branch.get("expected_metric"), falsifier=branch.get("falsifier"), baseline=None, edit=None)
+    if not isinstance(parent_id, str):
+        raise ValueError("无效父实验编号")
     rows, _, _ = history_records(history, {parent_id})
     row = rows.get(parent_id)
-    if row:
-        parent = evidence(row, _snapshot(row, history))
-        if parent:
-            plan["baseline"] = parent
-            try:
-                plan["edit"] = window_edit(parent["expression"], plan["expression"])
-            except (SyntaxError, ValueError, TypeError):
-                pass
+    return _plan(factor, evidence(row, _snapshot(row, history)) if row else None)
+
+
+def _plan(factor, parent):
+    branch = factor["params"]["branch"]
+    plan = dict(parent_id=branch["parent_run_id"], expression=factor.get("expression"), criteria=criteria(branch),
+                expected=branch.get("expected_metric"), falsifier=branch.get("falsifier"), baseline=parent, edit=None)
+    if parent:
+        try:
+            plan["edit"] = window_edit(parent["expression"], plan["expression"])
+        except (SyntaxError, ValueError, TypeError):
+            pass
     return plan
+
 
 def receipt(plan, snap, root=None):
     parent = plan["baseline"]
@@ -144,7 +149,7 @@ def receipt(plan, snap, root=None):
             status = "成立" if OPS[rule["op"]](Decimal(str(delta)), Decimal(str(rule["threshold"]))) else "被否证"
         rows.append(dict(**rule,original=raw,parent=a if finite(a) else None,child=b if finite(b) else None,
                          delta=delta,status=status,reason="；".join(reasons)))
-    return dict(schema="branch-feedback/v1",paired=paired,parent_id=plan["parent_id"],child_id=snap["runId"],
+    result = dict(schema="branch-feedback/v1",paired=paired,parent_id=plan["parent_id"],child_id=snap["runId"],
                 parent_expression=(parent or {}).get("expression"),child_expression=plan["expression"],
                 expected=plan["expected"],falsifier=plan["falsifier"],edit=plan["edit"],rows=rows,
                 note="" if rows else "证据不足：原预期没有登记可计算的差值判据。",
@@ -153,30 +158,79 @@ def receipt(plan, snap, root=None):
                                  "turnover_definition":(item.get("turnover") or {}).get("definition")} if item else None
                           for label,item in (("parent",parent),("child",child))})
 
-def read_receipt(root, ident, source, universe):
-    if not isinstance(ident,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,120}",ident):
-        raise ValueError("无效的迭代回执编号")
+    result["binding"] = content_hash([result, child])
+    return result
+
+
+def _pair_intact(root, experiment):
+    from hashlib import sha256
+    from .paired_evidence import FILE
+
+    folder = Path(root).resolve()
+    path = (folder / experiment["run_id"] / FILE).resolve()
+    if path.parent.parent != folder:
+        return False
+    digest = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest() == experiment["panel"]["sha256"]
+
+
+def verified_comparison(root, row, snap, parent):
+    """Check the registered plan, both endpoints and the saved decision as one unit."""
+    if not parent or not row:
+        return None
+    r = snap.get("branch_feedback")
+    if not isinstance(r, dict) or r.get("schema") != "branch-feedback/v1":
+        return None
     try:
-        snap = json.loads((Path(root)/ident/"report_snapshot.json").read_text(encoding="utf8"))
-    except (OSError,ValueError) as exc:
-        raise ValueError("找不到该迭代回执") from exc
-    r = snap.get("branch_feedback") or {}
-    f = snap.get("factor") or {}
-    parent_id = r.get("parent_id")
+        child = evidence(row, snap)
+        if (not child or parent["run_id"] == child["run_id"]
+                or r.get("parent_id") != parent["run_id"] or r.get("child_id") != child["run_id"]
+                or r.get("parent_expression") != parent["expression"] or r.get("child_expression") != child["expression"]
+                or not parent["comparison"] or parent["comparison"] != child["comparison"]
+                or r.get("prompt_allowed") is not True or r["paired"].get("identical")
+                or row.get("branch_feedback", r) != r):
+            return None
+        plan = _plan(row["factor"], parent)
+        if content_hash(plan) != r["plan_hash"]:
+            return None
+        if "binding" in r:
+            payload = {k:v for k,v in r.items() if k != "binding"}
+            if content_hash([payload, child]) != r["binding"]:
+                return None
+            if r["paired"] and not all(_pair_intact(root, e) for e in (parent, child)):
+                return None
+        else:
+            # Old receipts can only be reused after reproducing their exact contents.
+            replay = receipt(plan, snap, root)
+            replay.pop("binding", None)
+            if content_hash(replay) != content_hash(r):
+                return None
+        return compact(r)
+    except (KeyError, OSError, TypeError, ValueError, AttributeError, OverflowError):
+        return None
+
+
+def read_receipt(root, ident, source, universe):
+    if not isinstance(ident, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,120}", ident):
+        raise ValueError("无效的迭代回执编号")
+    history = Path(root) / "history.jsonl"
+    snap = _snapshot({"runId": ident}, history)
+    r = snap.get("branch_feedback")
+    parent_id = r.get("parent_id") if isinstance(r, dict) else None
     if not isinstance(parent_id, str) or parent_id == ident:
         raise ValueError("缺少独立的父实验编号")
-    history = Path(root) / "history.jsonl"
     rows, _, _ = history_records(history, {ident, parent_id})
     parent = rows.get(parent_id)
     baseline = evidence(parent, _snapshot(parent, history)) if parent else None
-    if (not baseline or not evidence(rows.get(ident), snap)
-            or baseline["scope"]["data_source"] != source or baseline["scope"]["universe"] != universe
-            or baseline["expression"] != r.get("parent_expression")
-            or snap.get("runId")!=ident or r.get("child_id")!=ident
-            or "paired" not in r or (r.get("paired") or {}).get("identical")
-            or not r.get("prompt_allowed") or (f.get("data_source"),f.get("universe"))!=(source,universe)):
-        raise ValueError("该回执与当前研究范围不匹配，或缺少探索授权")
-    return compact(r)
+    result = verified_comparison(root, rows.get(ident), snap, baseline)
+    pool = "hs300_snapshot" if source == "static" and universe == "hs300" else universe
+    if (not result or baseline["scope"]["data_source"] != source or baseline["scope"]["universe"] != pool):
+        raise ValueError("实验回执已失效或与研究范围不符，请按最新材料重新分析。")
+    return result
+
 
 def compact(r):
     return {k:r[k] for k in ("paired","parent_id","child_id","parent_expression","child_expression","expected","falsifier","edit","rows","note")}

@@ -278,6 +278,12 @@ export function AIGenPanel({ onGoChat, parentRef, onReturn, observations }: { ob
           </div>
           {refs?.key === refsKey && refs.error ? <p role="alert">参考列表读取失败。{refs.error}</p> : !preview ? <p>正在读取历史实验…</p> : <>
             <p className="text-xs text-muted">匹配范围 · {preview.scope.source.toUpperCase()} · {preview.scope.universe === 'hs300_snapshot' ? '沪深300静态快照' : preview.scope.universe.toUpperCase()} · 相同预筛协议与筛选规则 · 标签可用日截至 {preview.cutoff}</p>
+            {preview.exclusions && <div className="space-y-1 rounded border border-line bg-bg p-2 text-xs">
+              <strong>部分实验已从参考列表移除</strong>
+              {!!preview.exclusions.RUN_CODE_DRIFT && <p>{preview.exclusions.RUN_CODE_DRIFT} 个实验的代码指纹在运行前后不一致。</p>}
+              {!!preview.exclusions.RUN_DATA_DRIFT && <p>{preview.exclusions.RUN_DATA_DRIFT} 个实验的数据指纹在运行前后不一致。</p>}
+              <p className="text-muted">原报告仍保留在运行历史中。请先核对运行前后的版本，再决定是否重新评估。</p>
+            </div>}
             {branch ? <>
               {parents.length ? <>
                 {parentRef && <div className="space-y-2">

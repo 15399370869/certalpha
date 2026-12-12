@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
+import math
 import re
 from pathlib import Path
+from threading import Lock
 
 
 SCHEMA_VERSION = 4
@@ -86,9 +88,47 @@ def _snapshot(row: dict, history_path: Path) -> dict:
         return {}
     path = history_path.parent / run_id / "report_snapshot.json"
     try:
-        snap = json.loads(path.read_text(encoding="utf-8"))
+        return _parse_snapshot(path.read_bytes(), run_id)
+    except OSError:
+        return {}
+
+
+# Cache denials only. Re-read bytes on every request, even if size and mtime
+# are unchanged. Neither positive evidence nor raw reports live in this cache.
+_DENIALS = {}
+_DENIAL_LOCK = Lock()
+
+
+def _checked_snapshot(row, history):
+    if row.get("kind") != "prescreen" or row.get("status") not in ("success", "rejected"):
+        return {}, "MISSING_EXPLORATION_RECEIPT"
+    path = history.parent / row["runId"] / "report_snapshot.json"
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return {}, "MISSING_EXPLORATION_RECEIPT"
+    from .evaluation_protocol import content_hash
+    key = (content_hash(row), sha256(raw).digest())
+    with _DENIAL_LOCK:
+        denial = _DENIALS.get(key)
+    if denial:
+        return {}, denial
+    snap = _parse_snapshot(raw, row["runId"])
+    denial = record_denial(row, snap)
+    if denial == "NOT_EVALUATED" or (denial in ("RUN_CODE_DRIFT", "RUN_DATA_DRIFT")
+                                     and row.get("research_memory")):
+        with _DENIAL_LOCK:
+            if len(_DENIALS) >= 1024:
+                _DENIALS.pop(next(iter(_DENIALS)))
+            _DENIALS[key] = denial
+    return snap, denial
+
+
+def _parse_snapshot(raw, run_id):
+    try:
+        snap = json.loads(raw)
         return snap if isinstance(snap, dict) and snap.get("runId") == run_id else {}
-    except (OSError, ValueError):
+    except (ValueError, RecursionError):
         return {}
 
 
@@ -100,6 +140,136 @@ def _source(value):
     if re.fullmatch(r"csmar data_csmar/trd_dalyr\((?:zz1000|hs300|a500|all), pit\)", name):
         return "csmar"
     return name
+
+
+def _valid_shape(item):
+    def mapping(obj, key):
+        return obj.get(key) is None or isinstance(obj[key], dict)
+
+    if not all(mapping(item, k) for k in ("factor", "data", "research_memory", "fingerprints",
+                                            "metrics", "dateRange", "portfolio_execution")):
+        return False
+    factor = item.get("factor") or {}
+    memory = item.get("research_memory") or {}
+    if not (mapping(factor, "params") and mapping(memory, "comparison")
+            and mapping(memory, "sample") and mapping(memory, "branch_turnover")
+            and mapping(item.get("portfolio_execution") or {}, "trade_journal")):
+        return False
+    params = factor.get("params") or {}
+    direction = params.get("direction")
+    if direction is not None and (type(direction) not in (int, float) or direction not in (-1, 1)):
+        return False
+    if not mapping(params, "trading_design") or not isinstance(factor.get("expression", ""), str):
+        return False
+    if "metric_keys" in memory:
+        keys = memory["metric_keys"]
+        if not isinstance(keys, list) or not all(isinstance(k, str) for k in keys):
+            return False
+    try:
+        json.dumps([params.get("trading_design"), memory], allow_nan=False)
+    except (ValueError, TypeError):
+        return False
+    return True
+
+
+def _mismatch(*values):
+    return len({_str(v) for v in values if _str(v)}) > 1
+
+
+def _protocol_denial(row, snap, sources, pools):
+    """The short policy ID, registered protocol and run protocol root are distinct."""
+    from .run_fingerprint import SCHEMA, _run_root
+    from .evaluation_protocol import ProtocolRegistryError, assert_protocol_binding
+    from .prescreen_options import digest
+
+    fp = snap.get("fingerprints") or {}
+    binding = snap.get("evaluation_protocol")
+    if not binding and not (fp.get("schema") or fp.get("legacy_protocol_short")):
+        return ""
+    if not isinstance(binding, dict) or not binding:
+        return "INVALID_PROTOCOL_BINDING"
+    if row.get("evaluation_protocol") is not None and row["evaluation_protocol"] != binding:
+        return "INVALID_PROTOCOL_BINDING"
+    try:
+        assert_protocol_binding(binding, stage="prescreen")
+        rt = binding["runtime"]
+        if not isinstance(rt, dict):
+            return "INVALID_PROTOCOL_BINDING"
+        if fp.get("schema") != SCHEMA or fp.get("real_byte_verified") is not True or not all(
+                re.fullmatch("[a-f0-9]{64}", str(fp.get(k, ""))) for k in ("code","data","protocol","run")):
+            return "INVALID_RUN_FINGERPRINT"
+        if fp["run"] != _run_root(fp["code"], fp["data"], fp["protocol"]):
+            return "INVALID_RUN_FINGERPRINT"
+        if rt.get("code_hash") != fp["code"]:
+            return "RUN_CODE_DRIFT"
+        if rt.get("data_hash") != fp["data"]:
+            return "RUN_DATA_DRIFT"
+        source = rt.get("data_source")
+        pool = rt.get("universe_id")
+        if source == "static" and pool == "hs300":
+            pool = "hs300_snapshot"
+        if source not in sources or pool not in pools:
+            return "INCONSISTENT_DATA_SCOPE"
+        memory = row.get("research_memory") or snap.get("research_memory") or {}
+        comparison = memory.get("comparison") or {}
+        selection = rt.get("prescreen_selection") or {}
+        protocol = binding["protocol_hash"]
+        short = protocol[:16]
+        if selection and not selection["is_default_policy"]:
+            short = digest([protocol, selection["policy_hash"]])[:16]
+        if (fp.get("legacy_protocol_short") != short
+                or (comparison and comparison.get("protocol") != protocol)
+                or (comparison and selection and comparison.get("policy") != selection["policy_hash"])):
+            return "INCONSISTENT_PROTOCOL"
+        interval = memory.get("metric_interval") or {}
+        if interval and memory.get("label_available"):
+            from datetime import date
+            start, end = (date.fromisoformat(rt[k]) for k in ("date_start", "date_end"))
+            try:
+                first = date.fromisoformat(interval["start"])
+                mature = date.fromisoformat(memory["label_available"])
+            except (KeyError, ValueError, TypeError):
+                return "INVALID_LABEL_DATE"
+            if not start <= first <= mature <= end:
+                return "INCONSISTENT_PROTOCOL_WINDOW"
+    except (ProtocolRegistryError, KeyError, OSError, TypeError, ValueError, AttributeError):
+        return "INVALID_PROTOCOL_BINDING"
+    return ""
+
+
+def _consistency_denial(row, snap):
+    """Absent legacy fields may be filled from the other receipt, never contradicted."""
+    receipts = (row, snap)
+    for name, fp_key, reason in (("code_hash", "code", "INCONSISTENT_CODE_VERSION"),
+                                 ("protocol_hash", "legacy_protocol_short", "INCONSISTENT_PROTOCOL"),
+                                 ("protocol_name", "protocol_name", "INCONSISTENT_PROTOCOL"),
+                                 ("protocol_version", "protocol_version", "INCONSISTENT_PROTOCOL")):
+        if _mismatch(*(value for r in receipts for value in
+                       (r.get(name), (r.get("fingerprints") or {}).get(fp_key)))):
+            return reason
+    fp = snap.get("fingerprints") or {}
+    if _mismatch((row.get("fingerprints") or {}).get("protocol"), fp.get("protocol")):
+        return "INCONSISTENT_PROTOCOL"
+    if not fp.get("schema") and _mismatch(row.get("protocol_hash"), fp.get("protocol")):
+        return "INCONSISTENT_PROTOCOL"
+    first, second = (r.get("factor") or {} for r in receipts)
+    if _mismatch(first.get("expression"), second.get("expression")):
+        return "INCONSISTENT_EXPRESSION"
+    a, b = (f.get("params") or {} for f in (first, second))
+    for k in ("direction", "trading_design"):
+        if k in a and k in b and a[k] != b[k]:
+            return "INCONSISTENT_DESIGN"
+    memory = row.get("research_memory") or snap.get("research_memory") or {}
+    for k in _METRICS:
+        if k not in memory.get("metric_keys", _METRICS):
+            continue
+        values = [(r.get("metrics") or {}).get(k) for r in receipts]
+        for value in values:
+            if value is not None and (type(value) not in (int, float) or not -math.inf < value < math.inf):
+                return "INVALID_METRIC"
+        if None not in values and values[0] != values[1]:
+            return "INCONSISTENT_METRIC"
+    return ""
 
 
 def record_denial(row, snap):
@@ -123,16 +293,17 @@ def record_denial(row, snap):
                 or item.get("track") not in (None, "", "exploratory")
                 or item.get("status", row["status"]) != row["status"]):
             return "NOT_EXPLORATION"
+        if (item.get("evidence_state") not in (None, "", "exploratory")
+                or item.get("sealed_result_sha256") or item.get("read_only")):
+            return "NOT_EXPLORATION"
+        if not _valid_shape(item):
+            return "INVALID_RECEIPT"
         factor, data = item.get("factor") or {}, item.get("data") or {}
         memory = item.get("research_memory") or {}
         fingerprints = item.get("fingerprints") or {}
-        if not all(isinstance(x, dict) for x in (factor, data, memory, fingerprints)):
-            return "INVALID_RECEIPT"
         if not isinstance(memory.get("metric_interval", {}), dict):
             return "INVALID_METRIC_INTERVAL"
         comparison = memory.get("comparison") or {}
-        if not isinstance(comparison,dict):
-            return "INVALID_COMPARISON"
         sources.update(_source(x) for x in (item.get("data_source"), data.get("source"),
                                              factor.get("data_source"), memory.get("data_source"),
                                              comparison.get("source")) if _str(x))
@@ -149,7 +320,7 @@ def record_denial(row, snap):
     if (row.get("research_memory") is not None and snap.get("research_memory") is not None
             and row["research_memory"] != snap["research_memory"]):
         return "INCONSISTENT_RESEARCH_MEMORY"
-    return ""
+    return _consistency_denial(row, snap) or _protocol_denial(row, snap, sources, pools)
 
 
 def observation_eligible(obs, as_of=None):
@@ -217,7 +388,8 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
     required = ("data_start", "data_end", "metric_start", "metric_end", "universe", "data_source",
                 "protocol_name", "protocol_version", "protocol_hash",
                 "code_version", "data_version")
-    missing = [field for field in required if not context[field]]
+    missing = [field for field in required
+               if context[field].lower() in {"", "unknown", "unverified", "none", "待补全"}]
     if not missing and not (context["data_start"] <= context["metric_start"]
                             <= context["metric_end"] <= context["data_end"]):
         missing.append("valid_metric_interval")
@@ -243,6 +415,9 @@ def feedback_denial(context, missing=(), as_of=None):
         if context.get("label_available") in (None, ""):
             return "MISSING_LABEL_DATE"
         end=day(context.get("metric_end"))
+        start = day(context["metric_start"]) if context.get("metric_start") else end
+        if start > end or (context.get("data_start") and day(context["data_start"]) > start):
+            return "INVALID_METRIC_INTERVAL"
         mature=day(context.get("label_available"))
         cutoff=min(day(context.get("exploration_cutoff")),day(MINING_END))
         if as_of is not None:
@@ -260,8 +435,16 @@ def _feedback_eligible(context, missing, as_of=None):
     return not feedback_denial(context,missing,as_of)
 
 
+def _day_in_scope(value, cutoff):
+    from datetime import date
+    try:
+        return date.fromisoformat(value).isoformat() == value and value <= cutoff
+    except (TypeError, ValueError):
+        return False
+
+
 def build_profile(notes_dir: str | None = None, history_path: str | None = None,
-                  cache_dir: str | None = None, *, only_ids=None) -> dict:
+                  cache_dir: str | None = None, *, only_ids=None, diagnostic_scope=None) -> dict:
     """只把可证明来自探索段的完整观察写入可注入索引。"""
     from certalpha._paths import NOTES_DIR
 
@@ -269,14 +452,21 @@ def build_profile(notes_dir: str | None = None, history_path: str | None = None,
     history = _history_file(history_path)
     rows, conflicts, total = history_records(history, only_ids)
     observations = []
+    exclusions = {}
     quarantined = [dict(run_id=ident, reason="CONFLICTING_HISTORY", missing=[])
                    for ident in sorted(conflicts)]
     for row in rows.values():
         if row.get("kind") not in ("prescreen", "confirm"):
             continue
-        snap = _snapshot(row, history)
-        denial = record_denial(row, snap)
+        snap, denial = _checked_snapshot(row, history)
         if denial:
+            if diagnostic_scope and denial in ("RUN_CODE_DRIFT", "RUN_DATA_DRIFT"):
+                key, cutoff = diagnostic_scope
+                memory = row.get("research_memory") or snap.get("research_memory") or {}
+                if (memory.get("comparison") == key and memory.get("feedback_allowed") is True
+                        and memory.get("phase") == "exploration" and memory.get("holdout_touched") is False
+                        and _day_in_scope(memory.get("label_available"), cutoff)):
+                    exclusions[denial] = exclusions.get(denial, 0) + 1
             quarantined.append({"run_id": _str(row.get("runId")), "reason": denial, "missing":[]})
             continue
         metrics = row.get("metrics") or snap.get("metrics") or {}
@@ -301,11 +491,13 @@ def build_profile(notes_dir: str | None = None, history_path: str | None = None,
         factor = row.get("factor") or {}
         branch = snap.get("branch_feedback") or {}
         branch_info = {}
-        if ("paired" in branch and not (branch.get("paired") or {}).get("identical")
-                and branch.get("schema") == "branch-feedback/v1" and branch.get("prompt_allowed")
-                and branch.get("child_id") == row.get("runId")):
-            from .branch_feedback import compact
-            branch_info["branch_feedback"] = compact(branch)
+        if isinstance(branch, dict) and isinstance(branch.get("parent_id"), str):
+            from .branch_feedback import evidence, verified_comparison
+            parent = rows.get(branch["parent_id"])
+            baseline = evidence(parent, _snapshot(parent, history)) if parent else None
+            checked = verified_comparison(history.parent, row, snap, baseline)
+            if checked:
+                branch_info["branch_feedback"] = checked
         observations.append({
             **branch_info,
             "run_id": _str(row.get("runId")),
@@ -325,6 +517,7 @@ def build_profile(notes_dir: str | None = None, history_path: str | None = None,
     observations = without_invalid_comparisons(observations)
     observations.sort(key=lambda item: item["finished_at"], reverse=True)
     return {
+        **({"exclusions": exclusions} if exclusions else {}),
         "schema_version": SCHEMA_VERSION,
         "history_key": _history_key(history),
         "general_rules": GENERAL_RULES,

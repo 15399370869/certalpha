@@ -2476,6 +2476,9 @@ class ChatManager:
             task = freeze_llm_task(settings, previous=sess.get('llm_task'), override=sess.get('model_override'))
             pending.add(note['id'])
         try:
+            from certalpha.chat_subagents import eligible_dialogue
+            if not eligible_dialogue(WORKDIR, HISTORY_FILE, [message]):
+                raise ValueError("原消息引用的实验已失效，请按最新材料重新分析。")
             client = task_client(settings, 'chat_note', task=task, max_tokens=1536)
             prompt = json.dumps(dict(原消息=message['text'], 选区前文=note['before'], 选区=note['quote'],
                                      选区后文=note['after'], 问题=note['question']),
@@ -2510,6 +2513,11 @@ class ChatManager:
         """
         from certalpha import chat_context
         from certalpha.chat_annotations import with_notes
+        from certalpha.chat_subagents import eligible_dialogue
+        # Filter before notes, summarization, recall and the plain-history fallback.
+        safe = eligible_dialogue(WORKDIR, HISTORY_FILE, previous)
+        revoked = len(safe) != len(previous)
+        previous = safe
         if not sess.get('pit_as_of'):
             previous = with_notes(previous)
 
@@ -2556,7 +2564,7 @@ class ChatManager:
                                 pass
             assembled = chat_context.assemble(
                 previous, session_id=sid, budget_tokens=chat_context.history_budget(),
-                memory_items=memory_items, summary=self.summaries.latest(sid),
+                memory_items=memory_items, summary=None if revoked else self.summaries.latest(sid),
                 summarizer=summarizer, query=message, memory_text=memory_text)
             new_summary = assembled.get("new_summary")
             if new_summary:

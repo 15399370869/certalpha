@@ -32,36 +32,71 @@ def parse_decision(raw, n):
                 **{k:bounded(raw.get(k)) for k in ("rationale","next_test","falsifier")})
 
 
+def _candidates(history, source, universe, family):
+    from .branch_memory import iteration_references
+    _, eligible, preview = iteration_references(history, source, universe, family)
+    records = {r["run_id"]: r for r in eligible}
+    pool = []
+    for case in preview["cases"]:
+        if not case["eligible_parent"]:
+            continue
+        row = records[case["run_id"]]
+        pool.append(dict(case, design=row["design"], reason=row.get("reason", ""),
+                         label_available=row.get("label_available"),
+                         coverage=(row.get("metrics") or {}).get("coverage")))
+    return preview, pool
+
+
 def checked_receipt(work, receipt):
-    """Annotate the model output with facts from the chosen historical snapshot."""
-    rid=receipt.get("selected_parent")
-    if not rid or not re.fullmatch(r"[A-Za-z0-9_-]+",rid):
+    """A selection compares the whole candidate pool, including non-winners."""
+    from .evaluation_protocol import content_hash
+    if not isinstance(receipt, dict) or not receipt.get("binding"):
+        raise ValueError("选择回执缺少版本校验，请重新选择")
+    body = {k: v for k, v in receipt.items() if k != "binding"}
+    if content_hash(body) != receipt["binding"]:
+        raise ValueError("选择回执内容发生变化，请重新选择")
+    preview, pool = _candidates(Path(work) / "history.jsonl", receipt["source"],
+                                receipt["universe"], receipt["family"])
+    if (not pool or preview["version"] != receipt["reference_version"]
+            or preview["scope"] != receipt["scope"] or preview["cutoff"] != receipt["cutoff"]
+            or content_hash(pool) != content_hash(receipt["candidates"])):
+        raise ValueError("候选实验已变化，请刷新列表并重新选择")
+    rid = receipt["selected_parent"]
+    if rid is None:
         return receipt
-    path=Path(work)/rid/"report_snapshot.json"
-    if not path.is_file():
-        return receipt
-    snap=json.loads(path.read_text("utf8"))
-    if snap.get("runId")!=rid:
-        raise ValueError("实验快照与父实验不匹配")
-    metrics=snap.get("metrics") or {}
-    thresholds=(snap.get("prescreen_selection") or {}).get("thresholds") or {}
-    cov=metrics.get("coverage")
-    note="工作台快照：RankIC %s，ICIR %s，覆盖率 %s。预筛使用有符号 ICIR（下限 %s），另行检查 |RankIC|、覆盖率与换手。预筛结论不代表统计显著性；模型文字若与快照或协议冲突，以此处为准。" % (
-        metrics.get("rankic"),metrics.get("icir"),format(cov,".2%") if isinstance(cov,(int,float)) else "未记录",thresholds.get("min_icir","依协议"))
+    chosen = next((item for item in pool if item["run_id"] == rid), None)
+    if not chosen:
+        raise ValueError("选择回执中的父实验已不可用")
+    cov = chosen.get("coverage")
+    note = ("探索记录中的 RankIC 为 %s，ICIR 为 %s，覆盖率%s。预筛使用有符号 ICIR，"
+            "并核对 |RankIC|、覆盖率与换手。预筛结论不能说明统计显著性。") % (
+                chosen.get("rankic") if chosen.get("rankic") is not None else "待补全",
+                chosen.get("icir") if chosen.get("icir") is not None else "待补全",
+                "为 " + format(cov, ".2%") if cov is not None else "待补全")
     return dict(receipt, verified_note=note)
 
 
 def read_receipt(work, ident):
-    if not isinstance(ident,str) or not re.fullmatch(r"[a-f0-9]{32}", ident):
+    if not isinstance(ident, str) or not re.fullmatch(r"[a-f0-9]{32}", ident):
         raise ValueError("选择回执编号无效")
-    return checked_receipt(work,json.loads((Path(work)/"parent_selections"/(ident+".json")).read_text("utf8")))
+    try:
+        receipt = json.loads((Path(work) / "parent_selections" / (ident + ".json")).read_text("utf8"))
+        if not isinstance(receipt, dict) or receipt.get("id") != ident:
+            raise ValueError("选择回执编号不一致")
+        return checked_receipt(work, receipt)
+    except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("选择回执或参考实验不可用，请重新选择") from exc
 
 
 def latest(work, version):
-    if not re.fullmatch(r"[a-f0-9]{64}",version):
+    if not isinstance(version, str) or not re.fullmatch(r"[a-f0-9]{64}", version):
         raise ValueError("参考版本无效")
-    path=Path(work)/"parent_selections"/("latest-"+version+".txt")
-    return read_receipt(work,path.read_text("ascii")) if path.is_file() else None
+    path = Path(work) / "parent_selections" / ("latest-" + version + ".txt")
+    try:
+        receipt = read_receipt(work, path.read_text("ascii"))
+    except (ValueError, OSError):
+        return None
+    return receipt if receipt["reference_version"] == version else None
 
 
 def verify_receipt(work, ident, version, selected):
@@ -72,7 +107,7 @@ def verify_receipt(work, ident, version, selected):
 
 
 def choose(history, work, body, settings):
-    from .branch_memory import iteration_references
+    from .evaluation_protocol import content_hash
     from .costeer_development import run_worker
     from .task_llm import client
     source,universe,family=(body.get(k,"") for k in ("source","universe","family"))
@@ -82,12 +117,9 @@ def choose(history, work, body, settings):
     if not isinstance(goal,str) or not 1<=len(goal.strip())<=500:
         raise ValueError("研究目标限 500 字")
     goal=goal.strip()
-    _,eligible,preview=iteration_references(history,source,universe,family)
-    if preview['version']!=body.get('version'):
+    preview, pool = _candidates(history, source, universe, family)
+    if preview['version'] != body.get('version'):
         raise ValueError("参考实验已变化，请刷新列表")
-    records={r['run_id']:r for r in eligible}
-    pool=[dict(r,design=records[r['run_id']]['design'], reason=records[r['run_id']].get('reason',''),
-               label_available=records[r['run_id']].get('label_available')) for r in preview['cases'] if r['eligible_parent']]
     if not pool:
         raise ValueError("当前范围没有可分支的父实验")
     if not settings.get("api_key"):
@@ -104,6 +136,9 @@ def choose(history, work, body, settings):
            goal=goal, engine=result['engine'], version=result['version'], wheelSha256=result['wheelSha256'],
            task_id=llm.task['task_id'], model=llm.task['identity']['requested_model'],
            selected_parent=pool[idx[0]]['run_id'] if idx else None,candidates=pool,**d)
+    r.update(source=source, universe=universe, family=family)
+    r["binding"] = content_hash(r)
+    verified = checked_receipt(work, r)
     root=Path(work)/"parent_selections"
     root.mkdir(parents=True,exist_ok=True)
     with (root/(r['id']+'.json')).open('x',encoding='utf8') as f:
@@ -111,4 +146,4 @@ def choose(history, work, body, settings):
     tmp=root/(r['id']+'.tmp')
     tmp.write_text(r['id'],'ascii')
     os.replace(tmp,root/('latest-'+preview['version']+'.txt'))
-    return checked_receipt(work,r)
+    return verified

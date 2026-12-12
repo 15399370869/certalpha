@@ -106,6 +106,12 @@ def bind_factor_turn(history, request, question, *, root=None):
             seed = receipt["expression"]
             break
         if previous.get("feedbackRunId") and previous.get("previousExpression"):
+            if root is None:
+                continue
+            try:
+                _assert_feedback(root, previous)
+            except ValueError:
+                continue
             seed = previous["previousExpression"]
             break
     else:
@@ -129,17 +135,91 @@ def replay_materials(message):
     return snapshot
 
 
+def _assert_feedback(root, turn):
+    from .branch_feedback import read_receipt
+    feedback = turn.get("branchFeedback")
+    if not feedback and not turn.get("feedbackRunId"):
+        return
+    try:
+        live = read_receipt(root, turn.get("feedbackRunId"), turn["dataSource"], turn["universe"])
+        if content_hash(live) == content_hash(feedback) and turn.get("previousExpression") == live["child_expression"]:
+            return
+    except (OSError, ValueError):
+        pass
+    raise ValueError("原轮父子比较已失效，请按最新材料重新分析。")
+
+
+def _conversation_proofs(message):
+    return [branch_memory.reference_proof(item["row"]) for item in message.get("factorEvidence", [])
+            if item.get("scope", {}).get("protocol") or "evidence_sha256" in item["row"]]
+
+
+def _validate_inputs(root, history_file, question, turn, record):
+    """Revalidate eligibility without reranking or replacing the original provider bytes."""
+    if record.get("turnHash") and record["turnHash"] != content_hash([question, turn]):
+        raise ValueError("原轮操作或问题已变化，请按最新材料重新分析。")
+    _assert_feedback(root, turn)
+    if "branchFeedback" in record and record["branchFeedback"] != turn.get("branchFeedback"):
+        raise ValueError("原轮比较与回执不一致，请按最新材料重新分析。")
+    proofs = list(record.get("conversationExperiments", []))
+    for dependency in record.get("conversationFeedback", []):
+        _assert_feedback(root, dependency)
+    if record.get("payload"):
+        payload = json.loads(record["payload"])
+        context = payload.get("材料", payload)
+        if (context.get("本轮操作与范围") != turn
+                or ("问题" in payload and payload["问题"] != question)):
+            raise ValueError("原轮操作与快照不一致，请按最新材料重新分析。")
+        for case in context["历史实验"]:
+            if context.get("实验口径", {}).get("protocol") or "evidence_sha256" in case:
+                proofs.append(branch_memory.reference_proof(case))
+    branch_memory.check_references(history_file, turn["dataSource"], turn["universe"], proofs)
+
+
+def eligible_dialogue(root, history_file, previous):
+    """Check cited assistant claims once per scope, without changing the UI transcript."""
+    blocked, groups = set(), {}
+    for i, message in enumerate(previous):
+        if message.get("role") != "assistant":
+            continue
+        turn = message.get("factorTurn") or {}
+        if not isinstance(turn, dict):
+            blocked.add(i)
+            continue
+        if not message.get("factorEvidence") and not turn.get("branchFeedback"):
+            continue
+        try:
+            _assert_feedback(root, turn)
+            proofs = _conversation_proofs(message)
+            if proofs:
+                key = (turn.get("dataSource", "csmar"), turn.get("universe", "hs300"))
+                groups.setdefault(key, {})[i] = proofs
+        except (KeyError, ValueError, TypeError, OSError, AttributeError):
+            blocked.add(i)
+    for (source, universe), group in groups.items():
+        proofs = [p for entries in group.values() for p in entries]
+        try:
+            invalid = branch_memory.invalid_references(history_file, source, universe, proofs)
+            blocked.update(i for i, entries in group.items() if any(p["version"] in invalid for p in entries))
+        except (KeyError, ValueError, TypeError, OSError):
+            blocked.update(group)
+    return [m for i, m in enumerate(previous) if i not in blocked]
+
+
 def freeze_materials(root, history_file, history, message):
     turn = message["factorTurn"]
     source, universe = turn["dataSource"], turn["universe"]
+    turn_hash = content_hash([message["text"], turn])
+    _assert_feedback(root, turn)
     if turn.get("branchFeedback") and turn["operation"] == "explain" and message["text"] == "相对父版本，这次修改验证了什么？":
-        record = {"header":"本轮依据已归档的父子实验回执。","branchFeedback":turn["branchFeedback"],
+        record = {"turnHash":turn_hash, "header":"本轮依据已归档的父子实验回执。","branchFeedback":turn["branchFeedback"],
                   "questionMessageId":message.get("id"),"question":message["text"]}
         return {"version":1,"sha256":content_hash(record),"record":record}
     _, _, references = branch_memory.iteration_references(history_file, source, universe)
     previous = [m for m in history if m.get("childRole") == "factor-iteration"
                 and (m.get("factorTurn") or {}).get("dataSource","csmar") == source
                 and (m.get("factorTurn") or {}).get("universe","hs300") == universe][-3:]
+    previous = eligible_dialogue(root, history_file, previous)
     from .factor_chat_context import assemble
     observations = observation_refs.summaries(root, message.get("observationRefs", []), max_chars=None)
     encoded, sections, omitted = assemble(message, previous, observations, references)
@@ -150,12 +230,17 @@ def freeze_materials(root, history_file, history, message):
     header = f"参考范围为 {source.upper()} {pool}，可用实验截至 {references['cutoff']}，本轮采用 {len(cases)} 条同口径记录。"
     if omitted:
         header += f"另有 {len(omitted)} 条材料因长度省略，编号已记入本轮快照。"
-    record = {"header":header, "payload":encoded, "omitted":omitted,
+    record = {"turnHash":turn_hash, "header":header, "payload":encoded, "omitted":omitted,
               "experimentSource":str(history_file),
               "messageIds":[entry["source"]["key"] for entry in sections["证据索引"]["对话"]],
               "questionMessageId":message.get("id"), "referenceVersion":references.get("version") or content_hash(references),
               "experiments":[{"runId":row["run_id"],"version":content_hash(row)} for row in cases],
               "observations":[{key:item["ref"][key] for key in ("taskId","snapshotSha256")} for item in observations]}
+    included = [m for m in previous if m.get("id") in record["messageIds"]]
+    record["conversationExperiments"] = [p for m in included for p in _conversation_proofs(m)]
+    record["conversationFeedback"] = [m["factorTurn"] for m in included
+                                      if m.get("role") == "assistant"
+                                      and (m.get("factorTurn") or {}).get("branchFeedback")]
     if explain:
         from .chat_workflow import step_tools
         from .factor_chat_claims import PROMPT
@@ -223,5 +308,6 @@ def run(role, root, history_file, sid, question, messages, settings, stopped):
         current = messages[-1]
         snapshot = replay_materials(current) if "factorMaterials" in current else freeze_materials(
             root, history_file, history, {**current, "factorTurn":turn})
+        _validate_inputs(root, history_file, question, turn, snapshot["record"])
         return {**factor_turn(question, settings, stopped, turn, snapshot["record"]), "factorTurn":turn}
     raise ValueError("未知研究子智能体")
