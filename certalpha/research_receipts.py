@@ -33,6 +33,8 @@ def attach_prescreen(snap, rec, history):
 
 def attach_history(entry, rec):
     result = rec.get("result") or {}
+    if rec.get("experiment_snapshot"):
+        entry["experiment_snapshot"] = rec["experiment_snapshot"]
     if rec["kind"] == "prescreen":
         entry.update(_prescreen_fields(rec))
         for key in ("campaign", "branch_feedback"):

@@ -85,7 +85,8 @@ def check_paper_data(entry, *, repo_root=None, panel=None, demo=False):
         expr = str(entry.get("expression") or "")
         ast_hash = canonical_ast_hash(expr)
         binding_path = root / "profiles/paper_data_bindings" / f"{ast_hash}.json"
-        history = _history_references(expr, root, entry.get("parent_run_id"))
+        from ._paths import ORIGIN_DIR
+        history = _history_references(expr, Path(repo_root or ORIGIN_DIR), entry.get("parent_run_id"))
         required = _refs(entry) or binding_path.exists() or bool(history)
         if not required:
             return {"allowed": True, "status": "not_applicable", "required": False,

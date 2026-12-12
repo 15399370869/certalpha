@@ -16,6 +16,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from certalpha import dual_track  # noqa: E402
+from certalpha._paths import ORIGIN_DIR  # noqa: E402
+from certalpha.experiment_snapshot import current_experiment  # noqa: E402
+
+ORIGIN = Path(ORIGIN_DIR)
 from certalpha.confirmation_runtime import (  # noqa: E402
     ConfirmationRuntimeError, load_and_verify_job, seal_result_exclusive,
 )
@@ -29,8 +33,8 @@ def _inside(relative: str) -> Path:
     p = Path(str(relative).replace("\\", "/"))
     if p.is_absolute() or ".." in p.parts:
         raise ConfirmationRuntimeError("合同审计路径必须是项目内相对路径")
-    out = (ROOT / p).resolve()
-    if not out.is_relative_to(ROOT.resolve()):
+    out = (ORIGIN / p).resolve()
+    if not out.is_relative_to(ORIGIN.resolve()):
         raise ConfirmationRuntimeError("合同审计路径越出项目根")
     return out
 
@@ -49,12 +53,17 @@ def main() -> int:
     parser.add_argument("--job", required=True)
     args = parser.parse_args()
     token = os.environ.pop("CERTALPHA_HOLDOUT_TOKEN", "")
-    job, ctx = load_and_verify_job(args.job, repo_root=ROOT)
+    experiment = current_experiment(Path(args.job).parent)
+    if experiment is None:
+        from certalpha.experiment_snapshot import launch_direct
+        job_path = Path(args.job).resolve(strict=True)
+        return launch_direct(__file__, job_path.parent, ["--job", str(job_path)], token=token)
+    job, ctx = load_and_verify_job(args.job, repo_root=ORIGIN, code_root=ROOT)
     contract = ctx["contract"]
     # Validate development evidence before marking a holdout authorization as
     # STARTED. Missing material must not spend a one-shot confirmation chance.
     from certalpha.confirmation_evidence import load_confirmation_evidence
-    load_confirmation_evidence(contract, ROOT)
+    load_confirmation_evidence(contract, ORIGIN)
     run_id = str(job["run_id"])
     run_dir = Path(job["workdir"])
     payload_dir = run_dir / "confirmation_payload"
@@ -105,7 +114,8 @@ def main() -> int:
            "--end-date", str(execution["end_date"])]
     cmd += ["--confirm-profile", str(execution["profile"])]
     cmd += ["--confirmation-job", str(Path(args.job).resolve())]
-    child_env = {**os.environ, "CERTALPHA_CONFIRM_WORKER": "1",
+    cmd, child_env, _ = experiment.launch(cmd)
+    child_env = {**child_env, "CERTALPHA_CONFIRM_WORKER": "1",
                  "CERTALPHA_CONFIRM_RUN_ID": run_id,
                  "CERTALPHA_HYP_REGISTRY": str(ctx["registry"])}
     started_ns = time.time_ns()
@@ -113,6 +123,7 @@ def main() -> int:
                           capture_output=True, text=True, encoding="utf-8",
                           errors="replace")
     result = _result_line(proc.stdout)
+    experiment.accept(result)
     selection_verdict = selection_audit.post_holdout_changes(run_id)
     if selection_verdict.get("verdict") != "passed":
         result.update(

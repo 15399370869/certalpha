@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 
 from .prescreen import daily_rank_ic
-from ._paths import PKG_DIR
+from ._paths import ORIGIN_DIR
 
 DEFAULT_HOLDOUT_START = "2023-09-01"    # 2026-09-08 时间轴切割: 挖掘段硬截断
                                         # 2015-01~2023-08, 确认段 2023-09~2026-09
@@ -38,7 +38,7 @@ DEFAULT_MIN_ABS_IC = 0.005              # holdout 段 IC 地板(比预筛 0.01 �
 # 一次性封存 seal 落在稳定目录(不在 workdir 内), 这样运行脚本清空 workdir
 # (重跑即重置)不会误删 seal —— 防止"换切点重跑"的选择性数据挖掘。
 # 按 workdir 路径哈希命名, 不同实验可各有封存, 但同一实验不可改切点。
-SEAL_DIR = os.path.join(PKG_DIR, ".holdout_seals")
+SEAL_DIR = os.path.join(ORIGIN_DIR, ".holdout_seals")
 
 
 def seal_path_for(workdir: str | Path,

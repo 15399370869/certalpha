@@ -392,7 +392,8 @@ def verify_contract_knowledge_model(contract: Mapping[str, Any],
             "method_alignment_report": method_alignment_report}
 
 
-def verify_contract_fingerprints(contract: Mapping[str, Any], repo_root: Path) -> dict:
+def verify_contract_fingerprints(contract: Mapping[str, Any], repo_root: Path, *,
+                                 code_root: Path | None = None) -> dict:
     issues = strict_contract_issues(contract)
     if issues:
         raise ConfirmationRuntimeError(f"严格确证合同缺字段: {issues}")
@@ -414,7 +415,7 @@ def verify_contract_fingerprints(contract: Mapping[str, Any], repo_root: Path) -
         raise ConfirmationRuntimeError(
             f"冻结指纹证书不可读: {type(exc).__name__}") from None
     checked = verify_run_certificate(
-        repo_root, data_root, certificate,
+        code_root or repo_root, data_root, certificate,
         current_protocol=certificate.get("protocol", {}).get("payload"),
     )
     if not checked.get("passed"):
@@ -444,7 +445,8 @@ def verify_contract_fingerprints(contract: Mapping[str, Any], repo_root: Path) -
             "knowledge_method_alignment_report": knowledge["method_alignment_report"]}
 
 
-def load_and_verify_job(job_path: str | os.PathLike[str], *, repo_root: Path) -> tuple[dict, dict]:
+def load_and_verify_job(job_path: str | os.PathLike[str], *, repo_root: Path,
+                        code_root: Path | None = None) -> tuple[dict, dict]:
     path = Path(job_path)
     try:
         job = json.loads(path.read_text(encoding="utf-8"))
@@ -469,7 +471,7 @@ def load_and_verify_job(job_path: str | os.PathLike[str], *, repo_root: Path) ->
     if entry.get("hyp_id") != job["hyp_id"] \
             or entry.get("contract_sha256") != job["contract_sha256"]:
         raise ConfirmationRuntimeError("确证入口事件与任务封套不符")
-    fp = verify_contract_fingerprints(contract, repo_root)
+    fp = verify_contract_fingerprints(contract, repo_root, code_root=code_root)
     return job, {"contract": contract, "registry": registry, **fp}
 
 

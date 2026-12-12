@@ -1205,8 +1205,15 @@ class _Tools:
         except OSError as exc:
             return MineFactorReceipt.incomplete(f"无法创建实验目录：{exc}")
         effective_demo = (bool(demo) or self.demo_fallback) and data_source != "csmar"
+        from .experiment_snapshot import freeze_experiment
+        script = Path(__file__).resolve().parents[1] / "scripts" / "_ws_run_factor.py"
+        # 修复: 用项目 venv 解释器(与 workspace_server 同逻辑)——服务器进程的
+        # sys.executable 可能没有 pandas(如 Hermes venv), 子进程会 ModuleNotFoundError。
+        _venv_py = script.parent.parent / ".venv" / "Scripts" / "python.exe"
+        py = str(_venv_py) if _venv_py.exists() else sys.executable
         try:
             registry = dt.resolve_registry(str(Path(RUNS_DIR) / "hyp_registry.jsonl"))
+            experiment = freeze_experiment(run_dir, script.parent.parent, py, registry)
             admission = admit_prescreen(candidate, run_dir.name, registry, demo=effective_demo)
         except (dt.GateBlocked, ValueError, OSError, TimeoutError) as exc:
             try:
@@ -1215,11 +1222,6 @@ class _Tools:
                 pass
             return MineFactorReceipt.incomplete(f"[挖掘未执行] 预筛登记失败：{exc}")
         started_at = admission["startedAt"]
-        script = Path(__file__).resolve().parents[1] / "scripts" / "_ws_run_factor.py"
-        # 修复: 用项目 venv 解释器(与 workspace_server 同逻辑)——服务器进程的
-        # sys.executable 可能没有 pandas(如 Hermes venv), 子进程会 ModuleNotFoundError。
-        _venv_py = script.parent.parent / ".venv" / "Scripts" / "python.exe"
-        py = str(_venv_py) if _venv_py.exists() else sys.executable
         cmd = [py, str(script), "--mode", mode,
                "--factor-id", run_dir.name,
                "--name", (name or expr)[:60], "--expression", expr,
@@ -1240,12 +1242,13 @@ class _Tools:
         elif data_source and data_source != "static":
             cmd += ["--data-source", data_source, "--universe", universe]
         try:
+            cmd, env, cwd = experiment.launch(cmd)
             proc = _sp.run(cmd, capture_output=True, text=True,
                            encoding="utf-8", errors="replace",
-                           timeout=timeout_s, cwd=str(script.parent.parent))
+                           timeout=timeout_s, cwd=str(cwd), env=env)
         except _sp.TimeoutExpired:
             return MineFactorReceipt.incomplete(f"挖掘超时 {timeout_s}s", run_dir.name)
-        except OSError as exc:
+        except (ValueError, OSError) as exc:
             return MineFactorReceipt.incomplete(str(exc), run_dir.name)
         result = None
         for line in reversed((proc.stdout or "").splitlines()):
@@ -1258,6 +1261,10 @@ class _Tools:
         if not isinstance(result, dict):
             err = (proc.stderr or "")[-300:]
             return MineFactorReceipt.incomplete(f"挖掘执行失败 exit={proc.returncode}: {err}", run_dir.name)
+        try:
+            experiment.accept(result)
+        except (ValueError, OSError) as exc:
+            return MineFactorReceipt.incomplete(f"实验快照校验失败：{exc}", run_dir.name)
         st = result.get("status", "failed")
         completed = (proc.returncode == 0 and result.get("execution_state") == "succeeded"
                      and result.get("evaluated") is True and st in EVALUATED)
@@ -1352,6 +1359,8 @@ class _Tools:
                    dateRange=dict(start=factor.get("start_date",""),end=factor.get("end_date","")),
                    research_scope=result.get("research_scope",""),
                    evidence_state=result.get("evidence_state") or "exploratory")
+        if result.get("experiment_snapshot"):
+            rec["experiment_snapshot"] = result["experiment_snapshot"]
         entry = dict(rec, stderr_tail=stderr_tail[-500:])
         snap = dict(rec, metrics=result.get("metrics",{}), series=result.get("series",{}),
                     chart=result.get("chart",{}), fingerprints=fp, n_trials=result.get("n_trials"),

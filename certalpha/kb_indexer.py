@@ -88,7 +88,8 @@ def _snapshot(row: dict, history_path: Path) -> dict:
         return {}
     path = history_path.parent / run_id / "report_snapshot.json"
     try:
-        return _parse_snapshot(path.read_bytes(), run_id)
+        snap = _parse_snapshot(path.read_bytes(), run_id)
+        return snap if _receipt_matches(snap, path.parent) else {}
     except OSError:
         return {}
 
@@ -115,6 +116,8 @@ def _checked_snapshot(row, history):
         return {}, denial
     snap = _parse_snapshot(raw, row["runId"])
     denial = record_denial(row, snap)
+    if not denial and not _receipt_matches(snap, path.parent):
+        return {}, "INVALID_EXPERIMENT_SNAPSHOT"
     if denial == "NOT_EVALUATED" or (denial in ("RUN_CODE_DRIFT", "RUN_DATA_DRIFT")
                                      and row.get("research_memory")):
         with _DENIAL_LOCK:
@@ -122,6 +125,23 @@ def _checked_snapshot(row, history):
                 _DENIALS.pop(next(iter(_DENIALS)))
             _DENIALS[key] = denial
     return snap, denial
+
+
+def _receipt_matches(snap, run_dir):
+    """Legacy reports predate this reference. New reports must retain the receipt."""
+    if "experiment_snapshot" not in snap:
+        return True
+    from .experiment_snapshot import RECEIPT, SCHEMA
+    ref = snap["experiment_snapshot"]
+    try:
+        raw = (run_dir / RECEIPT).read_bytes()
+        data = json.loads(raw)
+        return (isinstance(ref, dict) and isinstance(data, dict)
+                and ref.get("schema") == SCHEMA and ref.get("run_id") == snap["runId"]
+                and ref.get("receipt_sha256") == sha256(raw).hexdigest()
+                and all(data.get(k) == v for k, v in ref.items() if k != "receipt_sha256"))
+    except (OSError, ValueError, RecursionError):
+        return False
 
 
 def _parse_snapshot(raw, run_id):
@@ -240,6 +260,14 @@ def _protocol_denial(row, snap, sources, pools):
 def _consistency_denial(row, snap):
     """Absent legacy fields may be filled from the other receipt, never contradicted."""
     receipts = (row, snap)
+    if any("experiment_snapshot" in item for item in receipts):
+        ref = snap.get("experiment_snapshot")
+        if (not isinstance(ref, dict) or ref != row.get("experiment_snapshot")
+                or ref.get("run_id") != row["runId"]
+                or ref.get("code_sha256") != (snap.get("fingerprints") or {}).get("code")
+                or not all(re.fullmatch("[a-f0-9]{64}", str(ref.get(k, ""))) for k in (
+                    "source_sha256", "code_sha256", "runtime_sha256", "environment_sha256", "receipt_sha256"))):
+            return "INVALID_EXPERIMENT_SNAPSHOT"
     for name, fp_key, reason in (("code_hash", "code", "INCONSISTENT_CODE_VERSION"),
                                  ("protocol_hash", "legacy_protocol_short", "INCONSISTENT_PROTOCOL"),
                                  ("protocol_name", "protocol_name", "INCONSISTENT_PROTOCOL"),

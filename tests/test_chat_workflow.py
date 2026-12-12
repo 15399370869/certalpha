@@ -279,8 +279,13 @@ def run_fixture_worker(wf, monkeypatch, result, returncode=0):
     monkeypatch.setattr(_paths, 'RUNS_DIR', wf.root.parent.parent.parent)
     monkeypatch.setattr('certalpha.paper_data_gate.check_paper_data', lambda *a, **kw: {'allowed': True})
     monkeypatch.setattr('certalpha.unified_precheck.precheck', lambda *a, **kw: {'allowed': True})
-    monkeypatch.setattr(subprocess, 'run', lambda *a, **kw: SimpleNamespace(
-        returncode=returncode, stdout='##WS_RESULT## '+json.dumps(result), stderr=''))
+    def respond(*a, **kw):
+        code = json.loads(kw['env']['CERTALPHA_EXPERIMENT_REF'])['code_sha256']
+        payload = dict(fingerprints=dict(code=code, data='a'*64),
+                       evaluation_protocol=dict(runtime=dict(code_hash=code, data_hash='a'*64)))
+        payload.update(result)
+        return SimpleNamespace(returncode=returncode, stdout='##WS_RESULT## '+json.dumps(payload), stderr='')
+    monkeypatch.setattr(subprocess, 'run', respond)
     tools = _Tools.__new__(_Tools)
     tools.sources, tools.demo_fallback = [], False
     return tools.mine_factor('rank(close)', name='test', hypothesis='反转', universe='fixed',

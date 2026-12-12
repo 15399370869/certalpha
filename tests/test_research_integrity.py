@@ -231,8 +231,13 @@ def test_chat_receipt_preserves_evidence_and_debits_once(tmp_path,monkeypatch):
                 statistical_report={"ic":{"p_one_sided":.03}},research_memory=sample["research_memory"],
                 data=sample["data"],fingerprints=sample["fingerprints"],
                 metrics={"rankic":.03,"sharpe":99})
-    worker=Mock(return_value=SimpleNamespace(returncode=0,stderr="",
-                stdout="##WS_RESULT## "+json.dumps(result)))
+    def run_worker(cmd, **kwargs):
+        ref = json.loads(kwargs["env"]["CERTALPHA_EXPERIMENT_REF"])
+        result["fingerprints"]["code"] = ref["code_sha256"]
+        result["evaluation_protocol"] = {"runtime": {"code_hash": ref["code_sha256"],
+                                                      "data_hash": result["fingerprints"]["data"]}}
+        return SimpleNamespace(returncode=0, stderr="", stdout="##WS_RESULT## "+json.dumps(result))
+    worker = Mock(side_effect=run_worker)
     monkeypatch.setattr("subprocess.run",worker)
     tools=_Tools.__new__(_Tools)
     tools.sources=[]
@@ -246,6 +251,8 @@ def test_chat_receipt_preserves_evidence_and_debits_once(tmp_path,monkeypatch):
     assert trial["run_id"]==receipt.run_id
     snap=json.loads((root/receipt.run_id/"report_snapshot.json").read_bytes())
     entry=json.loads(history.read_bytes())
+    assert snap["experiment_snapshot"] == entry["experiment_snapshot"]
+    assert snap["experiment_snapshot"]["code_sha256"] == snap["fingerprints"]["code"]
     assert snap["factor"]["observationRefs"]==tools.observation_refs
     assert snap["campaign"]["reservations"]==1 and snap["intent_probe"]["allowed"]
     assert entry["metrics"]["sharpe"] is None

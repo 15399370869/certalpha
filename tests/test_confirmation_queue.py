@@ -212,7 +212,7 @@ def test_actual_runner_builds_independent_worker_job_with_memory_only_token(setu
     contract=dt.frozen_contract(a['hyp_id'],a['contract_sha256'],registry_path=str(setup.registry))
     # Numerical data and knowledge certificate verification is independently
     # covered by runtime tests. This test covers the real queue envelope and entry.
-    monkeypatch.setattr(runtime,'verify_contract_fingerprints',lambda c,r:{
+    monkeypatch.setattr(runtime,'verify_contract_fingerprints',lambda c,r,**kw:{
         'live_fingerprints':{k:c['fingerprints'][k] for k in dt.FINGERPRINT_KEYS},
         'knowledge_verification':{}})
     dispatched=[]
@@ -225,6 +225,11 @@ def test_actual_runner_builds_independent_worker_job_with_memory_only_token(setu
     assert result['kind']=='confirm' and len(dispatched)==1
     cmd=dispatched[0]['args'][3]
     assert Path(cmd[1]).name=='confirmation_worker.py'
+    experiment = dispatched[0]['args'][5]
+    assert experiment.reference == result['experiment_snapshot']
+    assert experiment.root != ws._HERE.parent
+    assert 'CERTALPHA_HOLDOUT_TOKEN' not in experiment.env
+    assert a['holdoutToken'] not in experiment.receipt.read_text(encoding='utf-8')
     job_path=setup.workdir/a['run_id']/'confirmation_job_v1.json'
     job=json.loads(job_path.read_text(encoding='utf-8'))
     assert job['contract_sha256']==a['contract_sha256'] and job['run_id']==a['run_id']

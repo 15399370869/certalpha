@@ -563,6 +563,10 @@ class ResearchRunner:
         run_dir = WORKDIR / run_id
         # runId 是不可变版本键；已存在就拒绝，绝不复用目录或覆盖旧结果。
         run_dir.mkdir(parents=True, exist_ok=False)
+        experiment = None
+        if kind in ("prescreen", "confirm"):
+            from certalpha.experiment_snapshot import freeze_experiment
+            experiment = freeze_experiment(run_dir, _HERE.parent, PYTHON, registry)
 
         if selection is not None:
             with (run_dir / "prescreen_selection.json").open("x", encoding="utf-8") as f:
@@ -588,6 +592,7 @@ class ResearchRunner:
             method_alignment_report=confirm_method_alignment_report)
         rec = {
             "runId": run_id, "kind": kind,
+            **({"experiment_snapshot": experiment.reference} if experiment else {}),
             **({"intent_probe": intent_probe} if kind == "prescreen" else {}),
             "prescreen_selection": selection,
             "status": "queued",
@@ -642,7 +647,8 @@ class ResearchRunner:
             rec["track"] = "confirm"
             rec["hyp_id"] = factor["hyp_id"]
             rec["contract_sha256"] = factor["contract_sha256"]
-            verified = verify_contract_fingerprints(frozen_contract, PKG_ROOT)
+            verified = verify_contract_fingerprints(frozen_contract, PKG_ROOT,
+                                                    code_root=experiment.root)
             permit = _dt.assert_run_entry(
                 run_id, rec["startedAt"], track="confirm",
                 hyp_id=factor["hyp_id"],
@@ -712,7 +718,7 @@ class ResearchRunner:
         if kind != "confirm" and self.mode != "python_script":
             cmd.append("--demo")
         threading.Thread(target=self._guarded,
-                         args=(rec, self._run, rec, cmd, run_dir),
+                         args=(rec, self._run, rec, cmd, run_dir, experiment),
                          daemon=True).start()
         return rec
 
@@ -933,7 +939,7 @@ class ResearchRunner:
         except Exception:
             pass  # 知识摘要索引更新失败不阻塞运行
 
-    def _run(self, rec: dict, cmd: list, run_dir: Path):
+    def _run(self, rec: dict, cmd: list, run_dir: Path, experiment=None):
         _ensure_running(rec, event="factor_worker_started_direct")
         rec["status"] = "running"
         rid = rec["runId"]
@@ -951,6 +957,11 @@ class ResearchRunner:
             # 继承不到 PYTHONUTF8), ②解码先 utf-8 严格、失败再按本地码页兜底。
             child_env = {**os.environ, "PYTHONUTF8": "1",
                          "PYTHONIOENCODING": "utf-8"}
+            cwd = PKG_ROOT
+            if experiment:
+                cmd, child_env, cwd = experiment.launch(cmd)
+            elif expect_child:
+                raise ValueError("experiment worker requires a snapshot")
             with self.lock:
                 _secret = self.run_secrets.get(rid, "")
             if rec.get("kind") == "confirm":
@@ -963,7 +974,7 @@ class ResearchRunner:
             try:
                 proc = subprocess.Popen(
                     cmd, stdout=log_o, stderr=log_e,
-                    cwd=str(PKG_ROOT), env=child_env,
+                    cwd=str(cwd), env=child_env,
                     creationflags=(subprocess.CREATE_NO_WINDOW
                                    if os.name == "nt" else 0))
             finally:
@@ -1011,6 +1022,8 @@ class ResearchRunner:
                 rec["exitCode"] = (proc.returncode
                                    if proc.returncode is not None else -1)
                 result = _parse_factor_worker_result(out, rec["exitCode"])
+                if experiment:
+                    experiment.accept(result)
                 rec["result"] = result
                 rec["status"] = result.get("status", "failed")
         except Exception as e:  # noqa: BLE001
@@ -1076,6 +1089,7 @@ class ResearchRunner:
         # certalpha.evidence_grading.INDEPENDENT_REQUIREMENTS.
         snap = {
             "runId": rec["runId"], "kind": rec["kind"], "status": rec["status"],
+            **({"experiment_snapshot": rec["experiment_snapshot"]} if rec.get("experiment_snapshot") else {}),
             **({"subagent": rec["subagent"]} if rec.get("subagent") else {}),
             "track": rec.get("track") or ("exploratory" if rec.get("kind") != "confirm"
                                             else "confirm_incomplete"),

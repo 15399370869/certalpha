@@ -25,7 +25,9 @@ DATA_DIR = os.environ.get("CERTALPHA_DATA") or (
     else os.path.join(PKG_DIR, "data"))   # 参赛包回退: data/ 随包解压在项目根内
 NOTES_DIR = DATA_DIR
 CACHE_DIR = os.path.join(DATA_DIR, "exp_data")
-RUNS_DIR = os.path.join(PKG_DIR, "certalpha_runs")
+# A frozen worker reads code locally but must share the original evidence stores.
+ORIGIN_DIR = os.environ.get("CERTALPHA_EXPERIMENT_ORIGIN") or PKG_DIR
+RUNS_DIR = os.environ.get("CERTALPHA_EXPERIMENT_RUNS") or os.path.join(ORIGIN_DIR, "certalpha_runs")
 
 # 稳定(不可被 workdir 清空覆盖)的辅助目录 — 全部集中在 PROJECT_ROOT/.locks/
 # N5(2026-09-08 审计): 测试进程若不重定向, 会把合成试验写进生产台账(实测污染

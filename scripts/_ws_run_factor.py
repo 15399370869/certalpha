@@ -716,6 +716,12 @@ def main():
     ap.add_argument("--confirmation-job", default="")
     ap.add_argument("--paper-context-json", default="{}")
     args = ap.parse_args()
+    from certalpha._paths import ORIGIN_DIR
+    from certalpha.experiment_snapshot import current_experiment
+    binding_dir = Path(args.workdir)
+    if args.mode == "confirm" and args.confirmation_job:
+        binding_dir = Path(args.confirmation_job).parent
+    experiment = current_experiment(binding_dir)
     from certalpha.paper_data_gate import check_paper_data
     try:
         paper_context = json.loads(args.paper_context_json)
@@ -753,7 +759,7 @@ def main():
     # 确证轨只能由 scripts/confirmation_worker.py 在完成冻结合同、真实指纹、
     # 一次性 holdout capability 和审计登记后启动。普通网页/命令行直接调用
     # 本脚本不得读取封存区间，也不得产生可被标成 OOS 的结果。
-    if args.mode == "confirm" and os.environ.get("CERTALPHA_CONFIRM_WORKER") != "1":
+    if args.mode == "confirm" and (experiment is None or os.environ.get("CERTALPHA_CONFIRM_WORKER") != "1"):
         blocked = {
             "status": "not_evaluated",
             "execution_state": "authorization_error",
@@ -775,6 +781,13 @@ def main():
         }, ensure_ascii=False))
         return
 
+    if __name__ == "__main__" and experiment is None and args.mode == "prescreen":
+        from certalpha.experiment_snapshot import launch_direct
+        argv = sys.argv[1:]
+        # argparse keeps the last occurrence, including the --workdir= form.
+        argv += ["--workdir", str(binding_dir.resolve())]
+        raise SystemExit(launch_direct(__file__, binding_dir, argv))
+
     strict_evidence = None
     frozen_contract = None
     if args.mode == "confirm":
@@ -782,7 +795,9 @@ def main():
         from certalpha.confirmation_evidence import load_confirmation_evidence
         if not args.confirmation_job:
             raise ValueError("缺已核验冻结任务，禁止仅凭环境变量进入确证")
-        _job, _ctx = load_and_verify_job(args.confirmation_job, repo_root=Path(__file__).resolve().parents[1])
+        _job, _ctx = load_and_verify_job(
+            args.confirmation_job, repo_root=Path(ORIGIN_DIR),
+            code_root=Path(__file__).resolve().parents[1])
         frozen_contract = _ctx["contract"]
         _execution = frozen_contract["execution"]
         for _key, _actual in {"expression": args.expression,
@@ -794,7 +809,7 @@ def main():
                 raise ValueError(f"确证参数 {_key} 与冻结任务不一致")
         if args.confirm_profile != _execution["profile"] or args.demo:
             raise ValueError("确证 profile 不一致或错误使用演示数据")
-        strict_evidence = load_confirmation_evidence(frozen_contract, Path(__file__).resolve().parents[1])
+        strict_evidence = load_confirmation_evidence(frozen_contract, Path(ORIGIN_DIR))
 
     t0 = time.perf_counter()
     _live(args.workdir, "启动: 装载行情数据(快照较大时约10秒)", 5)
