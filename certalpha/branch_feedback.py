@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .branch_memory import window_edit
 from .evaluation_protocol import content_hash
-from .kb_indexer import _scope, _snapshot, _feedback_eligible, record_denial
+from .kb_indexer import _scope, _snapshot, _feedback_eligible, history_records, record_denial
 
 OPS = {"gt":operator.gt, "ge":operator.ge, "lt":operator.lt, "le":operator.le}
 METRICS = {"rankic":"RankIC", "icir":"ICIR", "turnover":"日均单边换手"}
@@ -57,22 +57,16 @@ def prepare(history, factor):
     parent_id = branch["parent_run_id"]
     plan = dict(parent_id=parent_id, expression=factor.get("expression"), criteria=criteria(branch),
                 expected=branch.get("expected_metric"), falsifier=branch.get("falsifier"), baseline=None, edit=None)
-    if history.exists():
-        for line in reversed(history.read_text(encoding="utf8").splitlines()):
+    rows, _, _ = history_records(history, {parent_id})
+    row = rows.get(parent_id)
+    if row:
+        parent = evidence(row, _snapshot(row, history))
+        if parent:
+            plan["baseline"] = parent
             try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            if not isinstance(row,dict) or row.get("runId") != parent_id:
-                continue
-            parent = evidence(row,_snapshot(row,history))
-            if parent:
-                plan["baseline"] = parent
-                try:
-                    plan["edit"] = window_edit(parent["expression"],plan["expression"])
-                except (SyntaxError,ValueError,TypeError):
-                    pass
-            break
+                plan["edit"] = window_edit(parent["expression"], plan["expression"])
+            except (SyntaxError, ValueError, TypeError):
+                pass
     return plan
 
 def receipt(plan, snap, root=None):
@@ -168,7 +162,17 @@ def read_receipt(root, ident, source, universe):
         raise ValueError("找不到该迭代回执") from exc
     r = snap.get("branch_feedback") or {}
     f = snap.get("factor") or {}
-    if (not evidence(snap, snap) or snap.get("runId")!=ident or r.get("child_id")!=ident
+    parent_id = r.get("parent_id")
+    if not isinstance(parent_id, str) or parent_id == ident:
+        raise ValueError("缺少独立的父实验编号")
+    history = Path(root) / "history.jsonl"
+    rows, _, _ = history_records(history, {ident, parent_id})
+    parent = rows.get(parent_id)
+    baseline = evidence(parent, _snapshot(parent, history)) if parent else None
+    if (not baseline or not evidence(rows.get(ident), snap)
+            or baseline["scope"]["data_source"] != source or baseline["scope"]["universe"] != universe
+            or baseline["expression"] != r.get("parent_expression")
+            or snap.get("runId")!=ident or r.get("child_id")!=ident
             or "paired" not in r or (r.get("paired") or {}).get("identical")
             or not r.get("prompt_allowed") or (f.get("data_source"),f.get("universe"))!=(source,universe)):
         raise ValueError("该回执与当前研究范围不匹配，或缺少探索授权")

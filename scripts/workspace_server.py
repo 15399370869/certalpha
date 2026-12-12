@@ -929,7 +929,7 @@ class ResearchRunner:
             pass  # 知识卡片生成失败不阻塞运行
         try:
             from certalpha.kb_indexer import update_and_render
-            update_and_render()
+            update_and_render(history_path=HISTORY_FILE)
         except Exception:
             pass  # 知识摘要索引更新失败不阻塞运行
 

@@ -5,12 +5,13 @@
 """
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 import re
 from pathlib import Path
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 PROFILE_FILE = "knowledge_profile.json"
 _SAFE_RUN_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
 _METRICS = ("rankic", "icir", "coverage", "turnover", "dsr", "pbo",
@@ -42,6 +43,43 @@ def _str(value: object) -> str:
     return str(value).strip() if value is not None else ""
 
 
+def _history_file(path=None):
+    from ._paths import RUNS_DIR
+    return Path(path) if path is not None else Path(RUNS_DIR) / "workspace" / "history.jsonl"
+
+
+def _history_key(history):
+    # A shared notes directory must not mix independent workspace histories.
+    return sha256(str(history.resolve()).encode("utf8")).hexdigest()
+
+
+def history_records(history, only_ids=None):
+    """Run IDs are immutable. A second, contradictory row invalidates both."""
+    rows, conflicts, total = {}, set(), 0
+    if history.is_file():
+        with history.open("rb") as stream:
+            for line in stream:
+                try:
+                    row = json.loads(line)
+                except (ValueError, UnicodeError):
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                total += 1
+                ident = row.get("runId")
+                if not isinstance(ident, str) or not _SAFE_RUN_ID.fullmatch(ident):
+                    continue
+                if only_ids is not None and ident not in only_ids:
+                    continue
+                if ident in rows and rows[ident] != row:
+                    conflicts.add(ident)
+                else:
+                    rows[ident] = row
+    for ident in conflicts:
+        del rows[ident]
+    return rows, conflicts, total
+
+
 def _snapshot(row: dict, history_path: Path) -> dict:
     run_id = _str(row.get("runId"))
     if not _SAFE_RUN_ID.fullmatch(run_id):
@@ -50,7 +88,7 @@ def _snapshot(row: dict, history_path: Path) -> dict:
     try:
         snap = json.loads(path.read_text(encoding="utf-8"))
         return snap if isinstance(snap, dict) and snap.get("runId") == run_id else {}
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return {}
 
 
@@ -72,28 +110,39 @@ def record_denial(row, snap):
         return "MISSING_EXPLORATION_RECEIPT"
     if not any(item.get("evaluated") is True for item in (row, snap)):
         return "NOT_EVALUATED"
-    sources, pools = set(), set()
+    sources, pools, versions = set(), set(), set()
     for item in (row, snap):
-        if (item.get("demo") or item.get("evaluation_only")
-                or item.get("evaluated", True) is not True
-                or item.get("execution_state") not in (None, "", "succeeded")
-                or item.get("kind", "prescreen") != "prescreen"
+        if item.get("demo"):
+            return "DEMO"
+        if item.get("evaluation_only"):
+            return "EVALUATION_ONLY"
+        if (item.get("evaluated", True) is not True
+                or item.get("execution_state") not in (None, "", "succeeded")):
+            return "NOT_EVALUATED"
+        if (item.get("kind", "prescreen") != "prescreen"
                 or item.get("track") not in (None, "", "exploratory")
                 or item.get("status", row["status"]) != row["status"]):
             return "NOT_EXPLORATION"
         factor, data = item.get("factor") or {}, item.get("data") or {}
         memory = item.get("research_memory") or {}
-        if not all(isinstance(x,dict) for x in (factor,data,memory)):
+        fingerprints = item.get("fingerprints") or {}
+        if not all(isinstance(x, dict) for x in (factor, data, memory, fingerprints)):
             return "INVALID_RECEIPT"
+        if not isinstance(memory.get("metric_interval", {}), dict):
+            return "INVALID_METRIC_INTERVAL"
         comparison = memory.get("comparison") or {}
         if not isinstance(comparison,dict):
             return "INVALID_COMPARISON"
-        sources.update(_source(x) for x in (data.get("source"), factor.get("data_source"),
+        sources.update(_source(x) for x in (item.get("data_source"), data.get("source"),
+                                             factor.get("data_source"), memory.get("data_source"),
                                              comparison.get("source")) if _str(x))
+        versions.update(_str(x) for x in (item.get("data_hash"), fingerprints.get("data")) if _str(x))
         pools.update(_str(x) for x in (data.get("universe"), item.get("data_universe"),
                                        factor.get("universe"), comparison.get("universe")) if _str(x))
         if _source(data.get("source")) == "csmar" and "(" in _str(data.get("source")):
             pools.add(data["source"].split("(")[1].split(",")[0].lower())
+    if len(versions) > 1:
+        return "INCONSISTENT_DATA_VERSION"
     if (len(sources) != 1 or len(pools) != 1 or not sources <= {"static","csmar"}
             or (sources == {"static"} and pools != {"hs300_snapshot"})):
         return "INCONSISTENT_DATA_SCOPE"
@@ -105,11 +154,15 @@ def record_denial(row, snap):
 
 def observation_eligible(obs, as_of=None):
     """Check the stored provenance again before rendering or case selection."""
+    if not isinstance(obs, dict):
+        return False
     ctx = obs.get("context") or {}
     comparison = obs.get("comparison") or {}
     if not isinstance(ctx,dict) or not isinstance(comparison,dict):
         return False
     if (obs.get("demo") or obs.get("evaluation_only") or obs.get("evaluated") is not True
+            or obs.get("execution_state") not in (None, "", "succeeded")
+            or obs.get("data_source", ctx.get("data_source")) != ctx.get("data_source")
             or obs.get("kind","prescreen") != "prescreen"
             or obs.get("status") not in ("success","rejected")
             or not obs.get("run_id") or obs.get("label_available") != ctx.get("label_available")):
@@ -130,7 +183,7 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
     context = {
         "data_start": _str(data.get("start") or date_range.get("start") or factor.get("start_date")),
         "data_end": _str(data.get("end") or date_range.get("end") or factor.get("end_date")),
-        "label_available": _str(declared.get("label_available")),
+        "label_available": declared.get("label_available"),
         "metric_start": _str(metric_interval.get("start")),
         "metric_end": _str(metric_interval.get("end")),
         "universe": _str(data.get("universe") or row.get("data_universe") or factor.get("universe")),
@@ -177,7 +230,8 @@ def feedback_denial(context, missing=(), as_of=None):
     from .holdout import MINING_END
     if missing or not isinstance(context,dict):
         return "MISSING_CONTEXT"
-    if (context.get("phase")!="exploration" or context.get("holdout_touched") is not False
+    if (context.get("demo") or context.get("evaluation_only") or context.get("evaluated", True) is not True
+            or context.get("phase")!="exploration" or context.get("holdout_touched") is not False
             or context.get("feedback_allowed") is not True):
         return "NOT_EXPLORATION"
     try:
@@ -186,6 +240,8 @@ def feedback_denial(context, missing=(), as_of=None):
             if d.isoformat()!=x:
                 raise ValueError
             return d
+        if context.get("label_available") in (None, ""):
+            return "MISSING_LABEL_DATE"
         end=day(context.get("metric_end"))
         mature=day(context.get("label_available"))
         cutoff=min(day(context.get("exploration_cutoff")),day(MINING_END))
@@ -204,26 +260,19 @@ def _feedback_eligible(context, missing, as_of=None):
     return not feedback_denial(context,missing,as_of)
 
 
-def build_profile(notes_dir: str | None = None,
-                  history_path: str = "certalpha_runs/workspace/history.jsonl",
-                  cache_dir: str | None = None) -> dict:
+def build_profile(notes_dir: str | None = None, history_path: str | None = None,
+                  cache_dir: str | None = None, *, only_ids=None) -> dict:
     """只把可证明来自探索段的完整观察写入可注入索引。"""
     from certalpha._paths import NOTES_DIR
 
     notes = Path(notes_dir or NOTES_DIR)
-    history = Path(history_path)
-    rows = []
-    if history.is_file():
-        for line in history.read_text(encoding="utf-8").splitlines():
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(row, dict):
-                rows.append(row)
-    observations, quarantined = [], []
-    for row in rows:
-        if row.get("demo") or row.get("kind") not in ("prescreen", "confirm"):
+    history = _history_file(history_path)
+    rows, conflicts, total = history_records(history, only_ids)
+    observations = []
+    quarantined = [dict(run_id=ident, reason="CONFLICTING_HISTORY", missing=[])
+                   for ident in sorted(conflicts)]
+    for row in rows.values():
+        if row.get("kind") not in ("prescreen", "confirm"):
             continue
         snap = _snapshot(row, history)
         denial = record_denial(row, snap)
@@ -272,16 +321,36 @@ def build_profile(notes_dir: str | None = None,
             "metrics": metrics,
             "context": context,
         })
+    # A child can remain useful even after its parent's evidence is revoked.
+    observations = without_invalid_comparisons(observations)
     observations.sort(key=lambda item: item["finished_at"], reverse=True)
     return {
         "schema_version": SCHEMA_VERSION,
+        "history_key": _history_key(history),
         "general_rules": GENERAL_RULES,
         "experiment_observations": observations,
         "quarantined_observations": quarantined,
-        "n_total_runs": len(rows),
+        "n_total_runs": total,
         "n_learning_files": len(list(notes.glob("learning_*.md"))) if notes.is_dir() else 0,
         "n_knowledge_cards": len(list((notes / "knowledge_cards").glob("*.md"))),
     }
+
+
+def without_invalid_comparisons(observations):
+    """Keep a comparison only if both endpoints qualify in this exact selection."""
+    by_id = {obs["run_id"]: obs for obs in observations}
+    result = []
+    for obs in observations:
+        branch = obs.get("branch_feedback")
+        if branch:
+            parent = by_id.get(branch.get("parent_id"))
+            if (not parent or parent is obs or parent.get("comparison") != obs.get("comparison")
+                    or branch.get("child_id") != obs["run_id"]
+                    or branch.get("parent_expression") != parent.get("expression")
+                    or branch.get("child_expression") != obs.get("expression")):
+                obs = {k: v for k, v in obs.items() if k != "branch_feedback"}
+        result.append(obs)
+    return result
 
 
 def save_profile(profile: dict, cache_dir: str | None = None) -> str:
@@ -294,15 +363,26 @@ def save_profile(profile: dict, cache_dir: str | None = None) -> str:
     return str(path)
 
 
-def load_profile(cache_dir: str | None = None) -> dict | None:
+def load_profile(cache_dir: str | None = None, *, history_path=None) -> dict | None:
+    """The cache can nominate IDs, never authorize observations or choose a path."""
     from certalpha._paths import DATA_DIR
 
+    history = _history_file(history_path)
     try:
         value = json.loads((Path(cache_dir or DATA_DIR) / PROFILE_FILE).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        if (not isinstance(value, dict) or value.get("schema_version") != SCHEMA_VERSION
+                or value.get("history_key") != _history_key(history)):
+            return None
+        cached = value.get("experiment_observations")
+        if not isinstance(cached, list):
+            return None
+        ids = {obs["run_id"] for obs in cached
+               if observation_eligible(obs) and isinstance(obs["run_id"], str)}
+        # Re-read only candidate snapshots. Do not expose cached metrics, text or
+        # branch evidence once either the history row or its snapshot was revoked.
+        return build_profile(history_path=history, only_ids=ids)
+    except (OSError, ValueError):
         return None
-    # 老缓存曾把不同区间/协议的结果合并，必须失效。
-    return value if isinstance(value, dict) and value.get("schema_version") == SCHEMA_VERSION else None
 
 
 def _context_text(context: dict) -> str:
@@ -326,12 +406,13 @@ def render_profile_text(profile: dict | None, max_chars: int = 3500) -> str:
     seen = set()
     rendered = 0
     for obs in profile.get("experiment_observations", []):
-        context = obs.get("context") or {}
+        if not observation_eligible(obs):
+            continue
+        context = obs["context"]
         required = ("data_start", "data_end", "metric_start", "metric_end", "universe", "data_source",
                     "protocol_name", "protocol_version", "protocol_hash",
                     "code_version", "data_version")
-        if (not observation_eligible(obs)
-                or any(not context.get(k) for k in required)):
+        if obs.get("kind") != "prescreen" or any(not context.get(k) for k in required):
             continue
         key = (obs.get("expression"), json.dumps(context, ensure_ascii=False, sort_keys=True),
                json.dumps(obs.get("metrics"), ensure_ascii=False, sort_keys=True),
@@ -386,7 +467,7 @@ def render_principles_text(principles: list[dict], max_chars: int = 1500) -> str
 
 
 def update_and_render(notes_dir: str | None = None,
-                      history_path: str = "certalpha_runs/workspace/history.jsonl") -> str:
+                      history_path: str | None = None) -> str:
     profile = build_profile(notes_dir=notes_dir, history_path=history_path)
     save_profile(profile)
     return render_profile_text(profile)

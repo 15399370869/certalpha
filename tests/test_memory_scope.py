@@ -61,7 +61,7 @@ def test_only_scoped_exploration_observations_reach_generation(tmp_path, monkeyp
     history.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
 
     profile = build_profile(notes_dir=str(tmp_path), history_path=str(history))
-    assert profile["schema_version"] == 3
+    assert profile["schema_version"] == 4
     assert len(profile["general_rules"]) >= 4
     assert len(profile["experiment_observations"]) == 1
     assert len(profile["quarantined_observations"]) == 4
@@ -76,6 +76,7 @@ def test_only_scoped_exploration_observations_reach_generation(tmp_path, monkeyp
     assert "legacy_unknown" not in rendered and "past_cutoff" not in rendered
 
     monkeypatch.setattr(_paths, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(_paths, "RUNS_DIR", str(tmp_path))
     save_profile(profile)
     (tmp_path / "learning_final.md").write_text(
         "# 反转终审记录\nHOLDOUT_MAGIC 最终检验失败。\n" * 20,
