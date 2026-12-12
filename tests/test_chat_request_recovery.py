@@ -12,7 +12,8 @@ def serve(directory, phase):
     from threading import Thread
     from certalpha.llm_adapter import OpenAICompatClient
     from scripts import workspace_server as ws
-    from certalpha import chat_subagents
+    from certalpha import chat_subagents, workspace_usage
+    workspace_usage.DEFAULT_PATH = directory / "llm_usage.jsonl"
     ws.WORKDIR=directory
     ws.CHAT_SESSIONS_FILE=directory/'legacy.json'
     ws._llm_snapshot=lambda: dict(provider='test',model='counted',endpoint='http://localhost',api_key='test')
@@ -87,6 +88,8 @@ def test_lost_ack_and_process_restart(tmp_path, phase, exit_code):
             assert result['requestReceipt']['state'] == 'interrupted'
             assert result['requestReceipt']['result'] is None
         assert (tmp_path/'calls').read_text().splitlines()==['provider-call']
+        usage = (tmp_path / "llm_usage.jsonl").read_text(encoding="utf8").splitlines()
+        assert [json.loads(row)["model"] for row in usage] == ["counted"]
         with pytest.raises(urllib.error.HTTPError) as conflict: post(url,{**body,'message':'changed'})
         assert conflict.value.code==409
     finally:p.terminate();p.wait(timeout=8)

@@ -1747,6 +1747,11 @@ class ChatManager:
         from certalpha.chat_memory import MemoryStore, SummaryStore
         # 与会话文件同目录: 测试改 CHAT_SESSIONS_FILE 时自动隔离, 不写生产记忆。
         base = Path(CHAT_SESSIONS_FILE).parent
+        self._session_root = base
+        # Keep an explicit test ledger override, but never inherit another store's default ledger.
+        custom_history = os.environ.get("CERTALPHA_HISTORY") and base == Path(WORKDIR)
+        self._session_history = (Path(HISTORY_FILE) if custom_history or Path(HISTORY_FILE).parent == base
+                                 else base / "history.jsonl")
         self.memory = MemoryStore(base / "chat_memory.json")
         self.summaries = SummaryStore(base / "chat_summaries.json")
         from certalpha.chat_store import ChatStore
@@ -1759,8 +1764,8 @@ class ChatManager:
     def workflow(self, sess: dict):
         from certalpha.chat_workflow import ChatWorkflow
         if sess.get('_workflow') is None:
-            sess['_workflow'] = ChatWorkflow(WORKDIR / 'chat_workflows', sess['id'],
-                                            strategies_dir=WORKDIR / 'strategies')
+            sess['_workflow'] = ChatWorkflow(self._session_root / 'chat_workflows', sess['id'],
+                                            strategies_dir=self._session_root / 'strategies')
         return sess['_workflow']
 
     def workflow_action(self, sid: str, body: dict) -> dict:
@@ -2041,7 +2046,7 @@ class ChatManager:
             if child_role == "factor-iteration":
                 from certalpha.chat_subagents import bind_factor_turn
                 try:
-                    bound_turn = bind_factor_turn(sess["messages"], factor_turn, message, root=WORKDIR)
+                    bound_turn = bind_factor_turn(sess["messages"], factor_turn, message, root=self._session_root)
                     if factor_turn and "replayMessageId" in factor_turn:
                         replay = next(m for m in sess["messages"] if m["id"] == factor_turn["replayMessageId"])
                 except ValueError as exc:
@@ -2066,11 +2071,11 @@ class ChatManager:
                           or any(s.get('observation_draft')==observation_parent for s in self.sessions.values())):
                         raise ValueError('无效或已使用的草稿引用')
                     try:
-                        verified = resolve(WORKDIR, observation_refs, observation_parent)
+                        verified = resolve(self._session_root, observation_refs, observation_parent)
                     except ValueError:
                         if not existing or not sess.get("observation_draft"):
                             raise
-                        verified = resolve(WORKDIR, observation_refs, sess["observation_draft"])
+                        verified = resolve(self._session_root, observation_refs, sess["observation_draft"])
                 except (ValueError,TypeError,KeyError,OSError) as exc:
                     return sid, {'code':'OBSERVATION_REF_REJECTED','error':str(exc)}
             if llm.get('api_key'):
@@ -2477,7 +2482,7 @@ class ChatManager:
             pending.add(note['id'])
         try:
             from certalpha.chat_subagents import eligible_dialogue
-            if not eligible_dialogue(WORKDIR, HISTORY_FILE, [message]):
+            if not eligible_dialogue(self._session_root, self._session_history, [message]):
                 raise ValueError("原消息引用的实验已失效，请按最新材料重新分析。")
             client = task_client(settings, 'chat_note', task=task, max_tokens=1536)
             prompt = json.dumps(dict(原消息=message['text'], 选区前文=note['before'], 选区=note['quote'],
@@ -2515,7 +2520,7 @@ class ChatManager:
         from certalpha.chat_annotations import with_notes
         from certalpha.chat_subagents import eligible_dialogue
         # Filter before notes, summarization, recall and the plain-history fallback.
-        safe = eligible_dialogue(WORKDIR, HISTORY_FILE, previous)
+        safe = eligible_dialogue(self._session_root, self._session_history, previous)
         revoked = len(safe) != len(previous)
         previous = safe
         if not sess.get('pit_as_of'):
@@ -2610,11 +2615,12 @@ class ChatManager:
                     messages = list(sess["messages"])
                     current = messages[-1]
                     if "factorMaterials" not in current:
-                        snapshot = freeze_materials(WORKDIR, HISTORY_FILE, messages[:-1], current)
+                        snapshot = freeze_materials(self._session_root, self._session_history, messages[:-1], current)
                         with self.lock:
                             current["factorMaterials"] = snapshot
                             self._persist_locked(sess)
-                result = run(role, WORKDIR, HISTORY_FILE, sess["id"], message, list(sess["messages"]), llm, stopped)
+                result = run(role, self._session_root, self._session_history, sess["id"], message,
+                             list(sess["messages"]), llm, stopped)
                 with self.lock:
                     if stopped():
                         raise LLMCancelled("子智能体分析已停止")

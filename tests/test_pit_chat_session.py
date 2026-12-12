@@ -27,6 +27,18 @@ from certalpha.kb_rag import Chunk
 # Helper: a ChatSession mock that exercises real PIT logic
 # ---------------------------------------------------------------------------
 
+@pytest.fixture(autouse=True)
+def isolated_chat_store(tmp_path, monkeypatch):
+    """Exercise the real chat manager without touching the operator's workspace."""
+    from scripts import workspace_server as ws
+    from certalpha import workspace_usage
+    monkeypatch.setattr(ws, "WORKDIR", tmp_path)
+    monkeypatch.setattr(ws, "HISTORY_FILE", tmp_path / "history.jsonl")
+    monkeypatch.setattr(ws, "CHAT_SESSIONS_FILE", tmp_path / "chat_sessions.json")
+    monkeypatch.setattr(workspace_usage, "DEFAULT_PATH", tmp_path / "llm_usage.jsonl")
+    monkeypatch.setattr(ws.Handler, "chats", ws.ChatManager())
+
+
 @pytest.fixture
 def mock_hermes_bridge():
     """A HermesBridge that doesn't load real files."""
