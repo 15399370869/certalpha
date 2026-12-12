@@ -6,13 +6,13 @@ from types import SimpleNamespace
 
 from .direction_check import _declared_family
 from .formula_validation import validate_formula
-from .factor_reference import evaluate_reference
+from .factor_reference import evaluate_reference, definition, check_definition
 
 _PRICE = {"close","open","high","low"}
 _WINDOW = {"delay","ts_delta","ts_mean","ts_std","ts_sum","ts_min","ts_max","ts_rank","ts_quantile","ts_count","idx_max","idx_min","ema","wma","resi","rsquare","corr"}
 _NUMBER = r"(\d{1,4}|[一二三四五六七八九十百两]+)"
 _WORD = r"(?:日|天|个交易日|交易日)"
-_PATTERNS = (_NUMBER + r"\s*" + _WORD + r"\s*(?:价格)?(?:反转|反弹|均线|均价|回看|回溯|窗口|动量|低波动|收益波动)",
+_PATTERNS = (_NUMBER + r"\s*" + _WORD + r"\s*(?:价格|收盘价)?(?:累计收益率|区间收益率|反转|反弹|均线|均价|回看|回溯|窗口|动量|低波动|收益波动)",
              r"(?:回看|回溯|回看窗口|lookback|窗口)\s*(?:为|设为|=|：|:)?\s*" + _NUMBER,
              r"(?:过去|最近|近)\s*" + _NUMBER+r"\s*" + _WORD)
 def _number(s):
@@ -45,6 +45,9 @@ def inspect_factor(factor, *, window_edit_verified=False):
     dc=params.get('direction_contract') or {}
     if not isinstance(dc,dict): dc={}
     intent=_price_family(supplied) or _price_family(target) or _price_family(desc) or _price_family(str(dc.get('hypothesis_key','')))
+    metric=definition(supplied or desc)
+    if metric and not intent:
+        intent="lowvol" if metric=="return_std" else "momentum"
     out=dict(syntax='unchecked',direction='not_applicable',window='not_applicable',allowed=False,
              intent=intent, expected_windows=[], price_windows=[], probes=[], reason='')
     try:
@@ -119,6 +122,8 @@ def inspect_factor(factor, *, window_edit_verified=False):
         uses_window_lag = any(c.func.id in ('delay','ts_delta') and c.args[1].value == window for c in calls)
         warmup = window if intent == 'lowvol' or uses_window_lag else window-1
         reference = evaluate_reference(expr, intent, window, vf['fields'], multiplier, warmup=warmup)
+        if reference["passed"] and metric:
+            reference=check_definition(reference,expr,metric,vf["fields"],multiplier)
         out['reference'] = reference
         if intent != 'reversal':
             out.update(allowed=reference['passed'], direction='pass' if reference['passed'] else 'fail',

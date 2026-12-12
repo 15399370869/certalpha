@@ -59,6 +59,9 @@ def main():
         return select_parent(req, llm_utils)
     attempts=[]
 
+    class RepairStopped(Exception):
+        """End the local search when another call cannot add evidence."""
+
     class DSLModel:
         def __init__(self,**kw): pass
         def build_chat_session(self,session_system_prompt,**kw):
@@ -76,7 +79,8 @@ def main():
                     "当前任务":req["goal"], "数据合同与研究背景":req["scope"],
                     **({"单窗口修订":req["revision"]["window"]}
                        if (req.get("revision") or {}).get("window") else {}),
-                    "开发反馈":[{"expression":a["expression"],"reason":a["reason"]} for a in attempts[-3:]],
+                    "开发反馈":[{"expression":a["expression"],"reason":a["reason"],"failure_type":a.get("failure_type"),
+                              "repair_hint":a.get("repair_hint")} for a in attempts[-3:]],
                     "输出约定": '只返回 {"expression":"单行 CertAlpha DSL"}，字段必须叫 expression。不输出 Python、代码围栏或其他字段。'
                 }, ensure_ascii=False)
                 code=ask("generate",context=prompt)["expression"]
@@ -111,6 +115,8 @@ def main():
             expr=evo.sub_workspace_list[0].code_dict["factor.py"]
             check=ask("validate",expression=expr)
             attempts.append(dict(expression=expr,**check))
+            if check.get("stop"):
+                raise RepairStopped
             reference = check.get("intent_probe", {}).get("reference")
             numerical = bool(reference and reference["cases"])
             fb=FactorSingleFeedback(execution_feedback=check["reason"],value_generated_flag=numerical,
@@ -120,7 +126,10 @@ def main():
     coder=FactorCoSTEER(scen=Scope(),filter_final_evo=False)
     coder.factor_evaluator=StaticEvaluator()
     task=FactorTask("candidate",req["goal"],req["seed"] or "Develop a DSL expression.")
-    coder.develop(FactorExperiment(sub_tasks=[task]))
+    try:
+        coder.develop(FactorExperiment(sub_tasks=[task]))
+    except RepairStopped:
+        pass
     print(json.dumps(dict(kind="result",engine="RD-Agent FactorCoSTEER",version="0.3.0",
         wheelSha256=SHA, attempts=attempts,accepted=bool(attempts and attempts[-1]["ok"]),
         expression=attempts[-1]["expression"], loops=len(coder.evolve_agent.evolving_trace),

@@ -9,7 +9,6 @@ from pathlib import Path
 
 from .branch_memory import window_edit
 from .evaluation_protocol import content_hash
-from .holdout import MINING_END
 from .kb_indexer import _scope, _snapshot, _feedback_eligible
 
 OPS = {"gt":operator.gt, "ge":operator.ge, "lt":operator.lt, "le":operator.le}
@@ -38,7 +37,7 @@ def evidence(row, snap):
     if (row.get("kind") != "prescreen" or row.get("status") not in ("success","rejected")
             or row.get("demo") or snap.get("demo") or snap.get("evaluation_only") or row.get("evaluated") is False or snap.get("evaluated") is False
             or not _feedback_eligible(ctx,missing)
-            or not ctx["metric_end"] <= str(memory.get("label_available") or "") <= min(ctx["exploration_cutoff"],MINING_END)):
+            or not ctx.get("label_available")):
         return None
     factor = row.get("factor") or {}
     params = factor.get("params") or {}
@@ -50,7 +49,7 @@ def evidence(row, snap):
     return dict(run_id=row["runId"], expression=factor.get("expression"), scope=ctx, costs=costs,
                 comparison=comparison, design={k:params.get(k) for k in ("direction","trading_design")},
                 metrics={k:metrics[k] for k in METRICS if k in memory.get("metric_keys",[]) and finite(metrics.get(k))},
-                turnover=memory.get("branch_turnover"))
+                turnover=memory.get("branch_turnover"), panel=memory.get("sample"))
 
 def prepare(history, factor):
     branch = (factor.get("params") or {}).get("branch")
@@ -77,7 +76,7 @@ def prepare(history, factor):
             break
     return plan
 
-def receipt(plan, snap):
+def receipt(plan, snap, root=None):
     parent = plan["baseline"]
     child = evidence(snap,snap)
     issues = []
@@ -87,6 +86,10 @@ def receipt(plan, snap):
         if not plan["edit"] or snap["factor"]["expression"] != plan["expression"]:
             issues.append("无法确认仅修改一个窗口")
         for key, label in SCOPE.items():
+            if (key in ("metric_start","metric_end") and root is not None
+                    and parent.get("panel") and child.get("panel")
+                    and parent["panel"].get("dates_hash") != child["panel"].get("dates_hash")):
+                continue
             if str(parent["scope"].get(key) or "").lower() in {"","unknown","unverified"} or parent["scope"][key] != child["scope"].get(key):
                 issues.append(label+"不同或缺失")
         if not parent["costs"] or str(parent["costs"]).lower() in {"unknown","unverified"} or parent["costs"] != child["costs"]:
@@ -97,15 +100,38 @@ def receipt(plan, snap):
         if (parent["design"]["direction"] not in (-1,1) or not parent["design"]["trading_design"]
                 or parent["design"] != child["design"]):
             issues.append("交易设计或方向不同或缺失")
+    paired = {}
+    pair_issue = ""
+    if not issues and any(r["metric"] in ("rankic","icir") for r in plan["criteria"]):
+        from .paired_evidence import compare
+        samples=[item.get("panel") or {} for item in (parent,child)]
+        if not all(isinstance(p,dict) and p.get("version")==1 and type(p.get("dates")) is int and p["dates"]>=20 and type(p.get("cells")) is int and p["cells"]>=200
+                   and all(re.fullmatch("[0-9a-f]{64}",str(p.get(k,""))) for k in
+                           ("dates_hash","securities_hash","sha256")) for p in samples):
+            pair_issue="缺少有效日期与证券集合证据"
+        elif not any(p.get("start") for p in samples) and all(samples[0][k]==samples[1][k] for k in ("dates_hash","securities_hash","dates","cells")):
+            paired=dict(dates=samples[0]["dates"],cells=samples[0]["cells"],identical=True)
+        else:
+            try:
+                paired=compare(root,parent,child)
+            except (ValueError,KeyError,TypeError,OSError) as exc:
+                pair_issue="无法核对共同样本，"+str(exc)[:160]
     rows = []
     for rule in plan["criteria"]:
         key = rule["metric"]
         a = (parent or {}).get("metrics",{}).get(key)
         b = (child or {}).get("metrics",{}).get(key)
         reasons = list(issues)
+        raw=[a,b]
+        if key in ("rankic","icir"):
+            if pair_issue:
+                reasons.append(pair_issue)
+            elif key in paired and finite(a) and finite(b):
+                a,b=paired[key]
         if key == "turnover":
             t1,t2 = [(x or {}).get("turnover") or {} for x in (parent,child)]
             a,b = t1.get("value"),t2.get("value")
+            raw = [a,b]
             d1,d2 = t1.get("definition"),t2.get("definition")
             if (not isinstance(d1,dict) or not all(d1.get(k) for k in ("method","unit","top_n","start","end","dates_hash"))
                     or d1 != d2):
@@ -120,14 +146,14 @@ def receipt(plan, snap):
             diff = Decimal(str(b)) - Decimal(str(a))
             delta = float(diff)
             status = "成立" if OPS[rule["op"]](diff, Decimal(str(rule["threshold"]))) else "被否证"
-        rows.append(dict(**rule,parent=a if finite(a) else None,child=b if finite(b) else None,
+        rows.append(dict(**rule,original=raw,parent=a if finite(a) else None,child=b if finite(b) else None,
                          delta=delta,status=status,reason="；".join(reasons)))
-    return dict(schema="branch-feedback/v1",parent_id=plan["parent_id"],child_id=snap["runId"],
+    return dict(schema="branch-feedback/v1",paired=paired,parent_id=plan["parent_id"],child_id=snap["runId"],
                 parent_expression=(parent or {}).get("expression"),child_expression=plan["expression"],
                 expected=plan["expected"],falsifier=plan["falsifier"],edit=plan["edit"],rows=rows,
                 note="" if rows else "证据不足：原预期没有登记可计算的差值判据。",
                 plan_hash=content_hash(plan),prompt_allowed=bool(child and not snap.get("demo")),
-                evidence={label:{**{k:item[k] for k in ("scope","comparison","costs")},
+                evidence={label:{**{k:item[k] for k in ("scope","comparison","costs","panel")},
                                  "turnover_definition":(item.get("turnover") or {}).get("definition")} if item else None
                           for label,item in (("parent",parent),("child",child))})
 
@@ -141,15 +167,24 @@ def read_receipt(root, ident, source, universe):
     r = snap.get("branch_feedback") or {}
     f = snap.get("factor") or {}
     if (snap.get("kind")!="prescreen" or snap.get("runId")!=ident or r.get("child_id")!=ident
-            or not r.get("prompt_allowed") or (f.get("data_source"),f.get("universe"))!=(source,universe)):
+            or "paired" not in r or not r.get("prompt_allowed") or (f.get("data_source"),f.get("universe"))!=(source,universe)):
         raise ValueError("该回执与当前研究范围不匹配，或缺少探索授权")
     return compact(r)
 
 def compact(r):
-    return {k:r[k] for k in ("parent_id","child_id","parent_expression","child_expression","expected","falsifier","edit","rows","note")}
+    return {k:r[k] for k in ("paired","parent_id","child_id","parent_expression","child_expression","expected","falsifier","edit","rows","note")}
 
 def explain(r):
     lines = [f"父实验 {r['parent_id']} → 子实验 {r['child_id']}", f"运行前预期：{r['expected']}。否证条件：{r['falsifier']}。"]
+    if r.get("paired"):
+        pair=r["paired"]
+        lines.append(f"配对样本共 {pair['dates']} 个交易日、{pair['cells']} 个证券日。")
+        if pair.get("mode")=="replay":
+            lines.append(f"本轮统一重算父子公式，指标区间为 {pair['start']} 至 {pair['end']}。")
+        if "rankic_delta" in pair:
+            lines.append(f"共同样本 RankIC 差值 {pair['rankic_delta']:+.6f}。")
+        if "net_delta" in pair:
+            lines.append(f"同交易设计模拟累计净收益差值 {pair['net_delta']*100:+.4f} 个百分点。")
     for row in r["rows"]:
         op = {"gt":">","ge":"≥","lt":"<","le":"≤"}[row["op"]]
         values = ["缺失" if row[k] is None else str(row[k]) for k in ("parent","child","delta")]

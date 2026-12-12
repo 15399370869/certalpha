@@ -64,6 +64,7 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
     context = {
         "data_start": _str(data.get("start") or date_range.get("start") or factor.get("start_date")),
         "data_end": _str(data.get("end") or date_range.get("end") or factor.get("end_date")),
+        "label_available": _str(declared.get("label_available")),
         "metric_start": _str(metric_interval.get("start")),
         "metric_end": _str(metric_interval.get("end")),
         "universe": _str(data.get("universe") or row.get("data_universe") or factor.get("universe")),
@@ -94,7 +95,7 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
                         "cost_hash":cost,"journal_sha256":journal["sha256"]}
             except (ValueError,KeyError,TypeError):
                 pass
-    required = ("data_start", "data_end", "metric_start", "metric_end", "universe",
+    required = ("data_start", "data_end", "metric_start", "metric_end", "universe", "data_source",
                 "protocol_name", "protocol_version", "protocol_hash",
                 "code_version", "data_version")
     missing = [field for field in required if not context[field]]
@@ -104,13 +105,37 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
     return context, missing
 
 
-def _feedback_eligible(context: dict, missing: list[str]) -> bool:
-    """正向证明探索权限。任何未知值都按封存处理。"""
-    return (not missing and context["phase"] == "exploration"
-            and context["holdout_touched"] is False
-            and context["feedback_allowed"] is True
-            and bool(context["exploration_cutoff"])
-            and context["metric_end"] <= context["exploration_cutoff"])
+def feedback_denial(context, missing=(), as_of=None):
+    """Shared fail-closed guard at ingestion and each prompt boundary."""
+    from datetime import date
+    from .holdout import MINING_END
+    if missing or not isinstance(context,dict):
+        return "MISSING_CONTEXT"
+    if (context.get("phase")!="exploration" or context.get("holdout_touched") is not False
+            or context.get("feedback_allowed") is not True):
+        return "NOT_EXPLORATION"
+    try:
+        def day(x):
+            d = date.fromisoformat(x)
+            if d.isoformat()!=x:
+                raise ValueError
+            return d
+        end=day(context.get("metric_end"))
+        mature=day(context.get("label_available"))
+        cutoff=min(day(context.get("exploration_cutoff")),day(MINING_END))
+        if as_of is not None:
+            cutoff=min(day(as_of),cutoff)
+        if context.get("data_end"):
+            cutoff=min(day(context["data_end"]),cutoff)
+        if not end<=mature<=cutoff:
+            return "LABEL_NOT_MATURE"
+    except (ValueError,TypeError):
+        return "INVALID_LABEL_DATE"
+    return ""
+
+
+def _feedback_eligible(context, missing, as_of=None):
+    return not feedback_denial(context,missing,as_of)
 
 
 def build_profile(notes_dir: str | None = None,
@@ -144,7 +169,7 @@ def build_profile(notes_dir: str | None = None,
                 or row.get("status") not in ("success", "rejected")
                 or not _feedback_eligible(context, missing)):
             quarantined.append({"run_id": _str(row.get("runId")),
-                                "reason": "missing_context" if missing else "not_proven_exploration",
+                                "reason": feedback_denial(context,missing) or "not_proven_exploration",
                                 "missing": missing})
             continue
         # 收益必须另有明确成本假设；不从协议名称推断。
@@ -159,7 +184,7 @@ def build_profile(notes_dir: str | None = None,
         factor = row.get("factor") or {}
         branch = snap.get("branch_feedback") or {}
         branch_info = {}
-        if branch.get("schema") == "branch-feedback/v1" and branch.get("prompt_allowed") and branch.get("child_id") == row.get("runId"):
+        if "paired" in branch and branch.get("schema") == "branch-feedback/v1" and branch.get("prompt_allowed") and branch.get("child_id") == row.get("runId"):
             from .branch_feedback import compact
             branch_info["branch_feedback"] = compact(branch)
         observations.append({
@@ -232,12 +257,13 @@ def render_profile_text(profile: dict | None, max_chars: int = 3500) -> str:
     rendered = 0
     for obs in profile.get("experiment_observations", []):
         context = obs.get("context") or {}
-        required = ("data_start", "data_end", "metric_start", "metric_end", "universe",
+        required = ("data_start", "data_end", "metric_start", "metric_end", "universe", "data_source",
                     "protocol_name", "protocol_version", "protocol_hash",
                     "code_version", "data_version")
         if (obs.get("kind") != "prescreen"
                 or obs.get("status") not in ("success", "rejected")
                 or any(not context.get(k) for k in required)
+                or obs.get("label_available") != context.get("label_available")
                 or not _feedback_eligible(context, [])):
             continue
         key = (obs.get("expression"), json.dumps(context, ensure_ascii=False, sort_keys=True),

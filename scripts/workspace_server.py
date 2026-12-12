@@ -675,7 +675,8 @@ class ResearchRunner:
                 run_id, rec["startedAt"], track="exploratory",
                 hyp_id=factor["hyp_id"], registry_path=str(registry))
             rec["exploration_trial"] = _dt.consume_exploration_trial(
-                factor["hyp_id"], run_id, registry_path=str(registry))
+                factor["hyp_id"], run_id, registry_path=str(registry),
+                factor=rec["factor"] if self.mode=="python_script" else None)
         _init_run_state(rec, event="submitted")
         # 拒绝卡修订闭环(用户裁定 2026-10-12): 血缘随 rec 走, 落盘见 _append_history
         if factor.get('llm_task'):
@@ -1153,7 +1154,12 @@ class ResearchRunner:
         if rec.get("branch_plan") and rec["kind"] == "prescreen":
             from certalpha.branch_feedback import receipt
             snap["demo"] = bool(rec.get("demo"))
-            rec["branch_feedback"] = snap["branch_feedback"] = receipt(rec["branch_plan"], snap)
+            rec["branch_feedback"] = snap["branch_feedback"] = receipt(rec["branch_plan"], snap, WORKDIR)
+        if rec["kind"]=="prescreen" and not rec.get("demo") and not snap["evaluation_only"]:
+            from certalpha.research_campaign import diagnostics, classify
+            category,action=classify(snap)
+            snap["research_action"]=dict(category=category,action=action)
+            snap["campaign"]=rec["campaign"]=diagnostics(rec,HISTORY_FILE)
         if r.get("proposal"):
             snap["proposal"] = r["proposal"]
         from certalpha.task_control import atomic_write_text
@@ -1207,6 +1213,8 @@ class ResearchRunner:
                   "prescreen_selection", "dateRange")}
         if rec.get("subagent"):
             entry["subagent"] = rec["subagent"]
+        if rec.get("campaign"):
+            entry["campaign"]=rec["campaign"]
         if rec.get("branch_feedback"):
             entry["branch_feedback"] = rec["branch_feedback"]
         _rr = rec.get("result") or {}
@@ -1787,6 +1795,16 @@ def _receipts(events: list, limit: int = 20) -> list[dict]:
                     "dur_ms": ev.get("dur_ms"),
                     "preview": preview})
     return out[-limit:]
+
+
+def bind_main_evidence(tools, sess, previous, current):
+    from copy import deepcopy
+    blocked = sess.get("pit_as_of") or sess.get("strategy_task")
+    tools.observation_refs = [] if blocked else deepcopy(current.get("observationRefs", []))
+    tools.available_observations = {} if blocked else {
+        r["taskId"]: deepcopy(r) for m in [*previous, current] for r in m.get("observationRefs", [])}
+    tools.last_costeer = None if blocked else next(
+        (m["costeer"] for m in reversed(previous) if m.get("costeer")), None)
 
 
 class ChatManager:
@@ -2699,19 +2717,12 @@ class ChatManager:
             # The persisted UI transcript is authoritative, including button tool results.
             # start_turn already appended this user message; send() adds it once itself.
             with self.lock:
-                previous = [dict(m) for m in sess.get('messages', [])]
-            for i in range(len(previous) - 1, -1, -1):
-                if previous[i].get('role') == 'user':
-                    if previous[i].get('text') == message:
-                        del previous[i]
-                    break
-            # Preserve research provenance through later plan approval, without entering PIT context.
-            cs.tools.observation_refs = [] if sess.get('pit_as_of') or sess.get('strategy_task') else list(
-                previous[-1].get('observationRefs',[]) if previous else [])
-            cs.tools.last_costeer = None if sess.get('pit_as_of') or sess.get('strategy_task') else next(
-                (m['costeer'] for m in reversed(previous) if m.get('costeer')),None)
-            cs.tools.available_observations = {} if sess.get('pit_as_of') or sess.get('strategy_task') else {
-                r['taskId']:r for m in previous for r in m.get('observationRefs',[])}
+                messages = [dict(m) for m in sess.get("messages", [])]
+            current = messages[-1]
+            if current.get("role") != "user" or current.get("text") != message:
+                raise ValueError("本轮用户消息已变化，请重新提交")
+            previous = messages[:-1]
+            bind_main_evidence(cs.tools, sess, previous, current)
             cs.history = self._prepare_context(sess, previous, message, client)
             # Session messages survive restart; keep paper intent even when tool state was rebuilt.
             from certalpha.research_chat import _PAPER_INTENT_RE
@@ -2721,7 +2732,7 @@ class ChatManager:
             cs.cancel_check = stopped   # 每轮刷新中断闸(2026-10-06)
             # PIT 时点约束: 每轮无条件赋值（含 None），确保 PIT→非PIT 切换时
             # 能清除上一轮的 as_of；避免同一 ChatSession 对象跨轮残留旧时点。
-            cs.main_operation = sess["messages"][-1].get("mainOperation", "research")
+            cs.main_operation = current.get("mainOperation", "research")
             cs._pit_as_of = sess.get("pit_as_of")
             event_start = len(sess.get("events") or [])
             reply = cs.send(message, attachments=sess.get("attachments"))
@@ -2824,6 +2835,7 @@ class _BodyTooLarge(Exception):
 
 
 class Handler(BaseHTTPRequestHandler):
+    build_identity = None
     server_version = "CertAlphaWorkspace/1.0"
     runner: ResearchRunner = None      # type: ignore[assignment]
     close_scheduler = None
@@ -3006,6 +3018,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(result, 202)
             except Exception as exc:
                 self._json({'error': str(exc)}, 400)
+            return
+        if path == "/api/workspace/factor-review":
+            from certalpha.independent_review import review
+            try:
+                self._json(review(self._body(),_llm_snapshot()))
+            except (ValueError,TypeError,KeyError) as exc:
+                self._json({"error":str(exc)[:250]},400)
+            except Exception:
+                self._json({"error":"独立评审未完成，请检查模型连接"},502)
             return
         if path == "/api/workspace/factor-intent-check":
             from certalpha.intent_probe import inspect_factor
@@ -3958,7 +3979,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/workspace/health':
             from certalpha.workspace_events import is_busy
             import hashlib
-            self._json({'service':'certalpha-workspace','pid':os.getpid(),'research_feedback_version':'scoped-branches-v1',
+            self._json({'service':'certalpha-workspace','build':self.build_identity,'pid':os.getpid(),'research_feedback_version':'scoped-branches-v1',
                         'research_subagents_version':'v1', 'chat_subagents_version':'v2', 'factor_material_replay_version':1, 'branch_feedback_version':1,
                         'project_id':hashlib.sha256(PKG_ROOT.resolve().as_posix().lower().encode()).hexdigest(),
                         'busy':is_busy(self.runner,self.chats)})
@@ -6040,6 +6061,7 @@ def _bind_bai_startup_key(registry: dict, key: str) -> None:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=PORT_DEFAULT)
+    ap.add_argument("--no-dashboard", action="store_true", help="do not start or inspect the optional dashboard")
     ap.add_argument("--disable-schedulers", action="store_true",
                     help="serve the workspace API without starting recurring schedulers")
     ap.add_argument("--proxy", default="", help="出网代理, 如 http://127.0.0.1:7897 "
@@ -6051,6 +6073,8 @@ def main():
     if args.proxy:
         os.environ["HTTPS_PROXY"] = os.environ["HTTP_PROXY"] = args.proxy
         print(f"[NET] 出网代理: {args.proxy} (LLM API + arxiv 爬取均走此代理)")
+    from certalpha.build_identity import startup
+    Handler.build_identity = startup(PKG_ROOT,DIST_DIR)
     Handler.runner = ResearchRunner()
     startup_key = ""
     if args.key:
@@ -6100,60 +6124,61 @@ def main():
     print(f"[LLM] provider registry: {PROVIDERS_FILE} (providers={len(reg)})")
     print(f"CertAlpha 研究工作台 → http://127.0.0.1:{args.port}")
     # ── 自动启动全市场账户收益仪表盘 (端口 8610) ──────────────────
-    try:
-        dashboard_dir = PKG_ROOT / "scripts" / "simulation_dashboard"
-        dashboard_app = dashboard_dir / "app.py"
-        dashboard_state = PKG_ROOT / "certalpha_runs" / "simulation_dashboard"
-        dashboard_pid_file = dashboard_state / "service.pid"
-        dashboard_state.mkdir(parents=True, exist_ok=True)
-        already_running = False
+    if not args.no_dashboard:
         try:
-            with socket.create_connection(("127.0.0.1", 8610), timeout=1):
-                try:
-                    dashboard_pid = int(dashboard_pid_file.read_text(encoding="utf-8").strip())
-                    os.kill(dashboard_pid, 0)
-                    with urllib.request.urlopen("http://127.0.0.1:8610/_stcore/health", timeout=2) as response:
-                        already_running = response.read().strip() == b"ok"
-                except (OSError, ValueError, urllib.error.URLError):
-                    pass
-                if not already_running:
-                    print("[Streamlit] 端口 8610 已被其他服务占用；未启动错误图表。")
-        except OSError:
-            if dashboard_app.is_file():
-                venv_python = PKG_ROOT / ".venv" / "Scripts" / "python.exe"
-                if not venv_python.is_file():
-                    venv_python = Path(sys.executable)
-                env = os.environ.copy()
-                for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
-                          "NO_PROXY", "no_proxy"):
-                    env.pop(k, None)
-                log_path = dashboard_state / "service.stdout.log"
-                error_path = dashboard_state / "service.stderr.log"
-                arguments = [
-                    str(venv_python), "-m", "streamlit", "run", str(dashboard_app),
-                    "--server.port=8610", "--server.address=127.0.0.1",
-                    "--server.headless=true", "--browser.gatherUsageStats=false",
-                    "--theme.base=light", "--theme.light.primaryColor=#216653",
-                    "--theme.light.backgroundColor=#FFFFFF",
-                    "--theme.light.secondaryBackgroundColor=#EBF0EA",
-                    "--theme.light.textColor=#20352C",
-                    "--theme.dark.primaryColor=#B5A9FA",
-                    "--theme.dark.backgroundColor=#12151D",
-                    "--theme.dark.secondaryBackgroundColor=#171B26",
-                    "--theme.dark.textColor=#E6E8EF",
-                ]
-                with log_path.open("w", encoding="utf-8") as stdout, error_path.open("w", encoding="utf-8") as stderr:
-                    dashboard_proc = subprocess.Popen(
-                        arguments, cwd=str(PKG_ROOT), env=env, stdout=stdout, stderr=stderr,
-                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                dashboard_pid_file.write_text(str(dashboard_proc.pid), encoding="utf-8")
-                print(f"[Streamlit] 全市场账户图表启动中 → http://127.0.0.1:8610 (PID={dashboard_proc.pid})")
-            else:
-                print(f"[Streamlit] 图表入口不存在: {dashboard_app}")
-        if already_running:
-            print("[Streamlit] 全市场账户图表已运行 → http://127.0.0.1:8610")
-    except Exception as exc:
-        print(f"[Streamlit] 全市场账户图表启动失败(非致命): {exc}")
+            dashboard_dir = PKG_ROOT / "scripts" / "simulation_dashboard"
+            dashboard_app = dashboard_dir / "app.py"
+            dashboard_state = PKG_ROOT / "certalpha_runs" / "simulation_dashboard"
+            dashboard_pid_file = dashboard_state / "service.pid"
+            dashboard_state.mkdir(parents=True, exist_ok=True)
+            already_running = False
+            try:
+                with socket.create_connection(("127.0.0.1", 8610), timeout=1):
+                    try:
+                        dashboard_pid = int(dashboard_pid_file.read_text(encoding="utf-8").strip())
+                        os.kill(dashboard_pid, 0)
+                        with urllib.request.urlopen("http://127.0.0.1:8610/_stcore/health", timeout=2) as response:
+                            already_running = response.read().strip() == b"ok"
+                    except (OSError, ValueError, urllib.error.URLError):
+                        pass
+                    if not already_running:
+                        print("[Streamlit] 端口 8610 已被其他服务占用；未启动错误图表。")
+            except OSError:
+                if dashboard_app.is_file():
+                    venv_python = PKG_ROOT / ".venv" / "Scripts" / "python.exe"
+                    if not venv_python.is_file():
+                        venv_python = Path(sys.executable)
+                    env = os.environ.copy()
+                    for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+                              "NO_PROXY", "no_proxy"):
+                        env.pop(k, None)
+                    log_path = dashboard_state / "service.stdout.log"
+                    error_path = dashboard_state / "service.stderr.log"
+                    arguments = [
+                        str(venv_python), "-m", "streamlit", "run", str(dashboard_app),
+                        "--server.port=8610", "--server.address=127.0.0.1",
+                        "--server.headless=true", "--browser.gatherUsageStats=false",
+                        "--theme.base=light", "--theme.light.primaryColor=#216653",
+                        "--theme.light.backgroundColor=#FFFFFF",
+                        "--theme.light.secondaryBackgroundColor=#EBF0EA",
+                        "--theme.light.textColor=#20352C",
+                        "--theme.dark.primaryColor=#B5A9FA",
+                        "--theme.dark.backgroundColor=#12151D",
+                        "--theme.dark.secondaryBackgroundColor=#171B26",
+                        "--theme.dark.textColor=#E6E8EF",
+                    ]
+                    with log_path.open("w", encoding="utf-8") as stdout, error_path.open("w", encoding="utf-8") as stderr:
+                        dashboard_proc = subprocess.Popen(
+                            arguments, cwd=str(PKG_ROOT), env=env, stdout=stdout, stderr=stderr,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    dashboard_pid_file.write_text(str(dashboard_proc.pid), encoding="utf-8")
+                    print(f"[Streamlit] 全市场账户图表启动中 → http://127.0.0.1:8610 (PID={dashboard_proc.pid})")
+                else:
+                    print(f"[Streamlit] 图表入口不存在: {dashboard_app}")
+            if already_running:
+                print("[Streamlit] 全市场账户图表已运行 → http://127.0.0.1:8610")
+        except Exception as exc:
+            print(f"[Streamlit] 全市场账户图表启动失败(非致命): {exc}")
     # ─────────────────────────────────────────────────────────────
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     market_scheduler = None

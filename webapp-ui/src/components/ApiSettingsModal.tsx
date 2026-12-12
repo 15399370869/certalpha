@@ -3,7 +3,7 @@
 import { Bot, Check, KeyRound, Loader2, Pencil, PlugZap, Plus, RefreshCw, ShieldAlert, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { LlmConnectionTest, LlmSettings, ProviderRow } from '../lib/api'
-import { api } from '../lib/api'
+import { api, type WorkspaceBuild } from '../lib/api'
 import { Btn, Panel, PanelHead } from '../components/ui'
 
 interface FormState {
@@ -168,6 +168,7 @@ export function ApiSettingsModal({ open, onClose }: { open: boolean; onClose: ()
       role="dialog" aria-modal="true" aria-label="API 设置"
       onClick={(e) => { if (e.target === e.currentTarget) requestClose() }}>
       <div className="w-full max-w-4xl space-y-5">
+      <BuildStatus />
       {/* 头部 + Provider 卡片列表 */}
       <Panel>
         <PanelHead
@@ -440,4 +441,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       {children}
     </label>
   )
+}
+
+function BuildStatus(){
+  const [build,setBuild]=useState<WorkspaceBuild|null>()
+  useEffect(()=>{
+    let active=true
+    api.workspaceBuild().then(r=>{if(active)setBuild(r.build??null)}).catch(()=>{if(active)setBuild(null)})
+    return ()=>{active=false}
+  },[])
+  if(!build)return <p className="text-xs text-muted">{build===null?'运行版本待核实':'正在读取版本…'}</p>
+  return <details className="rounded-lg border border-line bg-panel p-3 text-xs break-all">
+    <summary className="cursor-pointer">启动版本 · {build.commit?.slice(0,10)??'未知'} · {build.verified?'已核对构建清单':build.hashes_match?'文件匹配，Git 状态待核实':'版本未核实'}</summary>
+    <div className="mt-2 space-y-1 text-muted">
+      <p>分支 {build.branch??'未知'} · 目标 {build.expected_commit??'无构建清单'}</p>
+      <p>工作区 {build.dirty===null?'未知':build.dirty?'有未提交修改':'干净'}</p>
+      <p>源码 {build.source_sha256}</p><p>前端 {build.frontend_sha256??'缺少构建'}</p>
+      <p>构建 {build.built_at??'未知'} · 启动 {build.started_at}</p>
+    </div>
+  </details>
 }

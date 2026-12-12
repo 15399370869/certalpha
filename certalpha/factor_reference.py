@@ -73,3 +73,75 @@ def evaluate_reference(expression, family, window, fields, direction, *, warmup)
                                 + (f"首个完整收益窗口缺少 {missing_first} 个分数。" if missing_first else ""))
             return result
     return {**result, "passed": True, "reason": f"{family} {window}日两组合成路径排序与参考实现一致，预热期检查通过。"}
+
+def definition(text):
+    """Only bind an explicitly requested statistic. A family alone is exploratory."""
+    import re
+    if re.search(r"累计收益率|区间收益率|cumulative return",text,re.I):
+        return "cumulative_return"
+    if re.search(r"收益率.{0,8}标准差|标准差.{0,8}收益率|standard deviation of (daily )?returns",text,re.I):
+        return "return_std"
+    return None
+
+
+def check_definition(result, expression, metric, fields, direction):
+    """Test ranks, first valid value, scale and prefix invariance using independent paths."""
+    import numpy as np
+    from .orchestrator import compile_expression
+
+    w = result["window"]
+    contract = dict(metric=metric, price_field="close", window=w, lag=0,
+                    direction=direction, first_valid_offset=w, price_scale_invariant=True)
+    result.update(contract=contract, version=2)
+    def fail(case, reason):
+        result.update(passed=False, failure_case=case, reason=f"{case} 检查失败，{reason}")
+        return result
+    if set(fields) != {"close"}:
+        return fail("price_field", "要求按收盘价计算，存在无关输入或价格字段不匹配")
+    if metric == "return_std" and w < 2:
+        return fail("return_std", "标准差至少需要两个收益观测")
+    x=np.arange(2*w+1)
+    ramp=pd.DataFrame({k:np.interp(x,[0,w,2*w],v) for k,v in
+                       dict(A=[12,10,12], B=[90,100,105], C=[60,70,66]).items()})
+    jump=pd.DataFrame({"A":np.where(x==2*w,105.,100.), "B":100.+2*(x%2),
+                       "C":100.+0.2*(x%2)})
+    rng=np.random.default_rng(417)
+    noise=pd.DataFrame(100*np.exp(rng.normal(0,.014,(len(x),6)).cumsum(0)))
+    gap=noise.copy()
+    gap.iloc[w+1,0]=np.nan
+    paths=[("scale_and_lag",ramp)] if metric=="cumulative_return" else [("jump_and_oscillation",jump)]
+    paths.extend([("rolling",noise),("rescaled",noise*[1,10,.1,40,.5,1]),("missing_price",gap)])
+    for case,prices in paths:
+        panel=pd.concat({"close":prices},axis=1)
+        fn=compile_expression(SimpleNamespace(expression=expression),panel)
+        scores=fn(panel)*direction
+        if metric=="return_std":
+            expected=-prices.pct_change(fill_method=None).rolling(w,min_periods=w).std()
+        else:
+            expected=prices/prices.shift(w)-1
+            if result["family"]=="reversal":
+                expected=-expected
+        # A missing price may invalidate additional rows under a stricter policy.
+        if case=="missing_price":
+            if pd.notna(scores.iloc[w+1,0]):
+                return fail(case,"缺失当日价格仍给出有效分数")
+            continue
+        if (not np.isfinite(scores.iloc[w:].to_numpy()).all()
+                or scores.iloc[:w].notna().any().any()):
+            return fail(case,f"首个有效位置应为 {w}，请检查预热与重复滞后")
+        if case=="rolling":
+            prefix=fn(panel.iloc[:w+1])*direction
+            if not np.allclose(prefix,scores.iloc[:w+1],equal_nan=True):
+                return fail("future_dependence","未来行情改变了历史结果")
+        # Skip tied oracle rows, since equivalent implementations can differ by ulps.
+        ix=expected.index[expected.nunique(axis=1)==len(prices.columns)]
+        if case in ("scale_and_lag","jump_and_oscillation"):
+            ix=expected.index[-1:]
+        mismatches=(scores.loc[ix].rank(axis=1)!=expected.loc[ix].rank(axis=1)).any(axis=1)
+        if mismatches.any():
+            i=mismatches.idxmax()
+            order=lambda row: " > ".join(map(str,row.sort_values(ascending=False).index))
+            return fail(case,f"{metric} 在第 {i} 行预期 {order(expected.loc[i])}，实际 {order(scores.loc[i])}")
+    result["definition_cases"]=[name for name,_ in paths]+["future_dependence"]
+    result["reason"]+=f" 已核对 {metric} 的窗口、价格尺度、缺失与时点。"
+    return result

@@ -154,11 +154,12 @@ export function RunsPage() {
   }
 
   // 从编辑器本地发起(不依赖已有 run —— 修复"无法本地编辑策略")
+  const [familyLimit,setFamilyLimit]=useState('')
   const [intentText, setIntentText] = useState('')
-  useEffect(()=>setIntentText(''),[run?.runId])
+  useEffect(()=>{setIntentText('');setFamilyLimit('')},[run?.runId])
   const [planEdit,setPlanEdit] = useState<{id:string;cap:string}|null>(null)
   const editExpr = codeMode === 'expr' ? compactExpr(code) : (extractExprMarker(code) ?? '')
-  const editFactor = {name: name.trim(), expression: editExpr, family: run?.factor.family || 'price_volume',
+  const editFactor = {data_source:dataSource, universe, name: name.trim(), expression: editExpr, family: run?.factor.family || 'price_volume',
     research_intent: intentText || run?.factor.research_intent, expected_window:run?.factor.expected_window,
     target_family: run?.factor.target_family, params: {...run?.factor.params}, hypothesis:run?.factor.hypothesis || name.trim(), mechanism:run?.factor.mechanism || ''}
   if (normalizeExpr(editExpr) !== normalizeExpr(run?.factor.expression ?? '')) {
@@ -172,6 +173,10 @@ export function RunsPage() {
     // 完整代码模式: 从内嵌标记解析回表达式(策略库打开的导出策略可直接运行)
     const expr = codeMode === 'expr' ? compactExpr(code) : (extractExprMarker(code) ?? '')
     if (!expr) { setNotice('当前完整代码未含因子表达式标记, 无法编译运行 — 请切「表达式」模式'); return }
+    if(kind==='prescreen' && familyLimit && (!Number.isSafeInteger(Number(familyLimit)) || Number(familyLimit)<1)){
+      setNotice('家族总额度须为正整数')
+      return
+    }
     const params = {...editFactor.params}
     if (kind==='prescreen' && run && planEdit?.id===run.runId && normalizeExpr(editExpr)!==normalizeExpr(run.factor.expression)) {
       try { params.branch={parent_run_id:run.runId,...rankicPlan(planEdit.cap)} }
@@ -179,6 +184,7 @@ export function RunsPage() {
     }
     await launch(kind, {
       ...(kind === "prescreen" ? { prescreen_options: prescreenOptions } : {}),
+      ...(kind==='prescreen' && familyLimit ? {exploration_budget:{max_trials:1,family_max_trials:Number(familyLimit)}} : {}),
       research_intent: editFactor.research_intent, expected_window:editFactor.expected_window, target_family:editFactor.target_family, params,
       parent_run_id: run?.runId,
       kb_docs: run?.factor.kb_docs,
@@ -337,6 +343,12 @@ export function RunsPage() {
             {planEdit?.id===run.runId && <label className="block">日均单边换手增幅上限（百分点，可留空） <input type="number" min="0" step="any" className="border" value={planEdit.cap} onChange={e=>setPlanEdit({...planEdit,cap:e.target.value})}/></label>}
           </fieldset>}
         {run?.branch_feedback && <BranchFeedbackCard receipt={run.branch_feedback} factor={run.factor} />}
+        {editExpr && rerunKind==='prescreen' && <label className="flex items-center flex-wrap gap-2 text-xs text-muted">
+          同类公式总额度
+          <input type="number" min={1} step={1} value={familyLimit} onChange={e=>setFamilyLimit(e.target.value)}
+            className="w-28 rounded border border-line bg-bg p-1" placeholder="沿用登记"/>
+          同一数据源、股票池和公式结构共用。首次设置后不能通过新会话增加额度。
+        </label>}
         {editExpr && <IntentStatus check={intentCheck} run={normalizeExpr(editExpr)===normalizeExpr(run?.factor.expression??'') && !intentText ? run : null} />}
         {notice && (
           <div className="mt-2 rounded border border-brand-dim bg-brand/8 px-3 py-1.5 text-xs text-brand">

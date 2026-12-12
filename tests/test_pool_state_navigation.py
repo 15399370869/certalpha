@@ -5,7 +5,15 @@ import pytest
 from certalpha.evaluation_protocol import content_hash
 from certalpha.pool_state_card import build_pool_state, formula_keys, snapshot_capabilities
 from certalpha.research_navigation import NavigationSession, NavigationBudgetError, rank_research_plans
-from test_generation_guard import panel, payload, ScriptedClient
+from test_generation_guard import panel, payload as legacy_payload, ScriptedClient
+
+
+def payload(*args, **kwargs):
+    value=legacy_payload(*args, **kwargs)
+    value["params"]["direction"]=1
+    value["params"]["trading_design"].update(schema="trading-design/v2",
+        selection={"method":"top_k","top_n":20,"weighting":"equal"})
+    return value
 from certalpha.generation_guard import bind_snapshot
 
 
@@ -15,7 +23,7 @@ def inputs():
     scope = dict(data_start='2020-01-01', data_end='2020-01-25', metric_start='2020-01-02',
         metric_end='2020-01-25', universe='fixture', protocol_name='fixture', protocol_version='1',
         protocol_hash='p', data_version='d', code_version='c', phase='exploration',
-        holdout_touched=False, feedback_allowed=True, exploration_cutoff='2020-01-25')
+        holdout_touched=False, feedback_allowed=True, label_available='2020-01-25',data_source='fixture',exploration_cutoff='2020-01-25')
     factors = [dict(factor_id='old', expression='rank(close)', direction=1, params={'family':'price_volume'})]
     pool = dict(factors=factors, pool_hash=content_hash(factors), kind='exploration')
     budget = {k:dict(limit=n, used=0, reserved=0, evidence_id='activity-contract')
@@ -212,7 +220,7 @@ def test_real_hypothesis_adapter_in_paired_loop_writes_navigation_chain(tmp_path
     scope=dict(data_start=dates[0],data_end=dates[-1],metric_start=dates[1],metric_end=dates[-1],
         universe='synthetic_fixture',protocol_name='fixture',protocol_version='1',
         protocol_hash=content_hash(registry),data_version='fixture',code_version='fixture',phase='exploration',
-        holdout_touched=False,feedback_allowed=True,exploration_cutoff=dates[-1])
+        holdout_touched=False,feedback_allowed=True,label_available=dates[-1],data_source='fixture',exploration_cutoff=dates[-1])
     # Use the registry's actual protocol hash, exactly as the production journal does.
     from certalpha.portfolio_execution import run_portfolio_execution
     journal=run_portfolio_execution(scores,data,corporate_actions=[],top_n=1,rebalance_days=5,capital_cny=100000)['trade_journal']

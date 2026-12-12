@@ -13,7 +13,7 @@ def write(path,value):
  with Path(path).open('x',encoding='utf8') as f:json.dump(value,f,ensure_ascii=False,indent=2,allow_nan=False,default=str)
 def allowed(scope):
  from .kb_indexer import _feedback_eligible
- keys=('data_start','data_end','metric_start','metric_end','universe','protocol_name','protocol_version','protocol_hash','code_version','data_version','phase','holdout_touched','feedback_allowed','exploration_cutoff')
+ keys=('data_source','data_start','data_end','metric_start','metric_end','universe','protocol_name','protocol_version','protocol_hash','code_version','data_version','phase','holdout_touched','feedback_allowed','exploration_cutoff')
  if not _feedback_eligible(scope,[k for k in keys if k not in scope]) or not(scope['data_start']<=scope['metric_start']<=scope['metric_end']<=scope['data_end']):raise ValueError('Exploration scope not authorized')
 def paired_journal_delta(base,aug,expected_dates,block=5,seed=20261103):
  for j in (base,aug):
@@ -72,6 +72,12 @@ def run_loop(directory,*,panel,baseline_scores,candidate_scores,pool,candidate,s
   verify()
   value=paired_journal_delta(results[0]['trade_journal'],results[1]['trade_journal'],dates,block=contract['bootstrap']['block'])
   write(d/'increment.json',value)
+  from .research_campaign import paired_navigation, cost_sensitivity
+  guidance=paired_navigation(baseline_scores.iloc[:-1],candidate_scores.iloc[:-1],value,pool_state['pool_hash'],scope)
+  guidance.update(cost_sensitivity(*(r['trade_journal'] for r in results)))
+  if guidance.get("weakest_fee_stress",0)<0:
+   guidance["action"]="优先核查最弱分段的成本和换手，保留原组合"
+  write(d/'paired_navigation.json',guidance)
   from .decision_feedback import paired_feedback
   fb=paired_feedback(candidate['factor_id'],expression=candidate['expression'],baseline=results[0]['trade_journal'],augmented=results[1]['trade_journal'],scope=scope,pool=pool,block=contract['bootstrap']['block'],seed=contract['bootstrap']['seed'],risk_metric=contract['risk_metric'])
   fb.evidence_ids[0]=contract['sha256']
@@ -89,7 +95,7 @@ def run_loop(directory,*,panel,baseline_scores,candidate_scores,pool,candidate,s
    asof=scope['data_end']
    budgets={k:dict(limit=v,used=0,reserved=0,evidence_id=contract['sha256']) for k,v in [('calls',1),('candidates',1),('evaluations',0)]}
    observation=dict(fb.prompt_record(),kind='paired_increment',pool_hash=pool_state['pool_hash'],
-       label_available=asof,n_days=value['n_days'],cost_policy=execution)
+       label_available=scope["label_available"],paired_navigation=guidance,n_days=value['n_days'],cost_policy=execution)
    card=build_pool_state(pool_state,scope=scope,asof=asof,
        capabilities=snapshot_capabilities(agent.generation_contract,asof),budget=budgets,observations=[observation],candidates=[candidate])
    write(d/'navigation_card.json',card)

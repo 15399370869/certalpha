@@ -41,10 +41,10 @@ class FeedbackTests(unittest.TestCase):
     def test_metrics_allowlist_and_nonfinite(self):
         fb = ResearchFeedback("x", partition="exploration",
                               metrics={"icir": 0.1, "rankic": float("nan"), "holdout_ic": 99},
-                              scope=dict(data_start="2020", data_end="2021", metric_start="2020", metric_end="2021",
+                              scope=dict(data_start="2020-01-01", data_end="2021-01-01", metric_start="2020-01-01", metric_end="2021-01-01",
                                          universe="test", protocol_name="test", protocol_version="1", protocol_hash="p",
                                          code_version="c", data_version="d", phase="exploration", holdout_touched=False,
-                                         feedback_allowed=True, exploration_cutoff="2021"))
+                                         feedback_allowed=True, label_available="2021-01-01", data_source="fixture", exploration_cutoff="2021-01-01"))
         record = fb.prompt_record()
         self.assertEqual(record["observed_metrics"], {"icir": 0.1})
 

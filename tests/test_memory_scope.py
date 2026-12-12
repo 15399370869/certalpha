@@ -26,7 +26,7 @@ def _row(run_id, kind="prescreen", research_memory=None, reason="explore only"):
 def _scope(metric_end="2022-12-30", **overrides):
     value = {"phase": "exploration", "metric_interval":
              {"start": "2020-01-02", "end": metric_end},
-             "exploration_cutoff": "2023-08-31",
+             "exploration_cutoff": "2023-08-31", "label_available": metric_end,
              "holdout_touched": False, "feedback_allowed": True}
     value.update(overrides)
     return value

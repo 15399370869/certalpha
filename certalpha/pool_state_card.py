@@ -32,7 +32,10 @@ def iso(value):
 
 
 def check_scope(scope, asof):
+    from .kb_indexer import feedback_denial
     reject_sealed(scope)
+    if feedback_denial(scope,as_of=asof) or not scope.get("data_source"):
+        raise ValueError("Unverified observation source or label maturity")
     if any(not scope.get(k) for k in SCOPE_KEYS):
         raise ValueError('Incomplete exploration scope')
     if scope['phase'] != 'exploration' or scope.get('feedback_allowed') is not True or scope.get('holdout_touched') is not False:

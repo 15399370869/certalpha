@@ -15,7 +15,7 @@ def pair():
     dates=b['dates']
     scope=dict(data_start=str(p.index[0].date()),data_end=dates[-1],metric_start=dates[0],metric_end=dates[-1],universe='synthetic_fixture',
         protocol_name='fixture',protocol_version='1',protocol_hash=b['identity']['protocol_hash'],code_version='test',data_version='test',
-        phase='exploration',holdout_touched=False,feedback_allowed=True,exploration_cutoff=dates[-1])
+        phase='exploration',holdout_touched=False,feedback_allowed=True,label_available=dates[-1],data_source='fixture',exploration_cutoff=dates[-1])
     pool=[dict(factor_id='base',expression='rank(close)',params={},weight=1.,version='fixture-v1')]
     return b,a,scope,pool
 

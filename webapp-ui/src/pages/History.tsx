@@ -1,3 +1,4 @@
+import { ResearchTrail } from '../components/ResearchTrail'
 import { BranchFeedbackCard } from '../components/BranchFeedbackCard'
 import { matchesListSearch } from '../lib/listSearch'
 import '../styles/research-lists.css'
@@ -181,7 +182,7 @@ export function HistoryPage() {
                       <tr>
                         <td colSpan={11} className="border-b border-brand-dim/40 bg-panel/80 px-4 py-4">
                           <div className="sticky left-0 w-[calc(100cqw-2rem)]">
-                            <HistoryRowDetail key={r.runId} runId={r.runId} />
+                            <HistoryRowDetail key={r.runId} runId={r.runId} rows={rows??[]} jump={id=>{resetFilters();setOpenId(id)}} />
                           </div>
                         </td>
                       </tr>
@@ -423,7 +424,7 @@ function KnowledgeCardView({ name, content }: { name?: string; content: string }
   </div>
 }
 
-function HistoryRowDetail({ runId }: { runId: string }) {
+function HistoryRowDetail({ runId,rows,jump }: { runId:string;rows:HistoryRow[];jump:(id:string)=>void }) {
   const { openTask } = useWorkspace()
   const [snap, setSnap] = useState<ReportSnapshot | null>(null)
   const [err, setErr] = useState('')
@@ -479,6 +480,7 @@ function HistoryRowDetail({ runId }: { runId: string }) {
           任务详情（七段式解释 · 结论边界）→
         </button>
       </div>
+      {snap.kind==="prescreen" && <ResearchTrail snap={snap} rows={rows} jump={jump}/>}
       {snap.branch_feedback && <BranchFeedbackCard receipt={snap.branch_feedback} factor={snap.factor} />}
       {/* 页签: 测试简报 | 知识卡片 */}
       <div className="flex gap-1.5 text-xs">

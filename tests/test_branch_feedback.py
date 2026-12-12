@@ -21,6 +21,7 @@ def experiment(ident, window):
         metrics=dict(rankic=.03 if window==20 else .04,icir=.5),
         research_memory=dict(phase="exploration",feedback_allowed=True,holdout_touched=False,
             exploration_cutoff="2020-06-01",label_available="2020-05-12",metric_interval=dict(start=start,end=end),
+            sample=dict(version=1,dates=40,cells=1200,dates_hash="a"*64,securities_hash="b"*64,sha256="c"*64),
             comparison=scope_key("csmar","hs300"),metric_keys=["rankic","icir"],
             cost_assumption={"cost_hash":"same","journal_sha256":ident},
             branch_turnover=dict(value=.10 if window==20 else .13,definition=definition)))
@@ -121,3 +122,10 @@ def test_start_freezes_parent_before_worker_and_survives_history_change(inputs,t
     assert frozen["criteria"]==child["factor"]["params"]["branch"]["criteria"]
     server.HISTORY_FILE.write_text("")
     assert receipt(frozen,child)["rows"][0]["delta"]==.01
+
+
+def test_legacy_sample_cannot_be_declared_improved(inputs):
+    plan,child=inputs
+    child["research_memory"].pop("sample")
+    row=receipt(plan,child)["rows"][0]
+    assert row["status"]=="证据不足" and row["delta"] is None and "证券" in row["reason"]

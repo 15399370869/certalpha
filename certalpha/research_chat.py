@@ -2015,11 +2015,8 @@ class ChatSession:
                 if not isinstance(selected,list) or len(selected)>8 or any(not isinstance(i,str) for i in selected):
                     raise WorkflowError('计划中的观察编号列表无效')
                 for task_id in selected:
-                    ref = getattr(self.tools,'available_observations',{}).get(task_id)
-                    if ref is None:
-                        raise WorkflowError('计划引用了本会话未附上的观察')
-                    if ref not in refs:
-                        refs.append(ref)
+                    if not any(ref.get("taskId")==task_id for ref in refs):
+                        raise WorkflowError('计划只能使用本轮明确附上的观察，请先重新附上历史引用')
                 if len(refs)>8:
                     raise WorkflowError('计划最多关联八次观察')
                 out = workflow.propose(cmd.get('plan'), refs) if refs else workflow.propose(cmd.get('plan'))
@@ -2841,9 +2838,9 @@ class ChatSession:
                 '多策略方向来自不同期限和机制，冲突时逐条说明，禁止多数票或自造置信概率。\n' +
                 json.dumps(self.strategy_observation, ensure_ascii=False)})
         convo.insert(2, {'role': 'system', 'content': source_context(self.tools.sources)})
-        if getattr(self.tools,'available_observations',{}):
-            refs=list(self.tools.available_observations.values())[-8:]
-            convo.insert(2,{'role':'system','content':'本会话可回查的问股观察，仅作假设来源。需要追溯时在 propose_plan 外层 observationTaskIds 中选择确实使用的编号。'+json.dumps(refs,ensure_ascii=False)})
+        if getattr(self.tools,'observation_refs',[]):
+            refs=list(self.tools.observation_refs)[:8]
+            convo.insert(2,{'role':'system','content':'本轮已绑定的问股观察，仅作假设来源。计划自动带上这些引用，禁止另选历史编号。'+json.dumps(refs,ensure_ascii=False)})
         if self._turn_continuation:
             convo.insert(3, {'role': 'system', 'content':
                 '[本轮为前文追问] 延续历史中的论文、经济假设与候选，禁止重新搜索或随机换论文。'

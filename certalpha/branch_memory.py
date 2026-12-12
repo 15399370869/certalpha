@@ -17,9 +17,10 @@ def select_cases(profile, key, asof, family='', limit=8):
     asof=date.fromisoformat(str(asof)[:10]).isoformat()
     rows=[]
     for r in profile.get('experiment_observations',[]):
-        ctx=r['context']
-        if (r.get('comparison')==key and _feedback_eligible(ctx,[]) and
-            ctx['metric_end'] <= r.get('label_available','') <= asof and
+        ctx=dict(r['context'])
+        ctx.setdefault("label_available", r.get("label_available"))
+        if (r.get('comparison')==key and _feedback_eligible(ctx,[],asof) and
+            ctx["label_available"] == r.get("label_available") and
             r['status'] in ('success','rejected') and r.get('run_id')):
             rows.append(r)
     rows.sort(key=lambda r:(r['finished_at'],r['run_id']), reverse=True)

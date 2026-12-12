@@ -487,7 +487,7 @@ def frozen_contract(hyp_id: str, contract_sha: str, *,
     return json.loads(json.dumps(contract, ensure_ascii=False))
 
 
-def consume_exploration_trial(hyp_id: str, run_id: str, *,
+def consume_exploration_trial(hyp_id: str, run_id: str, *, factor=None,
                               registry_path: Optional[str] = None) -> dict:
     """Atomically consume one declared exploratory trial budget unit.
 
@@ -518,7 +518,14 @@ def consume_exploration_trial(hyp_id: str, run_id: str, *,
         if len(trials) >= maximum:
             raise GateBlocked("exploration_budget_exhausted",
                               f"used={len(trials)}, max_trials={maximum}")
+        campaign={}
+        if factor is not None:
+            from .research_campaign import reserve
+            if not validate_registry(str(registry))["ok"]:
+                raise GateBlocked("invalid_exploration_registry")
+            campaign["campaign"]=reserve(_load_events(registry),regs[0]["card"],factor,GateBlocked)
         return _append_event(registry, {
+            **campaign,
             "kind": "exploration_trial", "hyp_id": hyp_id, "run_id": run_id,
             "track": "exploratory", "exploratory": True,
             "trial_number": len(trials) + 1, "max_trials": maximum,

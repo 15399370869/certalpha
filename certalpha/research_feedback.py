@@ -69,7 +69,7 @@ class ResearchFeedback:
             raise ValueError('Unknown failure category')
         if self.partition == "exploration":
             from .kb_indexer import _feedback_eligible
-            required = ("data_start", "data_end", "metric_start", "metric_end", "universe",
+            required = ("data_source", "data_start", "data_end", "metric_start", "metric_end", "universe",
                         "protocol_name", "protocol_version", "protocol_hash", "code_version", "data_version",
                         "phase", "exploration_cutoff")
             missing = [key for key in required if not self.scope.get(key)]

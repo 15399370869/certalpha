@@ -1207,6 +1207,9 @@ def main():
                 from certalpha.branch_memory import feedback_record, scope_key
                 result['research_memory'] = feedback_record(pr,panel.index,_label_horizon,
                     scope_key(args.data_source,data_info['universe'],selection))
+                if result["research_memory"] and not args.demo:
+                    from certalpha.paired_evidence import save_panel
+                    result["research_memory"]["sample"] = save_panel(args.workdir,_probe,fwd,_ps_mask)
             result["evaluation_state"] = prescreen_evidence_state(pr)
             result["universe_mask"] = _ps_mask_info
             # Both accepted and rejected evaluable candidates retain the same evidence.
@@ -1214,7 +1217,7 @@ def main():
             from certalpha.statistical_validation import InferencePolicy, statistical_report
             from certalpha.prescreen import daily_rank_ic
             result["statistical_report"] = statistical_report(
-                daily_rank_ic(_probe, fwd).reindex(panel.index),
+                daily_rank_ic(_probe if _ps_mask is None else _probe.where(_ps_mask.reindex_like(_probe).fillna(False)), fwd).reindex(panel.index),
                 direction=spec.params.get("direction"),
                 policy=InferencePolicy(horizon=int(spec.label.horizon)),
                 journal=result["portfolio_execution"].get("trade_journal"))

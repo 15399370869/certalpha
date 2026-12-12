@@ -344,6 +344,7 @@ export interface IntentProbe {
 }
 export interface BranchRule {metric:'rankic'|'icir'|'turnover';op:'gt'|'ge'|'lt'|'le';threshold:number}
 export interface BranchFeedback {
+  paired?:{dates?:number;cells?:number;original_dates?:number[];original_cells?:number[];rankic_delta?:number}
   parent_id:string; child_id:string; parent_expression:string|null; child_expression:string;
   expected:unknown; falsifier:string; note:string; prompt_allowed:boolean; evidence:unknown;
   edit:{operator:string;from:number;to:number}|null;
@@ -376,6 +377,7 @@ export interface RunRecord {
     principle?: Record<string, unknown>
     explain?: PrincipleExplain
     model?: string; prompt_hash?: string
+    exploration_budget?:{max_trials:number;family_max_trials:number}
     prescreen_options?: PrescreenOptions | null
     start_date?: string; end_date?: string
     data_source?: string; universe?: string
@@ -397,7 +399,25 @@ export interface RunRecord {
   live?: LiveProgress | null
 }
 
+export interface ResearchCampaign {
+  family_hash:string; reservations:number; unique_formulas:number; repeat_count:number
+  remaining:number|null; observed_tests:number; submitted:number; generated:number
+  evaluated:number; rejected:number; descriptive_bonferroni:number|null; note:string
+}
+export interface WorkspaceBuild {
+  branch:string|null; commit:string|null; expected_commit:string|null; dirty:boolean|null
+  source_sha256:string; frontend_sha256:string|null; verified:boolean; hashes_match:boolean
+  started_at:string; built_at:string|null
+}
+export interface FactorReview {
+  model:string; inputHash:string; taskId:string
+  findings:{evidence:string; risk:string; test:string}[]
+}
 export interface ReportSnapshot {
+  demo?:boolean
+  campaign?:ResearchCampaign|null
+  research_action?:{category:string;action:string}
+  intent_probe?:IntentProbe
   branch_feedback?:BranchFeedback
   runId: string
   kind: string
@@ -455,6 +475,7 @@ export interface ActiveTasksResponse {
 }
 
 export interface HistoryRow {
+  branch_feedback?:BranchFeedback
   prescreen_selection?: PrescreenSelection
   runId: string
   kind: string
@@ -1064,6 +1085,8 @@ export interface ConfirmPendingResult {
 }
 
 export const api = {
+  workspaceBuild: () => get<{build:WorkspaceBuild|null}>('/api/workspace/health'),
+  independentReview: (factor:Record<string,unknown>) => post<FactorReview>('/api/workspace/factor-review',factor),
   overview: () => get<Overview>('/api/workspace/overview'),
   factors: (regen = false, signal?: AbortSignal) =>
     get<{ rows: FactorCandidate[]; generatedAt: string }>(

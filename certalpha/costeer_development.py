@@ -36,7 +36,7 @@ def develop(client, goal, seed, source, *, context="", intent=None, revision=Non
     if revision is not None and revision["goal"] != goal:
         raise ValueError("修订要求与冻结记录不一致。")
     scope=capability_text(source)+"\n"+str(context)[:4000]
-    return run_worker(client, dict(goal=str(goal),seed=str(seed or "")[:2000],scope=scope,revision=revision,intent=intent or {"hypothesis":goal}), source, cancelled)
+    return run_worker(client, dict(goal=str(goal),seed=str(seed or "")[:2000],scope=scope,revision=revision,intent={"research_intent":goal, **(intent or {"hypothesis":goal})}), source, cancelled)
 
 
 def run_worker(client, request, source, cancelled=lambda: False):
@@ -49,7 +49,19 @@ def run_worker(client, request, source, cancelled=lambda: False):
         # Use the workspace interpreter for workspace I/O. The dependency-only
         # runtime is the same CPython ABI and supplies the pinned Co-STEER stack.
         py=sys.executable
+    from .repair_memory import assess, remember
+    seen=set()
+    hints=[]
+    if request.get("mode")!="parent_selection":
+        intent=request.get("intent") or {}
+        hints=remember(RUNS_DIR,source,intent)
+        if hints:
+            request=dict(request,scope=request["scope"]+"\n已验证的同任务实现修复提示（不涉及业绩）"+
+                         json.dumps(hints,ensure_ascii=False))
     scratch=Path(RUNS_DIR)/"costeer_tmp"
+    # Upstream Loguru treats braces in pytest / sandbox paths as format tokens.
+    if "{" in str(scratch) or "}" in str(scratch) or (os.name=="nt" and len(str(scratch))>135):
+        scratch=ROOT/"certalpha_runs"/"costeer_tmp"
     scratch.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="w",dir=scratch) as tmp:
         env={k:v for k,v in os.environ.items() if k.upper() in {"PATH","SYSTEMROOT","WINDIR","TEMP","TMP","HOME","USERPROFILE","APPDATA","LOCALAPPDATA","SYSTEMDRIVE","COMSPEC","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE"}}
@@ -104,7 +116,7 @@ def run_worker(client, request, source, cancelled=lambda: False):
                                 check["intent_probe"] = probe
                                 if not window or not probe["allowed"]:
                                     check.update(ok=probe["allowed"], reason=probe["reason"])
-                        send(check)
+                        send(assess(check,msg["expression"],seen))
                     elif msg["kind"]=="generate":
                         raw_reply=client.chat("你是 Co-STEER 因子实现器。只返回 JSON 对象，expression 是 CertAlpha DSL，不生成 Python。不更改研究假设。上游模板中的 code 对应表达式。",
                                               msg["context"])
@@ -116,6 +128,11 @@ def run_worker(client, request, source, cancelled=lambda: False):
                     elif msg["kind"]=="result":
                         if proc.wait(timeout=10)!=0:
                             raise RuntimeError("Co-STEER 子进程异常退出")
+                        if "attempts" in msg and request.get("mode")!="parent_selection":
+                            remember(RUNS_DIR,source,intent,msg)
+                            msg["repair_memory"]=hints
+                            msg["stop_reason"]=("verified" if msg["accepted"] else
+                                msg["attempts"][-1].get("stop","repair_budget"))
                         return dict(msg,data_source=source)
                 raise TimeoutError("Co-STEER 超时")
             finally:
