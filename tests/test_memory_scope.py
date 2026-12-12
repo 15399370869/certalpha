@@ -10,7 +10,7 @@ from certalpha.llm_adapter import HypothesisAgent, ScriptedClient
 
 def _row(run_id, kind="prescreen", research_memory=None, reason="explore only"):
     row = {
-        "runId": run_id, "kind": kind, "status": "rejected", "demo": False,
+        "runId": run_id, "kind": kind, "status": "rejected", "demo": False, "evaluated": True,
         "finishedAt": "2026-10-15 10:00:00",
         "factor": {"family": "reversal", "expression": "rank(close)"},
         "metrics": {"rankic": 0.01, "icir": 0.02, "turnover": 0.3,
@@ -61,7 +61,7 @@ def test_only_scoped_exploration_observations_reach_generation(tmp_path, monkeyp
     history.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
 
     profile = build_profile(notes_dir=str(tmp_path), history_path=str(history))
-    assert profile["schema_version"] == 2
+    assert profile["schema_version"] == 3
     assert len(profile["general_rules"]) >= 4
     assert len(profile["experiment_observations"]) == 1
     assert len(profile["quarantined_observations"]) == 4

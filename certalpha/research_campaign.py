@@ -1,29 +1,54 @@
 """Cross-session exploration accounting. Counts are distinct from confirmed evidence."""
 from collections import Counter
 import math
+import time
 from .evaluation_protocol import content_hash
 from .pool_state_card import formula_keys
 
 
-def identity(factor):
+def execution_scope(factor):
+    """Match the worker's actual data source and pool before computing identity."""
+    source = str(factor.get("data_source") or "static").strip().lower()
+    pool = str(factor.get("universe") or "").strip().lower()
+    if source == "static":
+        return source, "hs300_snapshot"
+    if source != "csmar":
+        raise ValueError("未知数据源")
+    if pool not in ("", "hs300", "a500", "zz1000", "all"):
+        raise ValueError("未知 CSMAR 股票池")
+    return source, pool or "zz1000"
+
+
+def _keys(factor):
     from .repair_memory import fingerprint
-    expr=str(factor.get("expression") or "").strip()
-    _,shape=formula_keys(expr)
+    expr = str(factor.get("expression") or "").strip()
+    _, shape = formula_keys(expr)
     if not shape:
         raise ValueError("无法登记表达式家族")
-    return dict(family_hash=content_hash([factor.get("data_source") or "static",
-                factor.get("universe") or "",shape]), formula_hash=fingerprint(expr))
+    source, pool = execution_scope(factor)
+    current = dict(family_hash=content_hash([source, pool, shape]), formula_hash=fingerprint(expr))
+    # Old immutable ledger rows stored hashes of the raw UI choice.
+    aliases = {pool}
+    if source == "static":
+        aliases.update(("", "hs300", "zz1000", "a500", "all"))
+    elif pool == "zz1000":
+        aliases.add("")
+    return current, {content_hash([source, value, shape]) for value in aliases}
+
+
+def identity(factor):
+    return _keys(factor)[0]
 
 
 def reserve(events, card, factor, gate_error):
-    """Called inside dual_track's existing registry budget lock."""
-    current=identity(factor)
-    rows=[e["campaign"] for e in events if e.get("kind")=="exploration_trial"
-          and (e.get("campaign") or {}).get("family_hash")==current["family_hash"]]
+    """The authoritative reservation is made under dual_track's budget lock."""
+    current, aliases = _keys(factor)
+    rows = [e["campaign"] for e in events if e.get("kind") == "exploration_trial"
+            and (e.get("campaign") or {}).get("family_hash") in aliases]
     requested=(card.get("exploration_budget") or {}).get("family_max_trials")
     if requested is not None and (type(requested) is not int or requested<1):
         raise gate_error("invalid_family_budget")
-    frozen=next((r["limit"] for r in rows if r.get("limit") is not None),None)
+    frozen=min((r["limit"] for r in rows if r.get("limit") is not None), default=None)
     if frozen is not None and requested is not None and frozen!=requested:
         raise gate_error("family_budget_changed")
     limit=frozen or requested
@@ -34,6 +59,49 @@ def reserve(events, card, factor, gate_error):
     counts.update([current["formula_hash"]])
     return dict(current, reservations=len(rows)+1, unique_formulas=len(counts),
                 repeat_count=duplicate, limit=limit, remaining=limit-len(rows)-1 if limit else None)
+
+
+def after_registration(registered_at: str, *, timeout_s: float = 1.0) -> str:
+    """Wait for an actual later clock tick; never fabricate a start timestamp."""
+    from certalpha import dual_track as dt
+    registered = dt._parse_ts(registered_at)
+    deadline = time.monotonic() + timeout_s
+    while True:
+        current = dt._now()
+        if dt._parse_ts(current) > registered:
+            return current
+        if time.monotonic() >= deadline:
+            raise dt.GateBlocked("clock_not_advancing",
+                                 "系统时钟未晚于登记时点；未授予执行权，请检查时钟后重试")
+        time.sleep(0.001)
+
+
+def admit_prescreen(factor, run_id, registry, *, demo):
+    """Register, check entry and atomically debit before either caller can dispatch."""
+    from . import dual_track as dt
+    registry_path = str(registry)
+    hyp_id = str(factor.get("hyp_id") or f"EXP-{run_id}").strip()
+    if not factor.get("hyp_id"):
+        card = dict(title=str(factor.get("name") or factor.get("id") or hyp_id),
+                    hypothesis=str(factor.get("hypothesis") or "未提供"),
+                    exploration_budget=factor.get("exploration_budget") or
+                        {"max_trials": 1, "source": "single_api_run"},
+                    viewed_windows=factor.get("viewed_windows") or [
+                        f"{factor.get('start_date') or 'default'}/{factor.get('end_date') or 'default'}"])
+        if not demo:
+            # Avoid orphan auto-registrations on obvious refusals. The locked check below
+            # remains mandatory even if a concurrent caller passed this preview.
+            reserve(dt._load_events(registry), card, factor, dt.GateBlocked)
+        reg = dt.register_hypothesis(card, track="exploratory", registry_path=registry_path, hyp_id=hyp_id)
+        started = after_registration(reg["registered_at"])
+    else:
+        started = dt._now()
+    permit = dt.assert_run_entry(run_id, started, track="exploratory",
+                                 hyp_id=hyp_id, registry_path=registry_path)
+    trial = dt.consume_exploration_trial(hyp_id, run_id, registry_path=registry_path,
+                                         factor=None if demo else factor)
+    return dict(track="exploratory", hyp_id=hyp_id, startedAt=started,
+                track_permit=permit, exploration_trial=trial)
 
 
 def diagnostics(rec,history):

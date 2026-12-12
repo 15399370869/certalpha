@@ -1,6 +1,7 @@
 """Local-only, immutable pre-screen panels. Never put observations in a chat prompt."""
 from hashlib import sha256
 from pathlib import Path
+from zipfile import BadZipFile
 import re
 
 import numpy as np
@@ -9,6 +10,14 @@ import pandas as pd
 from .prescreen import daily_rank_ic
 
 FILE = "exploration_pair_v1.npz"
+
+
+def _summary(days, names, good):
+    if len(days) == 0:
+        raise ValueError("配对面板缺少有效日期")
+    return dict(version=1, dates_hash=sha256(days.tobytes()).hexdigest(),
+                securities_hash=sha256(names.tobytes()+np.packbits(good).tobytes()).hexdigest(),
+                start=str(days[0]), end=str(days[-1]), dates=len(days), cells=int(good.sum()))
 
 
 def save_panel(folder, factor, returns, mask, *, calendar_ic=None):
@@ -24,20 +33,20 @@ def save_panel(folder, factor, returns, mask, *, calendar_ic=None):
     names = np.array([str(s) for s in factor.columns])
     if len(set(days)) != len(days) or len(set(names)) != len(names):
         raise ValueError("配对面板日期或证券标识重复")
+    summary = _summary(days, names, good)
     path = Path(folder) / FILE
     calendar = np.array([str(d)[:10] for d in factor.index])
     with path.open("xb") as stream:
         np.savez_compressed(stream, dates=days, symbols=names, x=np.where(good,x,np.nan),
                             y=np.where(good,y,np.nan), calendar=calendar,
                             daily_ic=calendar_ic.to_numpy(dtype=float))
-    return dict(version=1, sha256=sha256(path.read_bytes()).hexdigest(),
-                dates_hash=sha256(days.tobytes()).hexdigest(),
-                securities_hash=sha256(names.tobytes()+np.packbits(good).tobytes()).hexdigest(),
-                start=str(days[0]), end=str(days[-1]), dates=len(days), cells=int(good.sum()))
+    return dict(summary, sha256=sha256(path.read_bytes()).hexdigest())
 
 
 def _load(root, experiment):
     from io import BytesIO
+    if root is None:
+        raise ValueError("缺少配对面板目录")
     ident = experiment["run_id"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,120}",ident):
         raise ValueError("无效实验编号")
@@ -48,7 +57,11 @@ def _load(root, experiment):
     if sha256(raw).hexdigest()!=experiment["panel"]["sha256"]:
         raise ValueError("面板指纹不符")
     with np.load(BytesIO(raw),allow_pickle=False) as data:
-        x, y = (pd.DataFrame(data[k],index=data["dates"],columns=data["symbols"]) for k in ("x","y"))
+        days, names = data["dates"], data["symbols"]
+        x, y = (pd.DataFrame(data[k], index=days, columns=names) for k in ("x","y"))
+        good = np.isfinite(x.to_numpy()) & np.isfinite(y.to_numpy())
+        if any(experiment["panel"].get(k) != v for k,v in _summary(days,names,good).items()):
+            raise ValueError("配对面板与登记的日期、证券或覆盖数不一致")
         if not x.index.is_unique or not x.index.is_monotonic_increasing or not x.columns.is_unique:
             raise ValueError("配对面板日期或证券集合无效")
         scope = experiment.get("scope")
@@ -59,8 +72,11 @@ def _load(root, experiment):
 
 
 def compare(root,parent,child):
-    x,y,first=_load(root,parent)
-    z,t,second=_load(root,child)
+    try:
+        x,y,first=_load(root,parent)
+        z,t,second=_load(root,child)
+    except (BadZipFile, EOFError, IndexError) as exc:
+        raise ValueError("配对面板文件损坏") from exc
     calendar = first.union(second) if first is not None and second is not None else None
     design = parent.get("design", {}).get("trading_design") or {}
     return paired_metrics(x,y,z,t,calendar,design.get("label_horizon_days"))

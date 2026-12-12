@@ -21,7 +21,7 @@ def test_mature_observations_only(tmp_path):
         d=tmp_path/name;d.mkdir()
         (d/'report_snapshot.json').write_text(json.dumps(dict(runId=name,data=dict(start=str(ix[0].date()),end=str(ix[-1].date()),universe='hs300',source='csmar'),
             fingerprints=dict(code='code',data='data',protocol='protocol',protocol_version='1',protocol_name='test'),research_memory=mem)))
-        rows.append(dict(runId=name,kind=kind,status='rejected',factor={'family':'reversal','expression':'rank(delay(close,12)/close)'},metrics={'rankic':res.mean_rankic,'coverage':.98,'sharpe':99}))
+        rows.append(dict(runId=name,kind=kind,status='rejected',evaluated=True,factor={'family':'reversal','expression':'rank(delay(close,12)/close)'},metrics={'rankic':res.mean_rankic,'coverage':.98,'sharpe':99}))
     hist.write_text('\n'.join(map(json.dumps,rows)))
     profile=build_profile(history_path=str(hist))
     assert len(profile['quarantined_observations'])==3
@@ -66,7 +66,8 @@ def test_history_preview_distinguishes_design_interval_and_run(monkeypatch, tmp_
         return dict(run_id=ident, finished_at=ident, comparison=key, family='test',
                     expression='ts_mean(close,20)', metrics={'rankic': .01}, status=status,
                     design={'direction':direction,'trading_design':{'horizon':horizon}},
-                    label_available='2020-06-10', context=dict(metric_start=start,metric_end='2020-06-01',
+                    label_available='2020-06-10', evaluated=True, context=dict(metric_start=start,metric_end='2020-06-01',
+                    label_available='2020-06-10',data_source='csmar',universe='hs300',
                     phase='exploration',holdout_touched=False,feedback_allowed=True,exploration_cutoff='2020-06-30'))
     rows = [case('a'), case('b'), case('b'), case('c',-1,'rejected'),
             case('d',horizon=20), case('e',start='2020-03-01')]

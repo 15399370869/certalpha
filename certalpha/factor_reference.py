@@ -84,20 +84,20 @@ def definition(text):
     return None
 
 
-def check_definition(result, expression, metric, fields, direction):
+def check_definition(result, expression, metric, fields, direction, *, price_field="close"):
     """Test ranks, first valid value, scale and prefix invariance using independent paths."""
     import numpy as np
     from .orchestrator import compile_expression
 
     w = result["window"]
-    contract = dict(metric=metric, price_field="close", window=w, lag=0,
+    contract = dict(metric=metric, price_field=price_field, window=w, lag=0,
                     direction=direction, first_valid_offset=w, price_scale_invariant=True)
     result.update(contract=contract, version=2)
     def fail(case, reason):
         result.update(passed=False, failure_case=case, reason=f"{case} 检查失败，{reason}")
         return result
-    if set(fields) != {"close"}:
-        return fail("price_field", "要求按收盘价计算，存在无关输入或价格字段不匹配")
+    if set(fields) != {price_field}:
+        return fail("price_field", f"要求使用 {price_field}，存在无关输入或价格字段不匹配")
     if metric == "return_std" and w < 2:
         return fail("return_std", "标准差至少需要两个收益观测")
     x=np.arange(2*w+1)
@@ -112,7 +112,8 @@ def check_definition(result, expression, metric, fields, direction):
     paths=[("scale_and_lag",ramp)] if metric=="cumulative_return" else [("jump_and_oscillation",jump)]
     paths.extend([("rolling",noise),("rescaled",noise*[1,10,.1,40,.5,1]),("missing_price",gap)])
     for case,prices in paths:
-        panel=pd.concat({"close":prices},axis=1)
+        # The DSL uses close as the index template even for open-only expressions.
+        panel=pd.concat({"close":prices, price_field:prices},axis=1)
         fn=compile_expression(SimpleNamespace(expression=expression),panel)
         scores=fn(panel)*direction
         if metric=="return_std":

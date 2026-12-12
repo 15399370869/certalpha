@@ -13,15 +13,13 @@ def scope_key(source, universe, selection=None):
             'pool':'standalone_prescreen'}
 
 def select_cases(profile, key, asof, family='', limit=8):
-    from .kb_indexer import _feedback_eligible
+    from .kb_indexer import observation_eligible, SCHEMA_VERSION
+    if profile.get("schema_version", SCHEMA_VERSION) != SCHEMA_VERSION:
+        return []
     asof=date.fromisoformat(str(asof)[:10]).isoformat()
     rows=[]
     for r in profile.get('experiment_observations',[]):
-        ctx=dict(r['context'])
-        ctx.setdefault("label_available", r.get("label_available"))
-        if (r.get('comparison')==key and _feedback_eligible(ctx,[],asof) and
-            ctx["label_available"] == r.get("label_available") and
-            r['status'] in ('success','rejected') and r.get('run_id')):
+        if r.get("comparison") == key and observation_eligible(r, asof):
             rows.append(r)
     rows.sort(key=lambda r:(r['finished_at'],r['run_id']), reverse=True)
     # Repeated ingestion of one run is distinct from sampling comparable runs.

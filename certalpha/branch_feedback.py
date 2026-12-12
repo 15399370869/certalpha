@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .branch_memory import window_edit
 from .evaluation_protocol import content_hash
-from .kb_indexer import _scope, _snapshot, _feedback_eligible
+from .kb_indexer import _scope, _snapshot, _feedback_eligible, record_denial
 
 OPS = {"gt":operator.gt, "ge":operator.ge, "lt":operator.lt, "le":operator.le}
 METRICS = {"rankic":"RankIC", "icir":"ICIR", "turnover":"日均单边换手"}
@@ -32,12 +32,11 @@ def criteria(plan):
     return deepcopy(rows)
 
 def evidence(row, snap):
+    if record_denial(row, snap):
+        return None
     memory = row.get("research_memory") or snap.get("research_memory") or {}
     ctx, missing = _scope(row,snap)
-    if (row.get("kind") != "prescreen" or row.get("status") not in ("success","rejected")
-            or row.get("demo") or snap.get("demo") or snap.get("evaluation_only") or row.get("evaluated") is False or snap.get("evaluated") is False
-            or not _feedback_eligible(ctx,missing)
-            or not ctx.get("label_available")):
+    if not _feedback_eligible(ctx,missing):
         return None
     factor = row.get("factor") or {}
     params = factor.get("params") or {}
@@ -81,7 +80,7 @@ def receipt(plan, snap, root=None):
     child = evidence(snap,snap)
     issues = []
     if not child or not parent:
-        issues.append("缺少可用的父实验或子实验探索记录")
+        issues.append("缺少可用的父实验或子实验探索记录，或数据源、股票池等范围不一致")
     else:
         if not plan["edit"] or snap["factor"]["expression"] != plan["expression"]:
             issues.append("无法确认仅修改一个窗口")
@@ -109,12 +108,12 @@ def receipt(plan, snap, root=None):
                    and all(re.fullmatch("[0-9a-f]{64}",str(p.get(k,""))) for k in
                            ("dates_hash","securities_hash","sha256")) for p in samples):
             pair_issue="缺少有效日期与证券集合证据"
-        elif not any(p.get("start") for p in samples) and all(samples[0][k]==samples[1][k] for k in ("dates_hash","securities_hash","dates","cells")):
-            paired=dict(dates=samples[0]["dates"],cells=samples[0]["cells"],identical=True)
         else:
             try:
                 paired=compare(root,parent,child)
-            except (ValueError,KeyError,TypeError,OSError) as exc:
+            except OSError:
+                pair_issue="无法读取配对面板文件"
+            except (ValueError,KeyError,TypeError) as exc:
                 pair_issue="无法核对共同样本，"+str(exc)[:160]
     rows = []
     for rule in plan["criteria"]:
@@ -128,6 +127,8 @@ def receipt(plan, snap, root=None):
                 reasons.append(pair_issue)
             elif key in paired and finite(a) and finite(b):
                 a,b=paired[key]
+            elif not reasons:
+                reasons.append("缺少可重算的共同样本指标")
         if key == "turnover":
             t1,t2 = [(x or {}).get("turnover") or {} for x in (parent,child)]
             a,b = t1.get("value"),t2.get("value")
@@ -145,7 +146,8 @@ def receipt(plan, snap, root=None):
         if not reasons:
             diff = Decimal(str(b)) - Decimal(str(a))
             delta = float(diff)
-            status = "成立" if OPS[rule["op"]](diff, Decimal(str(rule["threshold"]))) else "被否证"
+            # Judge the same delta that is serialized into the receipt.
+            status = "成立" if OPS[rule["op"]](Decimal(str(delta)), Decimal(str(rule["threshold"]))) else "被否证"
         rows.append(dict(**rule,original=raw,parent=a if finite(a) else None,child=b if finite(b) else None,
                          delta=delta,status=status,reason="；".join(reasons)))
     return dict(schema="branch-feedback/v1",paired=paired,parent_id=plan["parent_id"],child_id=snap["runId"],
@@ -166,8 +168,9 @@ def read_receipt(root, ident, source, universe):
         raise ValueError("找不到该迭代回执") from exc
     r = snap.get("branch_feedback") or {}
     f = snap.get("factor") or {}
-    if (snap.get("kind")!="prescreen" or snap.get("runId")!=ident or r.get("child_id")!=ident
-            or "paired" not in r or not r.get("prompt_allowed") or (f.get("data_source"),f.get("universe"))!=(source,universe)):
+    if (not evidence(snap, snap) or snap.get("runId")!=ident or r.get("child_id")!=ident
+            or "paired" not in r or (r.get("paired") or {}).get("identical")
+            or not r.get("prompt_allowed") or (f.get("data_source"),f.get("universe"))!=(source,universe)):
         raise ValueError("该回执与当前研究范围不匹配，或缺少探索授权")
     return compact(r)
 

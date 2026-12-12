@@ -33,8 +33,20 @@ def inputs(tmp_path):
     child["factor"]["params"]["branch"] = dict(parent_run_id="original",expected_metric="RankIC 提高，换手增幅不超过2个百分点",
         falsifier="RankIC 差值不大于零，或换手差值大于 0.02",criteria=[
             dict(metric="rankic",op="gt",threshold=0),dict(metric="turnover",op="le",threshold=.02)])
+    import pandas as pd
+    from certalpha.paired_evidence import save_panel
+    # 19 opposite pairs plus a perfect day and a rank correlation of .2 or .6.
+    # The true panel means are .03 and .04, independent of the summary metrics.
+    days=pd.date_range("2020-03-01","2020-05-01",periods=40)
+    order=list(range(15))
+    y=pd.DataFrame([order]*40,index=days)
+    for row,last in [(parent,[6,13,0,8,1,5,9,3,12,4,10,14,7,2,11]),
+                     (child,[0,8,6,3,2,4,5,11,1,12,14,13,7,10,9])]:
+        folder=tmp_path/row["runId"]
+        folder.mkdir()
+        x=pd.DataFrame([order,order[::-1]]*19+[order,last],index=days)
+        row["research_memory"]["sample"]=save_panel(folder,x,y,None)
     folder=tmp_path/"original"
-    folder.mkdir()
     (folder/"report_snapshot.json").write_text(json.dumps(parent))
     history=tmp_path/"history.jsonl"
     history.write_text(json.dumps(parent)+"\n")
@@ -42,15 +54,15 @@ def inputs(tmp_path):
     return plan,child
 
 
-def test_delta_decisions_and_equal_threshold(inputs):
+def test_delta_decisions_and_equal_threshold(inputs,tmp_path):
     plan,child=inputs
-    result=receipt(plan,child)
+    result=receipt(plan,child,tmp_path)
     a,b=result["rows"]
-    assert (a["status"],a["parent"],a["child"],a["delta"])==("成立",.03,.04,.01)
+    assert a["status"]=="成立" and (a["parent"],a["child"],a["delta"])==pytest.approx((.03,.04,.01))
     assert (b["status"],b["delta"])==("被否证",.03)
     child["research_memory"]["branch_turnover"]["value"]=.12
-    child["metrics"]["rankic"]=.03
-    assert [r["status"] for r in receipt(plan,child)["rows"]]==["被否证","成立"]
+    plan["criteria"][0]["threshold"]=a["delta"]
+    assert [r["status"] for r in receipt(plan,child,tmp_path)["rows"]]==["被否证","成立"]
 
 
 @pytest.mark.parametrize("change,reason", [("universe","股票池"),("start","指标起日"),("cost","成本口径"),("window","仅修改一个窗口")])
@@ -64,10 +76,10 @@ def test_incomparable(inputs,change,reason):
         assert r["status"]=="证据不足" and r["delta"] is None and reason in r["reason"]
 
 
-def test_missing_or_unverified_turnover_only_affects_turnover(inputs):
+def test_missing_or_unverified_turnover_only_affects_turnover(inputs,tmp_path):
     plan,child=inputs
     plan["baseline"]["turnover"]=None
-    a,b=receipt(plan,child)["rows"]
+    a,b=receipt(plan,child,tmp_path)["rows"]
     assert a["status"]=="成立" and b["status"]=="证据不足" and b["parent"] is None
     plan["criteria"]=[]
     assert "没有登记" in receipt(plan,child)["note"]
@@ -75,7 +87,7 @@ def test_missing_or_unverified_turnover_only_affects_turnover(inputs):
 
 def test_snapshot_history_and_continuation(inputs,tmp_path,monkeypatch):
     plan,child=inputs
-    run_dir=tmp_path/child["runId"];run_dir.mkdir()
+    run_dir=tmp_path/child["runId"]
     monkeypatch.setattr(ws,"WORKDIR",tmp_path)
     monkeypatch.setattr(ws,"HISTORY_FILE",tmp_path/"history.jsonl")
     # Invoke the normal report writer on a completed worker result.
@@ -121,7 +133,23 @@ def test_start_freezes_parent_before_worker_and_survives_history_change(inputs,t
     assert frozen["edit"]==dict(operator="ts_mean", **{"from":20,"to":10})
     assert frozen["criteria"]==child["factor"]["params"]["branch"]["criteria"]
     server.HISTORY_FILE.write_text("")
-    assert receipt(frozen,child)["rows"][0]["delta"]==.01
+    assert receipt(frozen,child,tmp_path)["rows"][0]["delta"]==pytest.approx(.01)
+
+
+@pytest.mark.parametrize("broken", ["missing","start","checksum","counts","summary_only","both"])
+def test_matching_metadata_never_substitutes_for_panels(inputs,tmp_path,broken):
+    plan,child=inputs
+    for sample in (plan["baseline"]["panel"],child["research_memory"]["sample"]):
+        if broken in ("start","both"):
+            sample.pop("start")
+        if broken in ("checksum","both"):
+            sample["sha256"]="0"*64
+        if broken=="counts":
+            sample["cells"]+=1
+    root=tmp_path/"missing" if broken=="missing" else None if broken=="summary_only" else tmp_path
+    row=receipt(plan,child,root)["rows"][0]
+    assert row["status"]=="证据不足" and row["delta"] is None
+    assert row["original"]==[.03,.04]
 
 
 def test_legacy_sample_cannot_be_declared_improved(inputs):

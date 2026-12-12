@@ -12,7 +12,10 @@ _PRICE = {"close","open","high","low"}
 _WINDOW = {"delay","ts_delta","ts_mean","ts_std","ts_sum","ts_min","ts_max","ts_rank","ts_quantile","ts_count","idx_max","idx_min","ema","wma","resi","rsquare","corr"}
 _NUMBER = r"(\d{1,4}|[一二三四五六七八九十百两]+)"
 _WORD = r"(?:日|天|个交易日|交易日)"
-_PATTERNS = (_NUMBER + r"\s*" + _WORD + r"\s*(?:价格|收盘价)?(?:累计收益率|区间收益率|反转|反弹|均线|均价|回看|回溯|窗口|动量|低波动|收益波动)",
+_PRICES = {"开盘价": "open", "收盘价": "close", "最高价": "high", "最低价": "low"}
+_PATTERNS = (_NUMBER + r"\s*" + _WORD
+             + r"\s*(?:内|的)?\s*(?:按|用|基于)?\s*(?:价格|开盘价|收盘价|最高价|最低价)?\s*(?:的)?"
+             + r"(?:累计收益率|区间收益率|反转|反弹|均线|均价|回看|回溯|窗口|动量|低波动|收益波动|(?:每日|日)?收益率?的?标准差)",
              r"(?:回看|回溯|回看窗口|lookback|窗口)\s*(?:为|设为|=|：|:)?\s*" + _NUMBER,
              r"(?:过去|最近|近)\s*" + _NUMBER+r"\s*" + _WORD)
 def _number(s):
@@ -69,6 +72,14 @@ def inspect_factor(factor, *, window_edit_verified=False):
         return out
     out.update(direction='unverified',window='unverified')
     try:
+        request = supplied or desc
+        requested = {field for label, field in _PRICES.items() if label in request}
+        if len(requested) > 1 or (metric and re.search(r"均价|复权价|结算价|成交价|VWAP", request, re.I)):
+            raise ValueError("无法充分验证所要求的价格口径，请明确单一价格字段")
+        price_field = next(iter(requested), "close")
+        if requested and (set(vf["fields"]) & _PRICE) != requested:
+            out["direction"] = "fail"
+            raise ValueError(f"价格字段不匹配，要求使用 {price_field}")
         tree=ast.parse(expr,mode='eval')
         calls=[c for c in ast.walk(tree) if isinstance(c,ast.Call) and c.func.id in _WINDOW]
         windows=[]
@@ -123,7 +134,7 @@ def inspect_factor(factor, *, window_edit_verified=False):
         warmup = window if intent == 'lowvol' or uses_window_lag else window-1
         reference = evaluate_reference(expr, intent, window, vf['fields'], multiplier, warmup=warmup)
         if reference["passed"] and metric:
-            reference=check_definition(reference,expr,metric,vf["fields"],multiplier)
+            reference=check_definition(reference,expr,metric,vf["fields"],multiplier,price_field=price_field)
         out['reference'] = reference
         if intent != 'reversal':
             out.update(allowed=reference['passed'], direction='pass' if reference['passed'] else 'fail',
@@ -139,7 +150,7 @@ def inspect_factor(factor, *, window_edit_verified=False):
             prices=pd.DataFrame({'UP':100+8*x,'DOWN':100-8*x},index=dates)
             panel=pd.concat({f:prices*(1.01 if f=='high' else .99 if f=='low' else 1) if f in _PRICE
                              else pd.DataFrame(1000.,index=dates,columns=prices.columns)
-                             for f in vf['fields']},axis=1)
+                             for f in set(vf['fields']) | {'close'}},axis=1)
             values=compile_expression(SimpleNamespace(expression=expr),panel)(panel).iloc[-1]
             up,down=float(values['UP'])*multiplier,float(values['DOWN'])*multiplier
             if not all(map(math.isfinite,(up,down))): raise ValueError("两只对照股票未得到有限分数")

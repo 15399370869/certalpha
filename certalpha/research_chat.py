@@ -1148,6 +1148,12 @@ class _Tools:
                 "任务将交给独立 confirmation worker 执行。任何公式、参数或协议变更"
                 "都必须生成新合同和新 run ID。"
             )
+        from .research_campaign import admit_prescreen, execution_scope
+        from . import dual_track as dt
+        try:
+            data_source, universe = execution_scope(dict(data_source=data_source, universe=universe))
+        except ValueError as exc:
+            return MineFactorReceipt.incomplete(f"[挖掘未执行] {exc}")
         from .paper_data_gate import check_paper_data
         paper_context = {"paper_sources": [s.get("paper_id") or s.get("url") or s.get("id")
             for s in self.sources if s.get("source_type") == "paper"],
@@ -1181,12 +1187,12 @@ class _Tools:
                         _hist.append(_json.loads(_line))
                     except _json.JSONDecodeError:
                         continue
-            _res = _pc({"expression": expr, "name": name or "",
+            candidate = {"expression": expr, "name": name or "",
                         "hypothesis": hypothesis or "", "family": family or "",
                         "mechanism": "", **paper_context, "data_source": data_source,
                         "universe": universe, "start_date": start_date,
-                        "end_date": end_date}, mode,
-                       history_rows=_hist, authorization={"via": "chat"})
+                        "end_date": end_date}
+            _res = _pc(candidate, mode, history_rows=_hist, authorization={"via": "chat"})
         except Exception as _pe:  # noqa: BLE001 — 检查自身故障: fail-closed, 不放行
             return MineFactorReceipt.incomplete(f"[挖掘未执行] 统一前置检查不可用(fail-closed): "
                     f"{type(_pe).__name__}: {str(_pe)[:160]}")
@@ -1198,14 +1204,24 @@ class _Tools:
             run_dir.mkdir(parents=True, exist_ok=False)
         except OSError as exc:
             return MineFactorReceipt.incomplete(f"无法创建实验目录：{exc}")
-        started_at = time.strftime("%Y-%m-%d %H:%M:%S")
+        effective_demo = (bool(demo) or self.demo_fallback) and data_source != "csmar"
+        try:
+            registry = dt.resolve_registry(str(Path(RUNS_DIR) / "hyp_registry.jsonl"))
+            admission = admit_prescreen(candidate, run_dir.name, registry, demo=effective_demo)
+        except (dt.GateBlocked, ValueError, OSError, TimeoutError) as exc:
+            try:
+                run_dir.rmdir()  # Only the empty directory just allocated by this request.
+            except OSError:
+                pass
+            return MineFactorReceipt.incomplete(f"[挖掘未执行] 预筛登记失败：{exc}")
+        started_at = admission["startedAt"]
         script = Path(__file__).resolve().parents[1] / "scripts" / "_ws_run_factor.py"
         # 修复: 用项目 venv 解释器(与 workspace_server 同逻辑)——服务器进程的
         # sys.executable 可能没有 pandas(如 Hermes venv), 子进程会 ModuleNotFoundError。
         _venv_py = script.parent.parent / ".venv" / "Scripts" / "python.exe"
         py = str(_venv_py) if _venv_py.exists() else sys.executable
         cmd = [py, str(script), "--mode", mode,
-               "--factor-id", f"chat_{_uuid.uuid4().hex[:8]}",
+               "--factor-id", run_dir.name,
                "--name", (name or expr)[:60], "--expression", expr,
                "--family", family or "price_volume",
                "--hypothesis", (hypothesis or "对话式挖掘候选")[:200],
@@ -1218,16 +1234,11 @@ class _Tools:
         # 离线演示回退(2026-09-10 部署审计): 无行情缓存的纯代码包环境,
         # 与网页「回测进程」页同一合成面板口径; 结果如实标注 demo=True。
         # 例外: 用户显式要求 csmar 真实数据时绝不降级为演示(缺数据即如实报错)。
-        effective_demo = (bool(demo) or self.demo_fallback) and (data_source != "csmar")
         if effective_demo:
             cmd.append("--demo")
         # csmar 数据源透传(与回测进程页同参数)
         elif data_source and data_source != "static":
-            cmd += ["--data-source", data_source, "--universe", universe or "zz1000"]
-            if start_date:
-                cmd += ["--start-date", start_date]
-            if end_date:
-                cmd += ["--end-date", end_date]
+            cmd += ["--data-source", data_source, "--universe", universe]
         try:
             proc = _sp.run(cmd, capture_output=True, text=True,
                            encoding="utf-8", errors="replace",
@@ -1294,7 +1305,10 @@ class _Tools:
                 run_dir, mode=mode, status=st, result=result, expr=expr,
                 name=name, hypothesis=hypothesis, family=family, exit_code=proc.returncode,
                 started_at=started_at, stdout_tail=(proc.stdout or "")[-2500:],
-                stderr_tail=(proc.stderr or "")[-1200:], paper_context=paper_context)
+                stderr_tail=(proc.stderr or "")[-1200:], paper_context=paper_context,
+                admission=admission, intent_probe=(_res.get("checks") or {}).get("intent_probe"),
+                scope=dict(data_source=data_source, universe=universe, start_date=start_date, end_date=end_date),
+                demo=effective_demo, evaluated=completed)
             snapshot = run_dir / "report_snapshot.json"
             artifacts = (ExperimentArtifact(str(snapshot.absolute()), snapshot_hash),) + tuple(
                 ExperimentArtifact(str(path.absolute()), hashlib.sha256(path.read_bytes()).hexdigest())
@@ -1308,7 +1322,8 @@ class _Tools:
     @staticmethod
     def _record_chat_run(run_dir: Path, *, mode: str, status: str, result: dict,
                          expr: str, name: str, hypothesis: str, family: str,
-                         started_at: str, stdout_tail: str, stderr_tail: str, paper_context=None, exit_code=0) -> str:
+                         started_at: str, stdout_tail: str, stderr_tail: str, paper_context=None, exit_code=0,
+                         admission=None, intent_probe=None, scope=None, demo=False, evaluated=None) -> str:
         """把对话挖掘写入 workspace/history.jsonl + report_snapshot.json。
 
         与 ResearchRunner._append_history / _snapshot_report 同 schema, 使
@@ -1321,38 +1336,39 @@ class _Tools:
         factor = {"id": run_id, "name": (name or expr)[:60], "expression": expr,
                   "family": family or "price_volume",
                   "hypothesis": hypothesis or "对话式挖掘候选", "mechanism": ""}
+        from .research_receipts import attach_prescreen, attach_history, append_history
         factor.update(paper_context or {})
-        exec_mode = "对话式挖掘（AI 对话 mine_factor）"
-        # demo 如实标注(2026-09-10 部署审计): 此前硬编码 False, 合成面板演示的
-        # 对话挖掘在历史页被伪装成真实回测 —— 违反「理论/合成成分如实标注」纪律。
-        _is_demo = bool(result.get("demo"))
-        # 1) 历史行(与 _append_history 同字段)
-        entry = {"runId": run_id, "kind": mode, "status": status,
-                 "startedAt": started_at, "finishedAt": finished_at,
-                 "executionMode": exec_mode, "demo": _is_demo, "factor": factor,
-                 "reason": str(result.get("reason", "")),
-                 "protocol_hash": result.get("protocol_hash") or fp.get("protocol", ""),
-                 "protocol_name": fp.get("protocol_name", "") or "",
-                 "protocol_version": fp.get("protocol_version", "") or "",
-                 "stderr_tail": stderr_tail[-500:]}
+        factor.update(scope or {})
         hist_file = run_dir.parent / "history.jsonl"
-        # 2) 报告快照(与 _snapshot_report 同字段) → 「报告」按钮可读
-        snap = {"runId": run_id, "kind": mode, "status": status, "demo": _is_demo,
-                "factor": factor, "metrics": result.get("metrics", {}),
-                "series": result.get("series", {}), "chart": result.get("chart", {}),
-                "reason": str(result.get("reason", "")), "fingerprints": fp,
-                "n_trials": result.get("n_trials"), "elapsed_s": result.get("elapsed_s"),
-                "data": result.get("data", {}), "fwd_timing": result.get("fwd_timing"),
-                "executionMode": exec_mode, "stdout": stdout_tail,
-                "stderr": stderr_tail, "exitCode": exit_code,
-                "execution_state": result.get("execution_state"), "evaluated": result.get("evaluated"),
-                "startedAt": started_at, "finishedAt": finished_at}
+        admission = admission or {}
+        rec = dict(runId=run_id, kind=mode, status=status, factor=factor,
+                   startedAt=started_at, finishedAt=finished_at,
+                   executionMode="对话式挖掘（AI 对话 mine_factor）",
+                   execution_state=result.get("execution_state"), error_class=result.get("error_class", ""),
+                   evaluated=result.get("evaluated") is True if evaluated is None else evaluated,
+                   track=admission.get("track", "exploratory"), hyp_id=admission.get("hyp_id",""),
+                   demo=bool(demo or result.get("demo")), reason=str(result.get("reason","")),
+                   prescreen_selection=result.get("prescreen_selection"),
+                   dateRange=dict(start=factor.get("start_date",""),end=factor.get("end_date","")),
+                   research_scope=result.get("research_scope",""),
+                   evidence_state=result.get("evidence_state") or "exploratory")
+        entry = dict(rec, stderr_tail=stderr_tail[-500:])
+        snap = dict(rec, metrics=result.get("metrics",{}), series=result.get("series",{}),
+                    chart=result.get("chart",{}), fingerprints=fp, n_trials=result.get("n_trials"),
+                    elapsed_s=result.get("elapsed_s"), data=result.get("data",{}),
+                    fwd_timing=result.get("fwd_timing"), stdout=stdout_tail, stderr=stderr_tail,
+                    exitCode=exit_code, protocol_hash=result.get("protocol_hash") or fp.get("protocol",""),
+                    evaluation_protocol=result.get("evaluation_protocol"), data_gap=result.get("data_gap"),
+                    portfolio_execution=result.get("portfolio_execution") or {},
+                    research_scope_note=result.get("research_scope_note",""))
+        rec.update(result=result, intent_probe=intent_probe, exploration_trial=admission.get("exploration_trial"))
+        attach_prescreen(snap, rec, hist_file)
+        attach_history(entry, rec)
         import hashlib
         raw = _json.dumps(snap, ensure_ascii=False, indent=1).encode("utf-8")
         with (run_dir / "report_snapshot.json").open("xb") as stream:
             stream.write(raw)
-        with hist_file.open("a", encoding="utf-8") as stream:
-            stream.write(_json.dumps(entry, ensure_ascii=False) + "\n")
+        append_history(hist_file, entry)
         return hashlib.sha256(raw).hexdigest()
 
     def gen_strategy_code(self, expression: str, name: str = "",

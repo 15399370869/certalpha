@@ -63,9 +63,10 @@ def prepare(out):
                  universe=key['universe'],protocol_name=key['protocol'],protocol_version='1',protocol_hash=content_hash(key),
                  code_version=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),data_version=datahash,
                  phase='exploration',feedback_allowed=True,holdout_touched=False,exploration_cutoff='2021-12-31')
-        rows.append(dict(run_id=f'parent_{j}',finished_at=str(j),family=f,expression=FAMILIES[f].format(w),
+        ctx.update(data_source=key["source"],label_available=str(s.index[s.index.get_loc(end)+H])[:10])
+        rows.append(dict(run_id=f'parent_{j}',finished_at=str(j),family=f,expression=FAMILIES[f].format(w),evaluated=True,
             reason=pr.failures,metrics={'rankic':pr.mean_rankic,'icir':pr.icir},context=ctx,status='success' if pr.passed else 'rejected',
-            comparison=key,label_available=str(s.index[s.index.get_loc(end)+H])[:10],design={'direction':1}))
+            comparison=key,label_available=ctx["label_available"],design={'direction':1}))
     write(out/'parents.json',rows)
     write(out/'protocol.json',dict(source=str(P),manifest=datahash,script_sha256=ctx['code_version'],signal_window=['2019','2021'],
       validation_window=['2022-01','2023-08-07'],seeds=SEEDS,calls_per_arm_seed=1,slots_per_call=3,history_slots=3,

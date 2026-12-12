@@ -24,6 +24,28 @@ def test_definition(goal,good,bad):
     assert check(good)["reference"]["contract"]["first_valid_offset"] == 20
 
 
+@pytest.mark.parametrize("goal,good,field", [
+    ("20日开盘价累计收益率动量，高分优先", "rank(open/delay(open,20)-1)", "open"),
+    ("二十个交易日按日收益率的标准差计算低波动", "rank(-ts_std(close/delay(close,1)-1,20))", "close"),
+    ("20日按日收益率的标准差计算低波动，越低分越高", "rank(-ts_std(close/delay(close,1)-1,20))", "close"),
+    ("过去 20 日按开盘价的累计收益率计算动量", "rank(open/delay(open,20)-1)", "open"),
+])
+def test_price_and_window_are_bound(goal,good,field):
+    def check(expression):
+        return inspect_factor(dict(research_intent=goal,expression=expression))
+    result=check(good)
+    assert result["allowed"] and result["expected_windows"]==[20]
+    assert result["reference"]["contract"]["price_field"]==field
+    assert not check(good.replace("20","10"))["allowed"]
+    assert not check(good.replace(field,"open" if field=="close" else "close"))["allowed"]
+
+
+def test_conflicting_price_request_is_unverified():
+    result=inspect_factor(dict(research_intent="20日开盘价与收盘价累计收益率动量",
+                               expression="rank(close/delay(close,20)-1)"))
+    assert not result["allowed"] and result["direction"]=="unverified"
+
+
 def test_identical_common_sample(tmp_path):
     from certalpha.paired_evidence import save_panel, compare
     rng=np.random.default_rng(53)
@@ -70,6 +92,44 @@ def test_label_maturity(label):
     assert not _feedback_eligible(ctx,[])
 
 
+@pytest.mark.parametrize("case",["valid","demo","unevaluated","evaluation_only","source","pool","scope","missing"])
+def test_same_eligibility_for_feedback_index_and_retrieval(tmp_path,case):
+    from copy import deepcopy
+    import json
+    from test_branch_feedback import experiment
+    from certalpha.branch_feedback import evidence
+    from certalpha.branch_memory import scope_key, select_cases
+    from certalpha.kb_indexer import build_profile, render_profile_text
+    row=experiment("probe_"+case,20)
+    snap=deepcopy(row)
+    snap["data"]["source"]="CSMAR data_csmar/TRD_Dalyr(hs300, PIT)"
+    if case=="demo": snap["demo"]=True
+    if case=="unevaluated": row["evaluated"]=False
+    if case=="evaluation_only": row["evaluation_only"]=True
+    if case=="source": snap["data"]["source"]="static"
+    if case=="pool": snap["data"]["universe"]="zz1000"
+    if case=="scope": snap["research_memory"]["holdout_touched"]=True
+    if case=="missing":
+        for item in (row,snap): item.pop("evaluated")
+    folder=tmp_path/row["runId"]
+    folder.mkdir()
+    (folder/"report_snapshot.json").write_text(json.dumps(snap))
+    history=tmp_path/"history.jsonl"
+    history.write_text(json.dumps(row))
+    profile=build_profile(history_path=str(history))
+    ok=case=="valid"
+    assert bool(evidence(row,snap))==ok
+    assert bool(profile["experiment_observations"])==ok
+    assert (row["runId"] in render_profile_text(profile))==ok
+    key=scope_key("csmar","hs300")
+    assert bool(select_cases(profile,key,"2020-06-01"))==ok
+    if ok:
+        assert not select_cases(dict(profile,schema_version=2),key,"2020-06-01")
+        profile["experiment_observations"][0]["context"]["data_source"]="static"
+        assert not select_cases(profile,key,"2020-06-01")
+        assert row["runId"] not in render_profile_text(profile)
+
+
 def test_scoped_repair_memory(tmp_path):
     from certalpha.repair_memory import assess, remember
     seen=set()
@@ -112,6 +172,101 @@ def test_campaign_budget_across_hypotheses(tmp_path):
     with pytest.raises(dt.GateBlocked,match="family_budget_exhausted"):
         submit(3,5,dict(max_trials=1))
     assert dt.validate_registry(registry)["ok"]
+
+
+@pytest.mark.parametrize("source,pool",[("csmar","zz1000"),("static","hs300_snapshot")])
+def test_exhausted_family_blocks_both_paths_and_old_aliases(tmp_path,monkeypatch,source,pool):
+    from certalpha import _paths, dual_track as dt, research_campaign as rc
+    from certalpha.research_chat import _Tools
+    from scripts import workspace_server as ws
+    from unittest.mock import Mock
+    registry = tmp_path/"hyp_registry.jsonl"
+    monkeypatch.setattr(_paths,"RUNS_DIR",tmp_path)
+    monkeypatch.setattr(ws,"WORKDIR",tmp_path/"workspace")
+    monkeypatch.setattr(ws,"HISTORY_FILE",tmp_path/"workspace/history.jsonl")
+    monkeypatch.setattr(dt,"resolve_registry",lambda *a,**kw:registry)
+    thread = Mock()
+    monkeypatch.setattr(ws.threading,"Thread",thread)
+    runner = ws.ResearchRunner()
+    runner.mode="python_script"
+    f=dict(name="test",hypothesis="test",data_source=source,expression="rank(delay(close,20))")
+    first=runner.start("prescreen",dict(f,exploration_budget=dict(max_trials=1,family_max_trials=1)))
+    assert first["factor"]["universe"]==pool
+    assert thread.call_count==1
+    before=registry.read_bytes()
+    f.update(universe=pool,expression="rank(delay(close,10))")
+    with pytest.raises(dt.GateBlocked,match="family_budget_exhausted"):
+        runner.start("prescreen",f)
+    assert thread.call_count==1
+    worker=Mock()
+    monkeypatch.setattr("subprocess.run",worker)
+    tools=_Tools.__new__(_Tools)
+    tools.demo_fallback=False
+    tools.sources=[]
+    receipt=tools.mine_factor(**f)
+    assert "family_budget_exhausted" in receipt.message and receipt.execution_status=="not_executed"
+    worker.assert_not_called()
+    assert registry.read_bytes()==before
+    old=dict(first["exploration_trial"]["campaign"])
+    old["family_hash"]=rc.content_hash([source,"",rc.formula_keys(f["expression"])[1]])
+    with pytest.raises(dt.GateBlocked,match="family_budget_exhausted"):
+        rc.reserve([dict(kind="exploration_trial",campaign=old)],{},f,dt.GateBlocked)
+
+
+def test_chat_receipt_preserves_evidence_and_debits_once(tmp_path,monkeypatch):
+    import json
+    from unittest.mock import Mock
+    from certalpha import _paths, dual_track as dt
+    from certalpha.research_chat import _Tools
+    from scripts import workspace_server as ws
+    from test_branch_feedback import experiment
+    monkeypatch.setattr(_paths,"RUNS_DIR",tmp_path)
+    root=tmp_path/"workspace"
+    history=root/"history.jsonl"
+    monkeypatch.setattr(ws,"WORKDIR",root)
+    monkeypatch.setattr(ws,"HISTORY_FILE",history)
+    monkeypatch.setattr("certalpha.experiment_protocol.save_state",lambda *args,**kw: None)
+    sample=experiment("original",20)
+    result=dict(status="rejected",execution_state="succeeded",evaluated=True,
+                statistical_report={"ic":{"p_one_sided":.03}},research_memory=sample["research_memory"],
+                data=sample["data"],fingerprints=sample["fingerprints"],
+                metrics={"rankic":.03,"sharpe":99})
+    worker=Mock(return_value=SimpleNamespace(returncode=0,stderr="",
+                stdout="##WS_RESULT## "+json.dumps(result)))
+    monkeypatch.setattr("subprocess.run",worker)
+    tools=_Tools.__new__(_Tools)
+    tools.sources=[]
+    tools.demo_fallback=False
+    tools.observation_refs=[{"taskId":"B"}]
+    receipt=tools.mine_factor(name="test",hypothesis="test",expression="rank(delay(close,20))",
+                              data_source="csmar",universe="hs300")
+    worker.assert_called_once()
+    assert receipt.execution_status=="completed"
+    trial,=[e for e in dt._load_events(tmp_path/"hyp_registry.jsonl") if e["kind"]=="exploration_trial"]
+    assert trial["run_id"]==receipt.run_id
+    snap=json.loads((root/receipt.run_id/"report_snapshot.json").read_bytes())
+    entry=json.loads(history.read_bytes())
+    assert snap["factor"]["observationRefs"]==tools.observation_refs
+    assert snap["campaign"]["reservations"]==1 and snap["intent_probe"]["allowed"]
+    assert entry["metrics"]["sharpe"] is None
+    assert snap["statistical_report"]==result["statistical_report"]
+    assert snap["research_memory"]==result["research_memory"]
+    runner=ws.ResearchRunner()
+    rec=dict(runId="ui",kind="prescreen",status="rejected",evaluated=True,
+        factor=snap["factor"],result=result,executionMode="test",stdout="",stderr="",exitCode=0,
+        startedAt="2020-06-01",finishedAt="2020-06-02",intent_probe=snap["intent_probe"],
+        exploration_trial=trial)
+    ui=root/"ui"
+    ui.mkdir()
+    runner._snapshot_report(rec,ui)
+    runner._append_history(rec)
+    ui_snap=json.loads((ui/"report_snapshot.json").read_bytes())
+    ui_row=json.loads(history.read_text("utf8").splitlines()[-1])
+    for key in ("research_memory","statistical_report","intent_probe","campaign","exploration_trial"):
+        assert entry[key]==snap[key] and ui_row[key]==ui_snap[key]
+        if key!="campaign":
+            assert ui_snap[key]==snap[key]
+    assert ui_snap["campaign"]["family_hash"]==snap["campaign"]["family_hash"]
 
 
 def test_pool_guidance_is_advisory():

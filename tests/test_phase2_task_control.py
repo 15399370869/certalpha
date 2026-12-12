@@ -20,6 +20,8 @@ from scripts import workspace_server as ws  # noqa: E402
 def _isolate(td, monkeypatch):
     """隔离 WORKDIR/HISTORY/RUNS, 每测试互不污染生产台账。"""
     root = Path(td)
+    from certalpha import dual_track
+    monkeypatch.setattr(dual_track, "resolve_registry", lambda *args, **kwargs: root/"hyp_registry.jsonl")
     monkeypatch.setattr(ws, "WORKDIR", root)
     monkeypatch.setattr(ws, "HISTORY_FILE", root / "history.jsonl")
     monkeypatch.setattr(_paths, "RUNS_DIR", root / "runs")
@@ -112,6 +114,14 @@ def test_kill_tree_expect_guard():
             tc.kill_tree(p.pid)
 
 
+def test_invalid_reversal_is_rejected_before_queue(monkeypatch, tmp_path):
+    import pytest
+    root = _isolate(tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match="价格回看窗口不符"):
+        ws.ResearchRunner().start("prescreen", {"expression": "rank(close)", "family": "reversal"})
+    assert not (root/"hyp_registry.jsonl").exists()
+
+
 def test_queued_cancel_no_child_lands_history(monkeypatch, tmp_path):
     root = _isolate(tmp_path, monkeypatch)
     _quiet(monkeypatch)
@@ -119,7 +129,7 @@ def test_queued_cancel_no_child_lands_history(monkeypatch, tmp_path):
     assert runner.sem.acquire(blocking=False)
     assert runner.sem.acquire(blocking=False)  # 占满并发闸 → 排队
     try:
-        rec = runner.start("prescreen", {"expression": "rank(close)",
+        rec = runner.start("prescreen", {"expression": "rank(1-close/ts_mean(close,5))",
                                          "name": "T", "family": "reversal",
                                          "hypothesis": "h", "mechanism": "m"})
         assert rec["status"] == "queued"
@@ -325,7 +335,7 @@ def test_endpoint_cancel_queued_success(monkeypatch, tmp_path):
     assert runner.sem.acquire(blocking=False)
     assert runner.sem.acquire(blocking=False)
     try:
-        rec = runner.start("prescreen", {"expression": "rank(close)",
+        rec = runner.start("prescreen", {"expression": "rank(1-close/ts_mean(close,5))",
                                          "name": "T", "family": "reversal",
                                          "hypothesis": "h", "mechanism": "m"})
         h, cap = _fake_handler("/api/workspace/runs/cancel",

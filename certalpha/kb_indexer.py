@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 PROFILE_FILE = "knowledge_profile.json"
 _SAFE_RUN_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
 _METRICS = ("rankic", "icir", "coverage", "turnover", "dsr", "pbo",
@@ -54,6 +54,72 @@ def _snapshot(row: dict, history_path: Path) -> dict:
         return {}
 
 
+def _source(value):
+    """Only translate display names emitted by the known market loaders."""
+    name = _str(value).lower()
+    if name == "本地hs300后复权快照(data/exp_data)":
+        return "static"
+    if re.fullmatch(r"csmar data_csmar/trd_dalyr\((?:zz1000|hs300|a500|all), pit\)", name):
+        return "csmar"
+    return name
+
+
+def record_denial(row, snap):
+    """Cross-check both receipts before deriving a context or reading raw metrics."""
+    if not (isinstance(row, dict) and isinstance(snap, dict) and row.get("runId")
+            and snap.get("runId") == row["runId"] and row.get("kind") == "prescreen"
+            and row.get("status") in ("success", "rejected")):
+        return "MISSING_EXPLORATION_RECEIPT"
+    if not any(item.get("evaluated") is True for item in (row, snap)):
+        return "NOT_EVALUATED"
+    sources, pools = set(), set()
+    for item in (row, snap):
+        if (item.get("demo") or item.get("evaluation_only")
+                or item.get("evaluated", True) is not True
+                or item.get("execution_state") not in (None, "", "succeeded")
+                or item.get("kind", "prescreen") != "prescreen"
+                or item.get("track") not in (None, "", "exploratory")
+                or item.get("status", row["status"]) != row["status"]):
+            return "NOT_EXPLORATION"
+        factor, data = item.get("factor") or {}, item.get("data") or {}
+        memory = item.get("research_memory") or {}
+        if not all(isinstance(x,dict) for x in (factor,data,memory)):
+            return "INVALID_RECEIPT"
+        comparison = memory.get("comparison") or {}
+        if not isinstance(comparison,dict):
+            return "INVALID_COMPARISON"
+        sources.update(_source(x) for x in (data.get("source"), factor.get("data_source"),
+                                             comparison.get("source")) if _str(x))
+        pools.update(_str(x) for x in (data.get("universe"), item.get("data_universe"),
+                                       factor.get("universe"), comparison.get("universe")) if _str(x))
+        if _source(data.get("source")) == "csmar" and "(" in _str(data.get("source")):
+            pools.add(data["source"].split("(")[1].split(",")[0].lower())
+    if (len(sources) != 1 or len(pools) != 1 or not sources <= {"static","csmar"}
+            or (sources == {"static"} and pools != {"hs300_snapshot"})):
+        return "INCONSISTENT_DATA_SCOPE"
+    if (row.get("research_memory") is not None and snap.get("research_memory") is not None
+            and row["research_memory"] != snap["research_memory"]):
+        return "INCONSISTENT_RESEARCH_MEMORY"
+    return ""
+
+
+def observation_eligible(obs, as_of=None):
+    """Check the stored provenance again before rendering or case selection."""
+    ctx = obs.get("context") or {}
+    comparison = obs.get("comparison") or {}
+    if not isinstance(ctx,dict) or not isinstance(comparison,dict):
+        return False
+    if (obs.get("demo") or obs.get("evaluation_only") or obs.get("evaluated") is not True
+            or obs.get("kind","prescreen") != "prescreen"
+            or obs.get("status") not in ("success","rejected")
+            or not obs.get("run_id") or obs.get("label_available") != ctx.get("label_available")):
+        return False
+    if comparison and (comparison.get("source") != ctx.get("data_source")
+                       or comparison.get("universe") != ctx.get("universe")):
+        return False
+    return _feedback_eligible(ctx, [], as_of)
+
+
 def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
     factor = row.get("factor") or {}
     data = snap.get("data") or {}
@@ -68,7 +134,7 @@ def _scope(row: dict, snap: dict) -> tuple[dict, list[str]]:
         "metric_start": _str(metric_interval.get("start")),
         "metric_end": _str(metric_interval.get("end")),
         "universe": _str(data.get("universe") or row.get("data_universe") or factor.get("universe")),
-        "data_source": _str(data.get("source") or factor.get("data_source")),
+        "data_source": _source(data.get("source") or factor.get("data_source")),
         "protocol_name": _str(row.get("protocol_name") or fingerprints.get("protocol_name")),
         "protocol_version": _str(row.get("protocol_version") or fingerprints.get("protocol_version")),
         "protocol_hash": _str(row.get("protocol_hash") or fingerprints.get("protocol")),
@@ -160,14 +226,16 @@ def build_profile(notes_dir: str | None = None,
         if row.get("demo") or row.get("kind") not in ("prescreen", "confirm"):
             continue
         snap = _snapshot(row, history)
+        denial = record_denial(row, snap)
+        if denial:
+            quarantined.append({"run_id": _str(row.get("runId")), "reason": denial, "missing":[]})
+            continue
         metrics = row.get("metrics") or snap.get("metrics") or {}
         metrics = {key: metrics[key] for key in _METRICS if metrics.get(key) is not None}
         if not metrics:
             continue
         context, missing = _scope(row, snap)
-        if (row.get("kind") != "prescreen"
-                or row.get("status") not in ("success", "rejected")
-                or not _feedback_eligible(context, missing)):
+        if not _feedback_eligible(context, missing):
             quarantined.append({"run_id": _str(row.get("runId")),
                                 "reason": feedback_denial(context,missing) or "not_proven_exploration",
                                 "missing": missing})
@@ -184,7 +252,9 @@ def build_profile(notes_dir: str | None = None,
         factor = row.get("factor") or {}
         branch = snap.get("branch_feedback") or {}
         branch_info = {}
-        if "paired" in branch and branch.get("schema") == "branch-feedback/v1" and branch.get("prompt_allowed") and branch.get("child_id") == row.get("runId"):
+        if ("paired" in branch and not (branch.get("paired") or {}).get("identical")
+                and branch.get("schema") == "branch-feedback/v1" and branch.get("prompt_allowed")
+                and branch.get("child_id") == row.get("runId")):
             from .branch_feedback import compact
             branch_info["branch_feedback"] = compact(branch)
         observations.append({
@@ -192,7 +262,7 @@ def build_profile(notes_dir: str | None = None,
             "run_id": _str(row.get("runId")),
             "name": _str(factor.get("name")), "factor_id": _str(factor.get("id")),
             "finished_at": _str(row.get("finishedAt") or row.get("startedAt")),
-            "kind": _str(row.get("kind")),
+            "kind": _str(row.get("kind")), "evaluated": True,
             "status": _str(row.get("status")),
             "family": _str(factor.get("family")),
             "comparison": memory.get("comparison"), "label_available": memory.get("label_available",""),
@@ -260,11 +330,8 @@ def render_profile_text(profile: dict | None, max_chars: int = 3500) -> str:
         required = ("data_start", "data_end", "metric_start", "metric_end", "universe", "data_source",
                     "protocol_name", "protocol_version", "protocol_hash",
                     "code_version", "data_version")
-        if (obs.get("kind") != "prescreen"
-                or obs.get("status") not in ("success", "rejected")
-                or any(not context.get(k) for k in required)
-                or obs.get("label_available") != context.get("label_available")
-                or not _feedback_eligible(context, [])):
+        if (not observation_eligible(obs)
+                or any(not context.get(k) for k in required)):
             continue
         key = (obs.get("expression"), json.dumps(context, ensure_ascii=False, sort_keys=True),
                json.dumps(obs.get("metrics"), ensure_ascii=False, sort_keys=True),

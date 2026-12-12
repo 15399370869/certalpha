@@ -93,6 +93,7 @@ def _provider_locked(fn):
 
 
 from certalpha.task_llm import client as task_client, freeze as freeze_llm_task
+from certalpha.research_campaign import after_registration as _after_registration
 
 
 def _llm_snapshot() -> dict:
@@ -505,6 +506,9 @@ class ResearchRunner:
             summaries(WORKDIR,carried)  # Verify frozen receipts before allocating a trial.
         if kind == "prescreen":
             from certalpha.intent_probe import require_factor
+            from certalpha.research_campaign import admit_prescreen, execution_scope
+            source, pool = execution_scope(factor)
+            factor = dict(factor, data_source=source, universe=pool)
             intent_probe = require_factor(factor)
             from certalpha.paper_data_gate import require_paper_data
             require_paper_data(factor, repo_root=PKG_ROOT, demo=self.mode != "python_script")
@@ -563,23 +567,10 @@ class ResearchRunner:
         if selection is not None:
             with (run_dir / "prescreen_selection.json").open("x", encoding="utf-8") as f:
                 json.dump(selection, f, ensure_ascii=False, indent=2)
-        auto_registered_at = None
+        admission = {}
         if kind == "prescreen":
-            hyp_id = str(factor.get("hyp_id") or f"EXP-{run_id}").strip()
-            if not factor.get("hyp_id"):
-                budget = factor.get("exploration_budget") or {"max_trials": 1,
-                                                               "source": "single_api_run"}
-                viewed = factor.get("viewed_windows") or [
-                    f"{factor.get('start_date') or 'default'}/"
-                    f"{factor.get('end_date') or 'default'}"]
-                registration = _dt.register_hypothesis({
-                    "title": str(factor.get("name") or factor.get("id") or hyp_id),
-                    "hypothesis": str(factor.get("hypothesis") or "未提供"),
-                    "exploration_budget": budget,
-                    "viewed_windows": viewed,
-                }, track="exploratory", registry_path=str(registry), hyp_id=hyp_id)
-                auto_registered_at = registration["registered_at"]
-            factor = {**factor, "hyp_id": hyp_id}
+            admission = admit_prescreen(factor, run_id, registry, demo=self.mode != "python_script")
+            factor = {**factor, "hyp_id": admission["hyp_id"]}
         # 单点假设检测: 与上一轮对比改动维度, 实验便签记录当前轮假设
         _exp_warnings: list[str] = []
         try:
@@ -625,8 +616,7 @@ class ResearchRunner:
                        "evidence_grade": evidence_grade},
             "dateRange": {"start": factor.get("start_date") or "",
                           "end": factor.get("end_date") or ""},
-            "startedAt": (_after_registration(auto_registered_at)
-                          if auto_registered_at is not None else _dt._now()),
+            "startedAt": admission["startedAt"] if admission else _dt._now(),
             "finishedAt": None,
             "stdout": "", "stderr": "", "exitCode": None,
             "executionMode": ("独立确证 worker（冻结合同）" if kind == "confirm"
@@ -669,14 +659,7 @@ class ResearchRunner:
             }
             write_job_exclusive(run_dir / "confirmation_job_v1.json", job)
         elif kind == "prescreen":
-            rec["track"] = "exploratory"
-            rec["hyp_id"] = factor["hyp_id"]
-            rec["track_permit"] = _dt.assert_run_entry(
-                run_id, rec["startedAt"], track="exploratory",
-                hyp_id=factor["hyp_id"], registry_path=str(registry))
-            rec["exploration_trial"] = _dt.consume_exploration_trial(
-                factor["hyp_id"], run_id, registry_path=str(registry),
-                factor=rec["factor"] if self.mode=="python_script" else None)
+            rec.update(admission)
         _init_run_state(rec, event="submitted")
         # 拒绝卡修订闭环(用户裁定 2026-10-12): 血缘随 rec 走, 落盘见 _append_history
         if factor.get('llm_task'):
@@ -1149,17 +1132,8 @@ class ResearchRunner:
             pass  # 身份指纹计算失败不阻塞快照
         if rec.get("lineage"):
             snap["lineage"] = rec["lineage"]
-        if rec["kind"]=="prescreen" and r.get("research_memory"):
-            snap["research_memory"]=r["research_memory"]
-        if rec.get("branch_plan") and rec["kind"] == "prescreen":
-            from certalpha.branch_feedback import receipt
-            snap["demo"] = bool(rec.get("demo"))
-            rec["branch_feedback"] = snap["branch_feedback"] = receipt(rec["branch_plan"], snap, WORKDIR)
-        if rec["kind"]=="prescreen" and not rec.get("demo") and not snap["evaluation_only"]:
-            from certalpha.research_campaign import diagnostics, classify
-            category,action=classify(snap)
-            snap["research_action"]=dict(category=category,action=action)
-            snap["campaign"]=rec["campaign"]=diagnostics(rec,HISTORY_FILE)
+        from certalpha.research_receipts import attach_prescreen
+        attach_prescreen(snap, rec, run_dir.parent / "history.jsonl")
         if r.get("proposal"):
             snap["proposal"] = r["proposal"]
         from certalpha.task_control import atomic_write_text
@@ -1213,13 +1187,9 @@ class ResearchRunner:
                   "prescreen_selection", "dateRange")}
         if rec.get("subagent"):
             entry["subagent"] = rec["subagent"]
-        if rec.get("campaign"):
-            entry["campaign"]=rec["campaign"]
-        if rec.get("branch_feedback"):
-            entry["branch_feedback"] = rec["branch_feedback"]
+        from certalpha.research_receipts import attach_history, append_history
+        attach_history(entry, rec)
         _rr = rec.get("result") or {}
-        if rec["kind"]=="prescreen" and _rr.get("research_memory"):
-            entry["research_memory"]=_rr["research_memory"]
         entry["evidence_state"] = (_rr.get("evidence_state") or
                                    ("exploratory" if rec.get("kind") != "confirm"
                                     else "confirm_incomplete"))
@@ -1227,8 +1197,7 @@ class ResearchRunner:
                                   _rr.get("sealed_result_sha256"))
         entry["sealed_result_sha256"] = _rr.get("sealed_result_sha256", "")
         entry["reason"] = (rec.get("result") or {}).get("reason", "")
-        entry["evaluation_only"] = bool(
-            (rec.get("result") or {}).get("evaluation_only"))
+        entry["evaluation_only"] = bool(_rr.get("evaluation_only"))
         entry["research_scope"] = (
             (rec.get("result") or {}).get("research_scope", ""))
         # 修订链血缘: parent 指针 + 链序号(预注册验收①: 修订链100%有parent指针)
@@ -1238,34 +1207,6 @@ class ResearchRunner:
         _uw = (rec.get("result") or {}).get("universe_warning")
         if _uw:
             entry["universe_warning"] = _uw
-        _data = (rec.get("result") or {}).get("data") or {}
-        entry["data_universe"] = _data.get("universe") or ""
-        entry["data_stocks"] = _data.get("stocks")
-        # 排序/筛选支持: 关键指标随行落盘(历史页可按 RankIC/ICIR/DSR 等排序)
-        _res = rec.get("result") or {}
-        _m = _res.get("metrics") or {}
-        _ch = (_res.get("chart") or {})
-        entry["metrics"] = {k: _m.get(k) for k in
-                            ("rankic", "icir", "coverage", "dsr", "pbo", "turnover",
-                             # 读数升级 #4/#5/#7/#8: 新读数随行落盘(历史页可排序/展示)
-                             "monotonicity_pvalue", "signal_halflife_days",
-                             "trial_budget_ratio", "frozen_out_of_set_share",
-                             # O2+O5: 平台口径复刻读数随行落盘
-                             "plat_total_ret", "plat_ann_ret", "plat_sharpe",
-                             "plat_max_dd", "plat_win_rate")}
-        # A descriptive chart (including historical records) must never fill
-        # formal return fields. Only explicitly identified execution metrics do.
-        _formal = _m.get("return_metrics_source") == "portfolio_execution"
-        entry["metrics"]["sharpe"] = _m.get("sharpe") if _formal else None
-        entry["metrics"]["max_dd"] = _m.get("max_dd") if _formal else None
-        entry["metrics"]["return_metrics_source"] = "portfolio_execution" if _formal else "UNAVAILABLE"
-        # O1: 协议指纹落盘 —— 历史行必须可回溯到产生它的研究协议
-        # (预筛阈值/标签/统计参数变更 ⇒ protocol_hash 变 ⇒ 跨协议比较可审计)。
-        res = rec.get("result") or {}
-        fp = res.get("fingerprints") or {}
-        entry["protocol_hash"] = res.get("protocol_hash") or fp.get("protocol", "")
-        entry["protocol_name"] = fp.get("protocol_name", "") or ""
-        entry["protocol_version"] = fp.get("protocol_version", "") or ""
         # O2: 失败原因可诊断 —— stderr 尾部随行落盘, 不再「见 stderr」却无 stderr
         entry["stderr_tail"] = (rec.get("stderr") or "")[-500:]
         # §2.1 候选身份: 语义 AST 指纹随行(方向/假设另行携带, AST 不足以定身份)
@@ -1331,10 +1272,7 @@ class ResearchRunner:
         except Exception:
             pass  # 状态注入失败不阻塞落账
         # §6.5 台账并发安全(2026-10-15): 跨进程文件锁 + 单行近原子追加
-        from certalpha.task_control import file_lock
-        with file_lock(HISTORY_FILE):
-            with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        append_history(HISTORY_FILE, entry)
 
 
 def _stamp_research(rec: dict):
@@ -1377,21 +1315,6 @@ def _stamp_research(rec: dict):
                                     + "; ".join(d["reasons"][:3]))
     except Exception:
         pass  # 判定失败不阻塞运行收尾
-
-
-def _after_registration(registered_at: str, *, timeout_s: float = 1.0) -> str:
-    """Wait for an actual later clock tick; never fabricate a start timestamp."""
-    from certalpha import dual_track as dt
-    registered = dt._parse_ts(registered_at)
-    deadline = time.monotonic() + timeout_s
-    while True:
-        current = dt._now()
-        if dt._parse_ts(current) > registered:
-            return current
-        if time.monotonic() >= deadline:
-            raise dt.GateBlocked("clock_not_advancing",
-                                 "系统时钟未晚于登记时点；未授予执行权，请检查时钟后重试")
-        time.sleep(0.001)
 
 
 def _now() -> str:
