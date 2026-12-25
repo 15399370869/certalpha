@@ -16,6 +16,19 @@
 输出: submission_assets_v4/03_video/复赛运行视频_v4.mp4 (+ chapters.txt / speed_log.json)
 """
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 
 import json
 import os
@@ -30,7 +43,7 @@ SEGS = V4 / "segments4"
 CARDS = V4 / "cards"
 NARR = V4 / "narration"
 SCRATCH = Path(os.environ.get("HERMES_SCRATCH",
-                              r"C:\Users\17479\AppData\Local\hermes\cache\scratch"))
+                              _ca_path('CERTALPHA_USER_ROOT', r"\AppData\Local\hermes\cache\scratch")))
 DEPLOY_TAKE = SCRATCH / "deploy_take6.mp4"
 SEGS.mkdir(exist_ok=True)
 

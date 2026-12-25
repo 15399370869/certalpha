@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = "Continue"
 $env:PYTHONPATH = $null
 $env:PYTHONHOME = $null
-$repo = "D:\Quantity Finance\ai挖掘因子\certalpha"
+$repo = "$env:CERTALPHA_REPO_ROOT"
 Set-Location $repo
 $status = "$repo\scripts\validation_chain.status"
 $base = "$repo\certalpha_runs\pku_factor_lab_validation_v1"

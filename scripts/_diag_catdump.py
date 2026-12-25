@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """诊断: CatBoost canonical JSON dump 为何每次不同 (meta 已剔)。"""
 import json
@@ -8,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from catboost import CatBoostRegressor
 
-sys.path.insert(0, r"D:\Quantity Finance\ai挖掘因子\wt_r20")
+sys.path.insert(0, _ca_path('CERTALPHA_WS_ROOT', r"\wt_r20"))
 
 rng = np.random.default_rng(7)
 X = rng.normal(size=(2000, 5))

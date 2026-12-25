@@ -1,5 +1,18 @@
 """Complete execution identity, score-blind preflight and recoverable access."""
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 from datetime import date, datetime, timezone, timedelta
 import hashlib
 import importlib.metadata
@@ -24,7 +37,7 @@ ROOT=Path(__file__).resolve().parents[1]
 RUN=ROOT/'certalpha_runs/tsfresh_stability_search_20261023/v1'
 CONTRAST=ROOT/'certalpha_runs/tsfresh_formula_contrast_20261023/v3'
 BUNDLE=RUN/'execution_freeze_v2'
-CENTRAL_LEDGER=Path('C:/Users/17479/Documents/Codex/evaluation_access/ledger.sqlite3')
+CENTRAL_LEDGER=Path(_ca_path('CERTALPHA_USER_ROOT', '/Documents/Codex/evaluation_access/ledger.sqlite3'))
 FIELDS=('close','high','low','volume','amount')
 
 

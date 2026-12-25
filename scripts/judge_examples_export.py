@@ -1,9 +1,22 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """生成评委三例原始数据附件 → 桌面 图表原始数据/。
 全部数字直接读工程工件, 禁止手填。来源在每张 CSV 的 来源工件 列/尾注。"""
 import json, csv, os, sys
 
-OUT = r"C:/Users/17479/Desktop/CertAlpha_参赛材料/图表原始数据"
+OUT = _ca_path('CERTALPHA_USER_ROOT', r"/Desktop/CertAlpha_参赛材料/图表原始数据")
 os.makedirs(OUT, exist_ok=True)
 
 def wcsv(name, header, rows, note=""):
@@ -170,7 +183,7 @@ if rows:
 # poolA 无泄漏过闸 7 条也并入 (已在图15c, 这里跳过)
 
 # ============ 例5: RAG 文章选编清单 ============
-kb = json.load(open(r"D:/Quantity Finance/ai挖掘因子/data/kb_corpus.json", encoding="utf-8"))
+kb = json.load(open(_ca_path('CERTALPHA_WS_ROOT', r"/data/kb_corpus.json"), encoding="utf-8"))
 # 选取与本项目直接相关的代表文章 (真实存在于语料)
 WANT = [
     "Alpha-GPT",                                      # LLM 交互式 alpha 挖掘 — 项目核心路线
@@ -196,10 +209,10 @@ for f in kb["files"]:
 print("RAG 选编:", len(rows), "篇")
 wcsv("图19_RAG知识库选编清单.csv",
      ["标题", "日期", "来源", "类型", "标签", "文件名"], rows,
-     "D:/Quantity Finance/ai挖掘因子/data/kb_corpus.json (70篇语料中选取与LLM因子挖掘直接相关的代表篇目; 全库清单=kb_corpus.json)")
+     _ca_path('CERTALPHA_WS_ROOT', "/data/kb_corpus.json (70篇语料中选取与LLM因子挖掘直接相关的代表篇目; 全库清单=kb_corpus.json)"))
 # 拷贝选编文章原文
 import shutil
-srcdir = r"D:/Quantity Finance/ai挖掘因子/data"
+srcdir = _ca_path('CERTALPHA_WS_ROOT', r"/data")
 dstdir = os.path.join(OUT, "RAG文章选编")
 os.makedirs(dstdir, exist_ok=True)
 ok = 0

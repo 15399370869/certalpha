@@ -1,5 +1,18 @@
 """四步流水线端到端冒烟测试: 1轮, 6种子, 验证全链路.
 """
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 import os, sys, json
 for k in ['HTTP_PROXY','HTTPS_PROXY','http_proxy','https_proxy']:
     os.environ.pop(k, None)
@@ -17,7 +30,7 @@ from certalpha.pipeline import (
     ic_weighted_combine, ridge_combine,
 )
 
-CACHE = r"D:\Quantity Finance\ai挖掘因子\data\exp_data\akshare_cache\hs300"
+CACHE = _ca_path('CERTALPHA_WS_ROOT', r"\data\exp_data\akshare_cache\hs300")
 SEEDS = [
     "rank(-close/delay(close,5)+1)",         # 5日反转 (已知过预筛)
     "rank(-close/delay(close,21)+1)",        # 21日反转

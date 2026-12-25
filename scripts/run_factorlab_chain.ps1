@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = "Continue"
 $env:PYTHONPATH = $null
 $env:PYTHONHOME = $null
-$repo = "D:\Quantity Finance\ai挖掘因子\certalpha"
+$repo = "$env:CERTALPHA_REPO_ROOT"
 Set-Location $repo
 $status = Join-Path $repo "scripts\lab_chain.status"
 Add-Content -Path $status -Value ((Get-Date -Format "yyyy-MM-dd HH:mm:ss") + " CHAIN_START") -Encoding UTF8

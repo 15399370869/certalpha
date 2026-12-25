@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """CertAlpha Figure 1 — 投稿级四面板证据图 (nature-figure Python 轨, v2).
 
@@ -18,7 +31,7 @@ from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 import sys
-sys.path.insert(0, r"C:\Users\17479\AppData\Local\hermes\skills\content\nature-figure\scripts")
+sys.path.insert(0, _ca_path('CERTALPHA_USER_ROOT', r"\AppData\Local\hermes\skills\content\nature-figure\scripts"))
 from audit_panel_alignment import require_matplotlib_panel_alignment
 
 mpl.rcParams.update({

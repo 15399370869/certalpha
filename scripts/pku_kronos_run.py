@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """Kronos 正式跑批: 批量锚点 x 静态池 -> DL01-04 因子落盘 (真实权重, 无 Mock).
 
@@ -18,8 +31,8 @@ import argparse, hashlib, json, os, sys, time
 os.environ.pop("PYTHONPATH", None)
 os.environ.pop("PYTHONHOME", None)
 
-KRONOS_SRC = os.environ.get("PKU_KRONOS_SRC", r"D:\Quantity Finance\ai挖掘因子\kronos_src")
-WEIGHTS = os.environ.get("PKU_KRONOS_WEIGHTS", r"D:\Quantity Finance\ai挖掘因子\kronos_weights")
+KRONOS_SRC = os.environ.get("PKU_KRONOS_SRC", _ca_path('CERTALPHA_WS_ROOT', r"\kronos_src"))
+WEIGHTS = os.environ.get("PKU_KRONOS_WEIGHTS", _ca_path('CERTALPHA_WS_ROOT', r"\kronos_weights"))
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, KRONOS_SRC)

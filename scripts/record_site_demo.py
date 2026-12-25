@@ -8,6 +8,19 @@
 用法:  python scripts/record_site_demo.py [--port 8901] [--out mp4路径]
 """
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 
 import argparse
 import subprocess as sp
@@ -18,8 +31,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = Path("C:/Users/17479/Desktop/CertAlpha_参赛材料/图表原始数据")
-WORK = Path("C:/Users/17479/AppData/Local/Temp/ca_site_video")
+DATA_DIR = Path(_ca_path('CERTALPHA_USER_ROOT', "/Desktop/CertAlpha_参赛材料/图表原始数据"))
+WORK = Path(_ca_path('CERTALPHA_USER_ROOT', "/AppData/Local/Temp/ca_site_video"))
 PY = sys.executable
 
 

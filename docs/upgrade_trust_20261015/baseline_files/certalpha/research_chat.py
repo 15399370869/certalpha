@@ -240,7 +240,7 @@ class _Tools:
             return self.search_papers(f"{topic} factor", max_results=3)
         cat = random.choice(["q-fin.PM", "q-fin.TR", "q-fin.ST", "cs.LG",
                             "stat.ML", "q-fin.RM", "q-fin.CP"])
-        # 优先走 Hermes arxiv skill(D:\Hermes\skills\research\arxiv,默认加载)
+        # 优先走 Hermes arxiv skill(<本地开发路径>
         try:
             out = self.bridge.run_script(
                 "arxiv", "scripts/search_arxiv.py",

@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # F1 幸存者偏差实测: 合并面板(1000幸存+257退市)重跑同四因子
 # 与 zz1000_rerun 唯一差异 = 股票池; 同表达式/同区间/同口径 → 逐位差即偏差
 import json
@@ -5,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(r"D:\Quantity Finance\ai挖掘因子\certalpha")
+ROOT = Path(_ca_repo(''))
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 WORKDIR = str(ROOT / "certalpha_runs" / "survivorship_stress")
 Path(WORKDIR).mkdir(parents=True, exist_ok=True)
@@ -56,9 +69,9 @@ if __name__ == "__main__":
     out_fp = Path(WORKDIR) / f"survivorship_results_{universe}.jsonl"
     sys.path.insert(0, str(ROOT))
     from certalpha.panel_loader import build_panel
-    _cache = (r"D:\Quantity Finance\ai挖掘因子\data\akshare_cache\zz1000"
+    _cache = (_ca_path('CERTALPHA_WS_ROOT', r"\data\akshare_cache\zz1000")
               if universe == "zz1000"
-              else r"D:\Quantity Finance\ai挖掘因子\data\akshare_cache\zz1000_plus_delisted_2018")
+              else _ca_path('CERTALPHA_WS_ROOT', r"\data\akshare_cache\zz1000_plus_delisted_2018"))
     _b = build_panel(_cache)
     if len(_b.codes) < guard_min:
         print(f"[GUARD] 面板仅 {len(_b.codes)} 只(<{guard_min}), 拒绝开跑", flush=True)

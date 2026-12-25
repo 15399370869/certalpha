@@ -7,7 +7,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, r"D:\Quantity Finance\ai挖掘因子\certalpha")
+sys.path.insert(0, _ca_repo(''))
 from certalpha.orchestrator import compile_expression
 from certalpha.export_jq import translate_expression, normalize_expression
 from certalpha.spec import FactorSpec, LabelSpec

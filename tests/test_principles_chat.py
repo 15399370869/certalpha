@@ -6,6 +6,19 @@ A  HypothesisAgent 生成端集成(修订一次成功/两次失败抛错)
 H  HermesBridge(真实目录解析/脚本白名单/沙箱执行)
 C  ChatSession(工具循环/精读概要落盘/引用防编造/HTML剥标签)
 """
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 import json
 import os
 import sys
@@ -129,7 +142,7 @@ except ValueError as e:
           "仍不合格" in str(e) and "buy1_volume" in str(e))
 
 # ---------- H: HermesBridge ----------
-root = Path(r"D:\Hermes\skills")
+root = Path(_ca_path('CERTALPHA_HERMES_ROOT', r"\skills"))
 if root.is_dir():
     bridge = HermesBridge().load()
     names = [n for n, _ in bridge.list_skills()]

@@ -1,4 +1,17 @@
 """仅运行 LLM 语义组合段，复用已有池因子 + 面板。"""
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -18,7 +31,7 @@ from certalpha.orchestrator import compile_expression
 from certalpha.spec import FactorSpec
 import numpy as np
 
-bundle = build_panel("D:/Quantity Finance/ai挖掘因子/data/exp_data/akshare_cache/zz500")
+bundle = build_panel(_ca_path('CERTALPHA_WS_ROOT', "/data/exp_data/akshare_cache/zz500"))
 close = bundle.close[bundle.codes]
 fwd = build_fwd_returns(close, 5, open_=bundle.open_[bundle.codes], timing="next_open")
 

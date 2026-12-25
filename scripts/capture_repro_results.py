@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """优化意见#4: 跑 repro_gf_dl 六个复现脚本, 把 [tag] k=v 输出落成 results/gfNN_result.json。
 
@@ -5,7 +18,7 @@
 """
 import subprocess, sys, os, re, json, datetime
 
-REPRO = r"D:\Quantity Finance\ai挖掘因子\data\repro_gf_dl"
+REPRO = _ca_path('CERTALPHA_WS_ROOT', r"\data\repro_gf_dl")
 OUT = os.path.join(REPRO, "results")
 os.makedirs(OUT, exist_ok=True)
 

@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # 预取架构端到端模拟: 仿聚宽引擎生命周期 exec 策略文件,
 # initialize(预取) → 逐日 execute(切片打分) → 断言无 get_price 日调用 + 因子可产出
 import sys
@@ -5,7 +18,7 @@ import types
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, r"D:\Quantity Finance\ai挖掘因子\certalpha")
+sys.path.insert(0, _ca_repo(''))
 
 results = []
 
@@ -108,7 +121,7 @@ ns = {"log": log, "OrderCost": lambda **k: None,
 g = types.SimpleNamespace()
 ns["g"] = g
 
-code = open(r"C:/Users/17479/Desktop/certalpha_聚宽一致性检验/复合跨风格_R24x池A_v3.py",
+code = open(_ca_path('CERTALPHA_USER_ROOT', r"/Desktop/certalpha_聚宽一致性检验/复合跨风格_R24x池A_v3.py"),
             encoding="utf-8").read()
 exec(compile(code, "strategy.py", "exec"), ns)
 

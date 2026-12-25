@@ -61,3 +61,8 @@ certalpha_runs/**/*.db
 certalpha_runs/**/*.duckdb
 outputs/
 webapp-ui/node_modules/
+
+# 授权 CSMAR 原始与派生数据不入库 (2026-12-25 净化)
+data_csmar/
+data/
+

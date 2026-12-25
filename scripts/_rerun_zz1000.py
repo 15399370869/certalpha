@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # O1 收尾: 真 ZZ1000 面板重跑四因子 + 平台口径复刻对账
 # 串行执行(面板 pickle 已缓存, 每因子约 1-2 分钟)
 import json
@@ -5,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(r"D:\Quantity Finance\ai挖掘因子\certalpha")
+ROOT = Path(_ca_repo(''))
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 WORKDIR = str(ROOT / "certalpha_runs" / "zz1000_rerun")
 Path(WORKDIR).mkdir(parents=True, exist_ok=True)
@@ -53,7 +66,7 @@ if __name__ == "__main__":
     # (2026-09-06 实锤: 接力链误判拉取完成, 117 只残缺面板跑出了假指标)
     sys.path.insert(0, str(ROOT))
     from certalpha.panel_loader import build_panel
-    _b = build_panel(r"D:\Quantity Finance\ai挖掘因子\data\akshare_cache\zz1000")
+    _b = build_panel(_ca_path('CERTALPHA_WS_ROOT', r"\data\akshare_cache\zz1000"))
     if len(_b.codes) < 900:
         print(f"[GUARD] 面板仅 {len(_b.codes)} 只(<900), 缓存未拉完, 拒绝重跑", flush=True)
         sys.exit(2)

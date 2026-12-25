@@ -1,9 +1,22 @@
 """CSMAR execution input versus isolated, source-bound RESSET raw daily bars."""
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 import hashlib,html,json,re,zipfile,os
 from pathlib import Path
 import pandas as pd
 import numpy as np
-AUDIT=Path(r'C:\Users\17479\Documents\Codex\2026-10-15\http-127-0-0-1-8600-2\outputs\resset_missing_audit_20261026')
+AUDIT=Path(_ca_path('CERTALPHA_USER_ROOT', r'\Documents\Codex\2026-10-15\http-127-0-0-1-8600-2\outputs\resset_missing_audit_20261026'))
 FIELDS={'L':'open','M':'high','N':'low','O':'close','R':'volume','S':'amount'}
 PAT={c:re.compile(rb'<c r="'+c.encode()+rb'\d+"[^>]*(?:/>|>(.*?)</c>)') for c in ['D','J',*FIELDS]}
 VAL=re.compile(rb'<(?:v|t)>(.*?)</(?:v|t)>')

@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """一次性导入: 微信研报 zip → PDF 原件入 rag_pdfs/ + 论文卡片入 RAG。
 
@@ -9,11 +22,11 @@ import shutil
 import sys
 import zipfile
 
-sys.path.insert(0, "D:/Quantity Finance/ai挖掘因子/certalpha")
+sys.path.insert(0, _ca_repo(''))
 from certalpha.paper_miner import (DocMeta, ingest_paper_card, pdf_dir,
                                    _safe_pdf_name, DEFAULT_NOTES_DIR)
 
-SRC_DIR = r"C:\Users\17479\xwechat_files\wxid_tanpz5146zvi22_863a\msg\file\2026-08"
+SRC_DIR = _ca_path('CERTALPHA_USER_ROOT', r"\xwechat_files\wxid_tanpz5146zvi22_863a\msg\file\2026-08")
 ZIPS_CTA = ["ResearchReportList-f0d4c804.zip", "ResearchReportList-972cf4b0.zip",
             "ResearchReportList-.zip"]
 ZIPS_FE = ["ResearchReportList-85.zip", "ResearchReportList-232d9bf5.zip",

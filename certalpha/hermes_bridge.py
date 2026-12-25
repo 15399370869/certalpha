@@ -14,6 +14,19 @@ Hermes 技能是 markdown 指令包(SKILL.md frontmatter: name/description
     > 开发机 D:\\Hermes\\skills。
 """
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 
 import os
 import json
@@ -25,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 _PKG_SKILLS = Path(__file__).resolve().parent.parent / "skills"   # 参赛包内目录
-_DEV_SKILLS = r"D:\Hermes\skills"
+_DEV_SKILLS = _ca_path('CERTALPHA_HERMES_ROOT', r"\skills")
 
 
 def _default_skills_dir() -> str:

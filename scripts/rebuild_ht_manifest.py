@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 r"""优化意见#2: ht_manifest.json 四路对齐重建 (manifest ↔ pdf ↔ text ↔ db)。
 
@@ -7,7 +20,7 @@ r"""优化意见#2: ht_manifest.json 四路对齐重建 (manifest ↔ pdf ↔ te
 """
 import json, os, re, sqlite3, shutil, datetime
 
-D = r"D:\Quantity Finance\ai挖掘因子\data"
+D = _ca_path('CERTALPHA_WS_ROOT', r"\data")
 old_path = os.path.join(D, "ht_manifest.json")
 shutil.copy2(old_path, old_path + ".bak")
 old = {r["no"]: r for r in json.load(open(old_path, encoding="utf-8"))}

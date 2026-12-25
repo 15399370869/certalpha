@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """录制 CertAlpha 研究工作台(8600)网站搭建演示.
 
@@ -13,7 +26,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = Path("C:/Users/17479/AppData/Local/Temp/ca_ws_video")
+WORK = Path(_ca_path('CERTALPHA_USER_ROOT', "/AppData/Local/Temp/ca_ws_video"))
 PY = sys.executable
 OUT_DEFAULT = str(ROOT / "submission_assets/CertAlpha_网站搭建演示.mp4")
 
@@ -132,7 +145,7 @@ def to_mp4(webm: Path, out: Path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8600)
-    ap.add_argument("--root", default=r"C:\Users\17479\Desktop\CertAlpha_参赛材料\01_核心代码\CertAlpha_核心代码",
+    ap.add_argument("--root", default=_ca_path('CERTALPHA_USER_ROOT', r"\Desktop\CertAlpha_参赛材料\01_核心代码\CertAlpha_核心代码"),
                     help="参赛资料代码目录(答辩现场即此目录)")
     ap.add_argument("--out", default=OUT_DEFAULT)
     args = ap.parse_args()

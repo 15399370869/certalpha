@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """F1 幸存者偏差压力测试: 退市股最后一年收益画像 vs 幸存池.
 
@@ -18,9 +31,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DL_DIR = Path(r"D:/Quantity Finance/ai挖掘因子/data/akshare_cache/delisted")
-ZZ_DIR = Path(r"D:/Quantity Finance/ai挖掘因子/data/akshare_cache/zz1000")
-OUT = Path(r"D:/Quantity Finance/ai挖掘因子/certalpha/certalpha_runs/f1_survivorship")
+DL_DIR = Path(_ca_path('CERTALPHA_WS_ROOT', r"/data/akshare_cache/delisted"))
+ZZ_DIR = Path(_ca_path('CERTALPHA_WS_ROOT', r"/data/akshare_cache/zz1000"))
+OUT = Path(_ca_repo('/certalpha_runs/f1_survivorship'))
 OUT.mkdir(parents=True, exist_ok=True)
 
 

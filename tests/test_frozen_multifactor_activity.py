@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 import json
 from pathlib import Path
 import numpy as np
@@ -41,7 +54,7 @@ def test_fixed_eight_methods_and_ridge_search_budget():
     assert folds[0]['ridge']==altered[0]['ridge']
 
 def test_official_benchmark_needed_fields_and_coverage():
-    root=Path(r'C:\Users\17479\Documents\Codex\2026-10-15\http-127-0-0-1-8600-2\outputs\total_return_campaign_20261029')
+    root=Path(_ca_path('CERTALPHA_USER_ROOT', r'\Documents\Codex\2026-10-15\http-127-0-0-1-8600-2\outputs\total_return_campaign_20261029'))
     binding=json.loads((root/'benchmark_binding.json').read_text(encoding='utf-8'))
     df=pd.read_csv(root/'H00300_validated.csv')
     assert len(df)==194 and not df.date.duplicated().any()

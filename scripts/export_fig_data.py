@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 r"""把每张实证图背后的原始数据导出为 CSV/JSON 附件, 输出到桌面参赛材料\图表原始数据\.
 
@@ -10,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, ".")
-OUT = Path("C:/Users/17479/Desktop/CertAlpha_参赛材料/图表原始数据")
+OUT = Path(_ca_path('CERTALPHA_USER_ROOT', "/Desktop/CertAlpha_参赛材料/图表原始数据"))
 OUT.mkdir(parents=True, exist_ok=True)
 MANIFEST = []  # (附件文件, 对应图, 来源工件, 说明)
 
@@ -107,9 +120,9 @@ wcsv("图06_DSR标定σ双口径.csv",
 def count_csv(d):
     p = Path(d)
     return len(list(p.glob("*.csv"))) if p.exists() else None
-nv = count_csv("D:/Quantity Finance/ai挖掘因子/data/fund_cache/value")
-ne = count_csv("D:/Quantity Finance/ai挖掘因子/data/fund_cache/estimate")
-nf = count_csv("D:/Quantity Finance/ai挖掘因子/data/fund_cache/finance")
+nv = count_csv(_ca_path('CERTALPHA_WS_ROOT', "/data/fund_cache/value"))
+ne = count_csv(_ca_path('CERTALPHA_WS_ROOT', "/data/fund_cache/estimate"))
+nf = count_csv(_ca_path('CERTALPHA_WS_ROOT', "/data/fund_cache/finance"))
 wcsv("图07_数据底座覆盖.csv",
      ["数据集", "票CSV数(实测目录)", "材料口径", "时间范围", "PIT处理"],
      [["行情·挖掘段(中证1000)", 430, "430票×2838日", "2015-01-05~2026-09-01", "成分快照长历史子集(1000成分中430只有2015年起行情)"],
@@ -117,7 +130,7 @@ wcsv("图07_数据底座覆盖.csv",
       ["估值", nv, 1800, "2018-01-02 起", "数据日期即生效"],
       ["分析师预期", ne, 1745, "2017-2026", "研报日期 asof"],
       ["财务摘要", nf, 1800, "按报告期", "保守滞后(年报+4月/季报+2月)"]],
-     "PPT §2.2/图7", "D:/Quantity Finance/ai挖掘因子/data/fund_cache/{value,estimate,finance}; certalpha_runs/mine_r24.log; workspace/ws_20260905_*/report_snapshot.json data字段",
+     "PPT §2.2/图7", _ca_path('CERTALPHA_WS_ROOT', "/data/fund_cache/{value,estimate,finance}; certalpha_runs/mine_r24.log; workspace/ws_20260905_*/report_snapshot.json data字段"),
      "票CSV数为脚本实测目录计数; 预期口径 1745=1800-55(无研报小票); 行情两段口径为 2026-09-05 数据池审计结论")
 
 # ---------- 图08 成本交互 ----------

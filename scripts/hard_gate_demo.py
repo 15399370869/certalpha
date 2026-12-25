@@ -1,3 +1,16 @@
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 # -*- coding: utf-8 -*-
 """真实数据演练: 优化三(参数敏感性) + 优化六(极端值测试) 硬门槛验证。
 
@@ -16,7 +29,7 @@ from certalpha.combination import (
     stability_check, extreme_value_test,
 )
 
-CACHE = r"D:\Quantity Finance\ai挖掘因子\data\exp_data\akshare_cache\hs300"
+CACHE = _ca_path('CERTALPHA_WS_ROOT', r"\data\exp_data\akshare_cache\hs300")
 
 
 def main():

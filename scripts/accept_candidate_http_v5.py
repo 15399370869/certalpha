@@ -1,6 +1,6 @@
 from pathlib import Path
 import json,sys,threading,time,urllib.request,urllib.error
-ROOT=Path(r'D:\Quantity Finance\ai挖掘因子\certalpha');sys.path.insert(0,str(ROOT))
+ROOT=Path(_ca_repo(''));sys.path.insert(0,str(ROOT))
 from http.server import ThreadingHTTPServer
 from scripts.workspace_server import Handler
 from certalpha.online_shadow_web import detail

@@ -15,6 +15,19 @@
 hash：逐文件 sha256；清单 hash = sha256("\n".join(f"{sha} {key}" 已排序))。
 """
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 
 import argparse
 import hashlib
@@ -27,8 +40,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-REPO = Path(r"D:/Quantity Finance/ai挖掘因子/certalpha")
-WS = Path(r"D:/Quantity Finance/ai挖掘因子")
+REPO = Path(_ca_repo(''))
+WS = Path(_ca_path('CERTALPHA_WS_ROOT', r"'ai挖掘因子'"))
 MANIFEST_DIR = REPO / "data" / "manifests"
 JOURNAL = MANIFEST_DIR / ".full_manifest_journal.jsonl"
 STATUS = MANIFEST_DIR / ".full_manifest_status.json"

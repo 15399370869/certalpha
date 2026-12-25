@@ -6,6 +6,19 @@ beat_run : 等 step3 预筛完成 → 打开回测进程页 → 找演示预筛�
 输出: submission_assets_v4/03_video/clips/deploy/beat_*.webm
 """
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 
 import os
 import time
@@ -13,10 +26,10 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-OUT = Path(r"D:\Quantity Finance\ai挖掘因子\certalpha\submission_assets_v4\03_video\clips\deploy")
+OUT = Path(_ca_repo('/submission_assets_v4/03_video/clips/deploy'))
 OUT.mkdir(parents=True, exist_ok=True)
 TARGET = "http://127.0.0.1:8600/"
-STEPLOG = r"C:\Users\17479\AppData\Local\hermes\cache\scratch\deploy_steps.log"
+STEPLOG = _ca_path('CERTALPHA_USER_ROOT', r"\AppData\Local\hermes\cache\scratch\deploy_steps.log")
 
 
 def wait_port(deadline_s: float = 240) -> bool:

@@ -7,6 +7,19 @@
 产出: certalpha_runs/four_step_<ts>/  (grades.json / synth_evals.json / summary.json)
 """
 from __future__ import annotations
+import os as _ca_os
+
+
+def _ca_path(env_name, tail):
+    """env 覆盖的个人路径解析 (CERTALPHA_* 环境变量), 未设置时退化为相对路径。"""
+    return _ca_os.environ.get(env_name, "") + tail
+
+
+def _ca_repo(tail):
+    """仓库自身绝对路径的免硬编码推导 (scripts/tests -> parents[1])。"""
+    import pathlib
+    return str(pathlib.Path(__file__).resolve().parents[1]) + tail
+
 import json, os, sys, time, random, argparse
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -23,7 +36,7 @@ from certalpha.pipeline import (
     ic_weighted_combine, ridge_combine, batch_generate,
 )
 
-CACHE_DEFAULT = r"D:\Quantity Finance\ai挖掘因子\data\exp_data\akshare_cache\hs300"
+CACHE_DEFAULT = _ca_path('CERTALPHA_WS_ROOT', r"\data\exp_data\akshare_cache\hs300")
 RUNS_ROOT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "certalpha_runs")
 
 # 种子因子 (2026-09: 从已验证的绿通道候选族 + 知识库经典族)

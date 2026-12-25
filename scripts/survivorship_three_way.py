@@ -11,7 +11,7 @@ C = survivorship_results.jsonl   (今日新代码含F2冲击, 合并池1237只�
 import json
 from pathlib import Path
 
-ROOT = Path(r"D:\Quantity Finance\ai挖掘因子\certalpha/certalpha_runs")
+ROOT = Path(_ca_repo('/certalpha_runs'))
 
 FIELDS = [("rankic", "RankIC", 4), ("icir", "ICIR", 4),
           ("plat_ann_ret", "平台年化", 4), ("plat_sharpe", "平台Sharpe", 3),

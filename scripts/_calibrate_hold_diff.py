@@ -4,7 +4,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, r"D:\Quantity Finance\ai挖掘因子\certalpha")
+sys.path.insert(0, _ca_repo(''))
 from certalpha._paths import CACHE_DIR
 from certalpha.panel_loader import build_panel
 from certalpha.orchestrator import compile_expression

@@ -5769,13 +5769,13 @@ def _group_auto() -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 技能库加载 — 扫描知识库 skills/ 目录 (D:\Quantity Finance\skills), 解析 SKILL.md
+# 技能库加载 — 扫描知识库 skills/ 目录 (<本地开发路径>
 # 前端浏览: GET /api/workspace/skills → 列表; /api/workspace/skills/<name> → 详情
 # ---------------------------------------------------------------------------
 _ROOT_HERE = os.path.dirname(os.path.dirname(__file__))   # 包根(workspace_server 上级)
 _SKILLS_DIR_CANDIDATES = [
     os.path.join(_ROOT_HERE, "skills"),                                      # 参赛包内 skills/(评委解压即有)
-    os.path.join(_ROOT_HERE, "..", "..", "skills"),                          # 开发机 D:\Quantity Finance\skills
+    os.path.join(_ROOT_HERE, "..", "..", "skills"),                          # 开发机 <本地开发路径>
     os.path.join(_ROOT_HERE, "..", "skills"),
 ]
 
