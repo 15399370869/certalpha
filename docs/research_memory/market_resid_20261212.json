@@ -1,0 +1,582 @@
+{
+  "recorded_on": "2026-12-12",
+  "classification": "带条件的实验观察",
+  "scope": "同一样本的开发复测，供项目查阅。不能作为独立确认、自动入池或搜索优先级依据。",
+  "source": {
+    "study": "20261212T111132Z_644e9b26",
+    "result_sha256": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+    "plan_sha256": "77d1e3bd0cb0e74977a065a79bccc182e34c17b3ae59d07b6a8b1b7e9e0d8159",
+    "roster_sha256": "12b30b96799330f9a7d21e90f7949dd52cbd7ab471c46b03e6c08ae82450205e",
+    "universe": "hs300",
+    "data": "CSMAR data_csmar/TRD_Dalyr(hs300, PIT)",
+    "panel_sha256": "172505ff94ebba96222191865c722f6e52f7e1c3b743f048d02dacea7d43cbb3",
+    "code_digest": "80d328ca18fbf179c3d235953356ed5ffe21959f1cfb3fea74bfbf61154aae65",
+    "screen": "workspace_prescreen@3.0.0",
+    "costs": "portfolio_execution@6.0.0",
+    "pool": [
+      {
+        "expression": "rank(-(close/delay(close,21)-1))",
+        "id": "f3_reversal_20d"
+      }
+    ],
+    "horizon": 5,
+    "top_n": 30,
+    "screening": [
+      "2022-01-01",
+      "2022-12-30"
+    ],
+    "evaluation": [
+      "2023-01-16",
+      "2023-07-31"
+    ]
+  },
+  "snapshot": {
+    "id": "mining_inputs_1212_v1",
+    "sha": "6fcf6b6b8e413d6f85e6c78857a0fdaccbd51da7f826a812e1ababddc6ce50e9",
+    "days": 462,
+    "coverage": 0.9994516594516595
+  },
+  "config": {
+    "warmup": "2021-09-01",
+    "screen_start": "2022-01-01",
+    "screen_end": "2022-12-30",
+    "test_start": "2023-01-16",
+    "end": "2023-07-31",
+    "horizon": 5,
+    "top_n": 30,
+    "pool": [
+      {
+        "expression": "rank(-(close/delay(close,21)-1))",
+        "id": "f3_reversal_20d"
+      }
+    ],
+    "costs": "portfolio_execution@6.0.0",
+    "screen": "workspace_prescreen@3.0.0",
+    "universe": "hs300",
+    "cash_warmup": true,
+    "timing": "次日开盘",
+    "industry": "P0218 一级",
+    "thresholds": {
+      "min_abs_rankic": 0.02,
+      "min_icir": 0.3,
+      "min_coverage": 0.8,
+      "max_mean_daily_turnover": 3.0,
+      "min_valid_days": 20
+    }
+  },
+  "rules": {
+    "alpha": 0.05,
+    "lag": 5,
+    "max_extra_drawdown": 0,
+    "max_extra_turnover": 0,
+    "min_bp": 0,
+    "min_rankic": 0,
+    "comparisons": 252,
+    "scope": "探索性零界限，双侧 Bonferroni，至少60日。不可据此申请入池。",
+    "min_days": 60
+  },
+  "code": {
+    "mining_campaign.py": "9c6f0b265dac251541a89b3f179e94f89d615cbd1d35ded98a74bd12dd8a4eaa",
+    "validation_study.py": "83d82b1cb8a6f090f6c4803a2de7f0f05e98e1cd39380e80204c85c6a0ff3909",
+    "validation_study_metrics.py": "964e56b5ffb9c1b503215b47bae6d363c5d265047685aceaa21f27302852d41c",
+    "mining_inputs.py": "8b80c9bb31190defea88f1e6138bb5ae514d266f9a17c54fe07645c02e526376",
+    "llm_adapter.py": "003ad6c6c913126a93face5df35f550104334667e7a7a105df749f0cb3aa28af",
+    "mining_proposals.py": "bc2bda66e2a52619630f7743038c19af3ef06829cbc34755459e59c48643539e",
+    "mining_signals.py": "d273d28c16454e4d5e8b1a3839e1a23d227d28adc1951dc6611a253011241b25",
+    "mining_increment.py": "4560477046db6b26ff4410bf0ca092b4bcb84cf6e538baaca09363dd858adb27",
+    "mining_review.py": "8a2003186f4bf6258e55ca803ae522499675946158e81064c7a18d47d142dd26",
+    "statistical_validation.py": "02ce3e6a610ac128b58cb577ea41b584bde31fb81c901f11d9f2f595d054dc05",
+    "prescreen.py": "a16616bf8038748406b4c5b12c0ca272cbad7725c0e39006d790f48e02578860",
+    "orchestrator.py": "16d06958ca99241d429a9745edc660b4a6219f1a34c9b4b2a43db215a9dca65c",
+    "portfolio_execution.py": "92307aa91f9092ea1f5255603384aee914a87aef2f7aaf98dd0265184ac6b5dd",
+    "industry_pit.py": "451ce288b2dbd1dee970fc98bf49ba88b690f149b75bb67cdb1f23a08454cdbd",
+    "pit_data.py": "7feb57282df195f9d570c30a30580db35076a45f47321a93b94b08534bec6a74",
+    "panel_loader.py": "3d8c6dd2d90f46a9da1b7394e5fb9bd126ee3200976021ac3a783e584a3692a6",
+    "followup.py": "cc97b01e65487118c85f077ac03b4247549580517f02ee724f5117096cc4958c",
+    "followup_runner.py": "4d56234b45d76e006806bfd05bb58d970fe387eb79990dee1996f9e5d3f9a7db",
+    "next_hypotheses.py": "61d68c9d0c128cdce1e14ac8de37a1d47612d0eef698a81bbd359d050d7665f9"
+  },
+  "parent_execution_policy": {
+    "capital_cents": 5000000000,
+    "cash_priority": "delta_w_desc_instrument_asc",
+    "commission_rate_bps": 2.5,
+    "impact_cap_bps": 100.0,
+    "impact_k": 0.5,
+    "lot_size": 100,
+    "minimum_commission_cents": 500,
+    "new_listing_min_days": 20,
+    "order_horizon_days": 5,
+    "participation_rate": 0.05,
+    "policy_id": "portfolio_execution@6.0.0",
+    "slippage_bps": 5.0,
+    "top_n": 30,
+    "top_percentile": 0.1
+  },
+  "settlement_event": {
+    "cash_dividend_per_share": 2.43401,
+    "ex_date": "2023-07-07",
+    "fractional_claim_boundary": "未登记事件处置证据；若持仓产生非整股权益，回放将拒绝继续",
+    "fractional_policy": "require_exact",
+    "instrument": "603185",
+    "source_date_fields": [
+      {
+        "Ddadt": "2023-07-01",
+        "Divdt": "2023-07-07",
+        "Exdistdt": "2023-07-07",
+        "Paydt": "2023-07-07",
+        "Pdadt": "2023-05-18",
+        "Regdt": "2023-07-06"
+      }
+    ],
+    "source_rows": 1,
+    "split_denominator": 100000,
+    "split_numerator": 139739,
+    "strict_settlement_ready": false
+  },
+  "original_audit": {
+    "path": "certalpha_runs/followup_reports/mr60_80_0257c5d17634/audit.json",
+    "sha256": "f3aa5f330a60d8c717dd942052738f439f2da6bb6acc1fbbfbfa9d29925a7da3"
+  },
+  "bundle": {
+    "path": "certalpha_runs/followup_reports/mr60_80_0257c5d17634/market_resid_60_80.zip",
+    "sha256": "c011e9251e155de6e56b6994507a507dccf13a8f903e084568112689efa2f4af"
+  },
+  "first_attempts": [
+    {
+      "id": "03f0c4d08a0342dccfa09b02241ba08ecdd69786110fc336d6ec4d466921390d",
+      "canonical_id": "aaafafd39daf5b203b4197a2b0f991304c77b6e32d1ec501ea7507f6dfc17c34",
+      "plan": {
+        "path": "certalpha_runs/followup_experiments/03f0c4d08a0342dccfa09b02241ba08ecdd69786110fc336d6ec4d466921390d/plan.json",
+        "sha256": "e5a037ae05635269f28819bb34149de259e2e5f6d53e2453c0771d3a29a1691c"
+      },
+      "status": "replicated_screen",
+      "count_as_independent": false,
+      "result": {
+        "path": "certalpha_runs/followup_experiments/03f0c4d08a0342dccfa09b02241ba08ecdd69786110fc336d6ec4d466921390d/result.json",
+        "sha256": "6fb63130d2469e2683a6dcf77114266515222ab1a5cc5a1b8266cf7a00ffc7b6"
+      }
+    },
+    {
+      "id": "13bd8d2f9fa6e19d7841a0116c8daa4dfcfe71747d44fd1be7fd153b2e02636f",
+      "canonical_id": "dd1fb7e6149dc99d967d86983d0c471dbe3befada2c86cac13016f8edadb1b47",
+      "plan": {
+        "path": "certalpha_runs/followup_experiments/13bd8d2f9fa6e19d7841a0116c8daa4dfcfe71747d44fd1be7fd153b2e02636f/plan.json",
+        "sha256": "484b44dd3a7f3d5fe7f9a0a9758b859f5996b67ef303f78a953d15821a18489f"
+      },
+      "status": "registered_only",
+      "count_as_independent": false
+    },
+    {
+      "id": "519a360f77c2e9421b49991827f2687fadee227c52ce0cdf0966a3dac555ae7c",
+      "canonical_id": "54b1e3b5f12761c681e0825d8eec0110a6204d0ad2aba8c288538d5c7a9f7ee0",
+      "plan": {
+        "path": "certalpha_runs/followup_experiments/519a360f77c2e9421b49991827f2687fadee227c52ce0cdf0966a3dac555ae7c/plan.json",
+        "sha256": "2361d8d77cb427ead5f872b6b3639b1301e9849cb45bd01052cef9710becf4d4"
+      },
+      "status": "registered_only",
+      "count_as_independent": false
+    },
+    {
+      "id": "8fec471f674ee1e45a1176ba2d8bafe9275876757643b414bcff987edb919849",
+      "canonical_id": "ed7ef6c9ed7f4253f0d52978167f61c459df38cbea53bef6f1e5c604b2ec030f",
+      "plan": {
+        "path": "certalpha_runs/followup_experiments/8fec471f674ee1e45a1176ba2d8bafe9275876757643b414bcff987edb919849/plan.json",
+        "sha256": "785131df3d4a71e82e0f10acdaf5cf3b135070b845f24d567c00a37e2354892e"
+      },
+      "status": "registered_only",
+      "count_as_independent": false
+    }
+  ],
+  "code_changes": {
+    "industry_pit.py": {
+      "previous": "d819f1bb9f4062618cfb9b5e16dd2b8472445d473caebb0f0b586ff4a91a70c3",
+      "fixed": "451ce288b2dbd1dee970fc98bf49ba88b690f149b75bb67cdb1f23a08454cdbd"
+    },
+    "pit_data.py": {
+      "previous": "182d8961feeffd5dafaf7b2711363a6d45b6ac5f96124df99a2d5c3f8602a436",
+      "fixed": "7feb57282df195f9d570c30a30580db35076a45f47321a93b94b08534bec6a74"
+    }
+  },
+  "experiments": [
+    {
+      "id": "aaafafd39daf5b203b4197a2b0f991304c77b6e32d1ec501ea7507f6dfc17c34",
+      "reason": "conditional",
+      "formula": "market_resid(60)",
+      "ref": "random_dsl_1731_2",
+      "result": {
+        "screen": {
+          "passed": false,
+          "ic": 0.00351,
+          "icir": 0.0548,
+          "failures": [
+            "|RankIC|=0.0035 < 0.02",
+            "ICIR=0.055 < 0.3"
+          ]
+        },
+        "decision": "预筛未通过 · 停止复测",
+        "next": "新开发样本上，仅将子信号做 5 日分位平滑，配对 ICIR 差能否大于零？仍须通过原预筛。"
+      },
+      "parent_residual": {
+        "mean": 0.010627715701223632,
+        "lower": -0.026394184076148942,
+        "upper": 0.047649615478596204,
+        "n": 125,
+        "se": 0.009949371638909753,
+        "decision": "证据不足"
+      },
+      "parent_attribution": {
+        "basis": "B−A0",
+        "gross": -0.0016314700000001903,
+        "saved": 0.014506712400000232,
+        "net": 0.012875242400000042,
+        "cost_driven": true
+      },
+      "plan_sha": "88e2a01d79d2bcfab5dd127133d647980cb40f55374d6ae42b1b71f1be82e2e5",
+      "result_sha": "cd9448349e2f76c96dc160222a9ffed9e165cfd345d031af4f6ecf9e79661f5a",
+      "status": "prescreen_rejected",
+      "follow_up": "残差未达到原预筛，不作复测或独立确认。可另行设计控制项消融。",
+      "artifacts": {
+        "plan": {
+          "path": "certalpha_runs/followup_experiments/aaafafd39daf5b203b4197a2b0f991304c77b6e32d1ec501ea7507f6dfc17c34/plan.json",
+          "sha256": "88e2a01d79d2bcfab5dd127133d647980cb40f55374d6ae42b1b71f1be82e2e5"
+        },
+        "result": {
+          "path": "certalpha_runs/followup_experiments/aaafafd39daf5b203b4197a2b0f991304c77b6e32d1ec501ea7507f6dfc17c34/result.json",
+          "sha256": "cd9448349e2f76c96dc160222a9ffed9e165cfd345d031af4f6ecf9e79661f5a"
+        }
+      },
+      "design": {
+        "proposal": "c3dd2d01cbd903b2",
+        "track": "Alpha 研究",
+        "hypothesis": "在相同反转、规模和行业暴露的股票中，候选未被母因子解释的部分仍能提高预测能力。",
+        "change": "仅加入候选对母因子、行业、规模、贝塔和原信号做当日截面回归所得的残差排名。",
+        "evidence": {
+          "ref": "random_dsl_1731_2",
+          "formula": "market_resid(60)",
+          "observation": "条件 RankIC +0.01063，校正区间 [-0.02639, 0.04765]"
+        },
+        "control": "mean(rank(基准池各项), rank(低波动(60)))",
+        "child": "等权加入 rank(OLS残差(market_resid(60) | 基准池, 低波动(60), 行业, log市值, β60))",
+        "direction": 1,
+        "metric": "加入残差前后的日均 ΔRankIC",
+        "params": {
+          "beta": 60
+        },
+        "unit": "",
+        "minimum": 0
+      }
+    },
+    {
+      "id": "dd1fb7e6149dc99d967d86983d0c471dbe3befada2c86cac13016f8edadb1b47",
+      "reason": "conditional",
+      "formula": "market_resid(80)",
+      "ref": "random_dsl_1731_1",
+      "result": {
+        "screen": {
+          "passed": false,
+          "ic": 0.00311,
+          "icir": 0.0485,
+          "failures": [
+            "|RankIC|=0.0031 < 0.02",
+            "ICIR=0.049 < 0.3"
+          ]
+        },
+        "decision": "预筛未通过 · 停止复测",
+        "next": "新开发样本上，仅将子信号做 5 日分位平滑，配对 ICIR 差能否大于零？仍须通过原预筛。"
+      },
+      "parent_residual": {
+        "mean": -0.0055433730903826665,
+        "lower": -0.0489706411785123,
+        "upper": 0.03788389499774697,
+        "n": 125,
+        "se": 0.01167076870905061,
+        "decision": "证据不足"
+      },
+      "parent_attribution": {
+        "basis": "B−A0",
+        "gross": -0.00018426400000004506,
+        "saved": 0.013876003000000026,
+        "net": 0.01369173899999998,
+        "cost_driven": true
+      },
+      "plan_sha": "eb6cb816947f0b0213307350628fb1f17166289dad60e621f88f41a7b6ca3c88",
+      "result_sha": "fdd150833773493a4e50486fab7b661e0ffc619c95cb44e57d519c68b20f1294",
+      "status": "prescreen_rejected",
+      "follow_up": "残差未达到原预筛，不作复测或独立确认。可另行设计控制项消融。",
+      "artifacts": {
+        "plan": {
+          "path": "certalpha_runs/followup_experiments/dd1fb7e6149dc99d967d86983d0c471dbe3befada2c86cac13016f8edadb1b47/plan.json",
+          "sha256": "eb6cb816947f0b0213307350628fb1f17166289dad60e621f88f41a7b6ca3c88"
+        },
+        "result": {
+          "path": "certalpha_runs/followup_experiments/dd1fb7e6149dc99d967d86983d0c471dbe3befada2c86cac13016f8edadb1b47/result.json",
+          "sha256": "fdd150833773493a4e50486fab7b661e0ffc619c95cb44e57d519c68b20f1294"
+        }
+      },
+      "design": {
+        "proposal": "c3dd2d01cbd903b2",
+        "track": "Alpha 研究",
+        "hypothesis": "在相同反转、规模和行业暴露的股票中，候选未被母因子解释的部分仍能提高预测能力。",
+        "change": "仅加入候选对母因子、行业、规模、贝塔和原信号做当日截面回归所得的残差排名。",
+        "evidence": {
+          "ref": "random_dsl_1731_1",
+          "formula": "market_resid(80)",
+          "observation": "条件 RankIC -0.00554，校正区间 [-0.04897, 0.03788]"
+        },
+        "control": "mean(rank(基准池各项), rank(低波动(80)))",
+        "child": "等权加入 rank(OLS残差(market_resid(80) | 基准池, 低波动(80), 行业, log市值, β60))",
+        "direction": 1,
+        "metric": "加入残差前后的日均 ΔRankIC",
+        "params": {
+          "beta": 60
+        },
+        "unit": "",
+        "minimum": 0
+      }
+    },
+    {
+      "id": "54b1e3b5f12761c681e0825d8eec0110a6204d0ad2aba8c288538d5c7a9f7ee0",
+      "reason": "matched_turnover",
+      "formula": "market_resid(60)",
+      "ref": "random_dsl_1731_2",
+      "result": {
+        "screen": {
+          "passed": true,
+          "ic": 0.06616,
+          "icir": 0.3483,
+          "failures": []
+        },
+        "calibration": {
+          "half_life": 3,
+          "target": 18.4,
+          "training": {
+            "1": 20.466666666666665,
+            "3": 17.1,
+            "5": 15.666666666666666,
+            "10": 12.766666666666667
+          }
+        },
+        "prediction": {
+          "mean": 0.04936779567787616,
+          "lower": -0.049247233854460094,
+          "upper": 0.14798282521021242,
+          "n": 125,
+          "se": 0.026502086167899685,
+          "decision": "证据不足"
+        },
+        "residual": {
+          "mean": 0.06971256056734235,
+          "lower": 0.014239293330555736,
+          "upper": 0.12518582780412896,
+          "n": 125,
+          "se": 0.014908045105256241,
+          "decision": "通过"
+        },
+        "independent": false,
+        "decision": "成交复核受阻 · 不作组合结论",
+        "blocked": "E004_UNIT: 2023-07-07 603185 拆股非整股且无可引用处置规则，21800 × 139739/100000 股，账户实际获配待核实（30463 或 30464 股）",
+        "next": "先核对成交与公司行动记录。补证前不提出收益改善假设。"
+      },
+      "parent_residual": {
+        "mean": 0.010627715701223632,
+        "lower": -0.026394184076148942,
+        "upper": 0.047649615478596204,
+        "n": 125,
+        "se": 0.009949371638909753,
+        "decision": "证据不足"
+      },
+      "parent_attribution": {
+        "basis": "B−A0",
+        "gross": -0.0016314700000001903,
+        "saved": 0.014506712400000232,
+        "net": 0.012875242400000042,
+        "cost_driven": true
+      },
+      "plan_sha": "9ab183813a1b164766ad3f7bd2462c5ba837038d8a1792c92e4858f4a9e7da5b",
+      "result_sha": "4128ade32b7278d7f6e4934ba57a74d0359359ffbf4e40c6a6e809a24a45ac22",
+      "target_gap": 0.014234875444839812,
+      "signal_only": {
+        "baseline": {
+          "target": 9.5,
+          "ic": 0.053138547143542554
+        },
+        "augmented": {
+          "target": 9.366666666666667,
+          "ic": 0.10250634282141872
+        },
+        "common": {
+          "target": 12.266666666666666,
+          "ic": 0.03783449861145995
+        }
+      },
+      "rebalance_dates": 26,
+      "paired_days": 125,
+      "csv_sha256": "d0954cd507cc198802ee9fe226160f522d1c1b4560c023ea6d6a1bfe15cbe228",
+      "status": "execution_blocked",
+      "follow_up": "需补足 603185 账户获配或可引用的处置规则，之后另行登记。目标换手不能证明实际成交匹配。",
+      "artifacts": {
+        "plan": {
+          "path": "certalpha_runs/followup_experiments/54b1e3b5f12761c681e0825d8eec0110a6204d0ad2aba8c288538d5c7a9f7ee0/plan.json",
+          "sha256": "9ab183813a1b164766ad3f7bd2462c5ba837038d8a1792c92e4858f4a9e7da5b"
+        },
+        "result": {
+          "path": "certalpha_runs/followup_experiments/54b1e3b5f12761c681e0825d8eec0110a6204d0ad2aba8c288538d5c7a9f7ee0/result.json",
+          "sha256": "4128ade32b7278d7f6e4934ba57a74d0359359ffbf4e40c6a6e809a24a45ac22"
+        },
+        "supplemental_signal_diagnostic": {
+          "path": "certalpha_runs/followup_reports/mr60_80_0257c5d17634/market_resid(60).csv",
+          "sha256": "d0954cd507cc198802ee9fe226160f522d1c1b4560c023ea6d6a1bfe15cbe228"
+        }
+      },
+      "design": {
+        "proposal": "57648656854c28b2",
+        "track": "组合优化研究",
+        "hypothesis": "相同股票范围、相近换手下，加入候选仍比只平滑原信号带来更高日均净收益。",
+        "change": "B 保留原候选、方向、组合权重和调仓周期。两组使用共同股票范围，另报 A−A0 范围效应。",
+        "evidence": {
+          "ref": "random_dsl_1731_2",
+          "formula": "market_resid(60)",
+          "observation": "B−A0 毛收益 -0.1631、节省成本 +1.4507、净收益 +1.2875 个百分点，累计换手变化 -5.894 倍"
+        },
+        "control": "EMA(A)",
+        "child": "mean(rank(基准池各项), rank(market_resid(60)))",
+        "direction": 1,
+        "metric": "B 减平滑基准的配对日均净收益",
+        "params": {
+          "half_lives": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "tolerance": 0.05,
+          "calibration": "仅按预筛期每5日等权目标组合换手差最小选择，平局取短"
+        },
+        "unit": "bp/日",
+        "minimum": 0
+      }
+    },
+    {
+      "id": "ed7ef6c9ed7f4253f0d52978167f61c459df38cbea53bef6f1e5c604b2ec030f",
+      "reason": "matched_turnover",
+      "formula": "market_resid(80)",
+      "ref": "random_dsl_1731_1",
+      "result": {
+        "screen": {
+          "passed": true,
+          "ic": 0.06787,
+          "icir": 0.3493,
+          "failures": []
+        },
+        "calibration": {
+          "half_life": 3,
+          "target": 18.533333333333335,
+          "training": {
+            "1": 20.333333333333332,
+            "3": 17.033333333333335,
+            "5": 15.533333333333333,
+            "10": 13.133333333333333
+          }
+        },
+        "prediction": {
+          "mean": 0.05297787696285252,
+          "lower": -0.04675454322866906,
+          "upper": 0.1527102971543741,
+          "n": 125,
+          "se": 0.026802376941764183,
+          "decision": "证据不足"
+        },
+        "residual": {
+          "mean": 0.07296587522059152,
+          "lower": 0.015296671101976148,
+          "upper": 0.13063507933920687,
+          "n": 125,
+          "se": 0.01549818748758359,
+          "decision": "通过"
+        },
+        "independent": false,
+        "decision": "成交复核受阻 · 不作组合结论",
+        "blocked": "E004_UNIT: 2023-07-07 603185 拆股非整股且无可引用处置规则，21700 × 139739/100000 股，账户实际获配待核实（30323 或 30324 股）",
+        "next": "先核对成交与公司行动记录。补证前不提出收益改善假设。"
+      },
+      "parent_residual": {
+        "mean": -0.0055433730903826665,
+        "lower": -0.0489706411785123,
+        "upper": 0.03788389499774697,
+        "n": 125,
+        "se": 0.01167076870905061,
+        "decision": "证据不足"
+      },
+      "parent_attribution": {
+        "basis": "B−A0",
+        "gross": -0.00018426400000004506,
+        "saved": 0.013876003000000026,
+        "net": 0.01369173899999998,
+        "cost_driven": true
+      },
+      "plan_sha": "62ba18be86556d597f67f25f7b30afd1e8cc6a2f9eaa546dc42f6f25c5269fc0",
+      "result_sha": "a73fc0c3f13445134937f4c4fc90a4c92226756cee69d68aaabcb2816de7f444",
+      "target_gap": 0.01730103806228389,
+      "signal_only": {
+        "baseline": {
+          "target": 9.466666666666665,
+          "ic": 0.053147346949354815
+        },
+        "augmented": {
+          "target": 9.633333333333333,
+          "ic": 0.10612522391220734
+        },
+        "common": {
+          "target": 12.3,
+          "ic": 0.03797718430009795
+        }
+      },
+      "rebalance_dates": 26,
+      "paired_days": 125,
+      "csv_sha256": "a50dfb99bdea5a163c1fcf783819827149cad578424a9e1e5a911170706708cb",
+      "status": "execution_blocked",
+      "follow_up": "需补足 603185 账户获配或可引用的处置规则，之后另行登记。目标换手不能证明实际成交匹配。",
+      "artifacts": {
+        "plan": {
+          "path": "certalpha_runs/followup_experiments/ed7ef6c9ed7f4253f0d52978167f61c459df38cbea53bef6f1e5c604b2ec030f/plan.json",
+          "sha256": "62ba18be86556d597f67f25f7b30afd1e8cc6a2f9eaa546dc42f6f25c5269fc0"
+        },
+        "result": {
+          "path": "certalpha_runs/followup_experiments/ed7ef6c9ed7f4253f0d52978167f61c459df38cbea53bef6f1e5c604b2ec030f/result.json",
+          "sha256": "a73fc0c3f13445134937f4c4fc90a4c92226756cee69d68aaabcb2816de7f444"
+        },
+        "supplemental_signal_diagnostic": {
+          "path": "certalpha_runs/followup_reports/mr60_80_0257c5d17634/market_resid(80).csv",
+          "sha256": "a50dfb99bdea5a163c1fcf783819827149cad578424a9e1e5a911170706708cb"
+        }
+      },
+      "design": {
+        "proposal": "57648656854c28b2",
+        "track": "组合优化研究",
+        "hypothesis": "相同股票范围、相近换手下，加入候选仍比只平滑原信号带来更高日均净收益。",
+        "change": "B 保留原候选、方向、组合权重和调仓周期。两组使用共同股票范围，另报 A−A0 范围效应。",
+        "evidence": {
+          "ref": "random_dsl_1731_1",
+          "formula": "market_resid(80)",
+          "observation": "B−A0 毛收益 -0.0184、节省成本 +1.3876、净收益 +1.3692 个百分点，累计换手变化 -5.584 倍"
+        },
+        "control": "EMA(A)",
+        "child": "mean(rank(基准池各项), rank(market_resid(80)))",
+        "direction": 1,
+        "metric": "B 减平滑基准的配对日均净收益",
+        "params": {
+          "half_lives": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "tolerance": 0.05,
+          "calibration": "仅按预筛期每5日等权目标组合换手差最小选择，平局取短"
+        },
+        "unit": "bp/日",
+        "minimum": 0
+      }
+    }
+  ]
+}

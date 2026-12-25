@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "455",
+  "kind": "heartbeat",
+  "name": "沪深455因子前向模拟账户",
+  "prompt": "推进已批准的 455 个冻结因子独立前向模拟子账户，每账户初始资金 1000 万元，不合成为 D2、不重训练、不连接券商。首次信号只允许使用 2026-11-03 收盘数据，前一交易日已封存信号按下一交易日开盘参考价尝试模拟成交并扣冻结成本，最早 2026-11-04 成交。仓库 D:/Quantity Finance/ai挖掘因子/certalpha。读取 docs/factor_forward_10m_daily_20261103.md 和 certalpha_runs/factor_forward_accounts_20261103_v1/active.json；旧版本只留审计，不推进。用仓库 .venv/Scripts/python.exe 执行 scripts/run_factor_forward_active.py；入口会校验冻结运行时、按实际日期获取 AKShare 交易所名单、分批获取 Baostock 行情及公司行动、核对 CSMAR 总回报衔接、组装完整输入、封存因子信号、推进模拟账本并导出指标。使用已有单进程锁和断点记录，不另启动并行下载或可见 Python 终端。保持进程直到有明确结果，遇供应商未更新或可重试网络错误可在当日 23:00 前用同一入口重试，不能修改或缩小股票池来冒充完整覆盖。每次执行检查退出码、审计记录和 reports 最新结果；缺字段、源修订、资格不明、公司行动不完整均保留阻断。不得手工填合格标识或绕过输入组装，不把探针历史当作前向证据，不跨日期补写错过的信号，不修改冻结权重、协议或起始日期。报告实际有效信号数、模拟成交、成本后收益、成熟 RankIC 样本及失败原因；初次阻塞、原因改变、新成交或收益证据以及需要用户处置时通知，状态不变且无新证据时保持安静。正式 Delta U 保持为空，直至同口径独立基线验收。",
+  "status": "ACTIVE",
+  "rrule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=18;BYMINUTE=30;BYSECOND=0",
+  "target_thread_id": "01a18135-3ce7-7642-9b54-f180e04afe99",
+  "created_at": 1793687636326,
+  "updated_at": 1793689899503
+}

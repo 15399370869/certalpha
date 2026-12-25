@@ -1,0 +1,737 @@
+{
+  "base": [
+    {
+      "id": "base-1",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 1,
+        "reports": [],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    },
+    {
+      "id": "base-2",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 2,
+        "reports": [],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          20,
+          1
+        ],
+        [
+          "low_vol",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"20日动量为正且低波动的股票，在未来5个交易日相对收益更高；若该组合不能跑赢等权基准，则假设被证伪。\",\"terms\":[[\"momentum\",20,1],[\"low_vol\",20,1]],\"change\":\"无失败记录，本轮采用20日窗口以降低换手，并等权合成动量和低波动因子。\"}",
+      "hypothesis": "20日动量为正且低波动的股票，在未来5个交易日相对收益更高；若该组合不能跑赢等权基准，则假设被证伪。",
+      "change": "无失败记录，本轮采用20日窗口以降低换手，并等权合成动量和低波动因子。",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.11595339327148135,
+        "max_drawdown": -0.19618766200393467,
+        "commission": 0.009919469554499601,
+        "stamp_tax": 0.00802070967355666,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "base-3",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 3,
+        "reports": [],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    },
+    {
+      "id": "base-4",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 4,
+        "reports": [],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    }
+  ],
+  "rag": [
+    {
+      "id": "rag-1",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 1,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          20,
+          1
+        ],
+        [
+          "volume_contraction",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"在20日窗口上，过去20日动量较高且成交量收缩的股票，未来5个交易日相对收益高于低动量且放量的股票；若该等权多空组合的5日超额收益不显著为正，则证伪。使用20日窗口与5日持有期以降低不必要换手。\",\"terms\":[[\"momentum\",20,1],[\"volume_contraction\",20,1]],\"change\":\"无（本轮无失败记录）\"}",
+      "hypothesis": "在20日窗口上，过去20日动量较高且成交量收缩的股票，未来5个交易日相对收益高于低动量且放量的股票；若该等权多空组合的5日超额收益不显著为正，则证伪。使用20日窗口与5日持有期以降低不必要换手。",
+      "change": "无（本轮无失败记录）",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.24282556431391988,
+        "max_drawdown": -0.2792305866718976,
+        "commission": 0.017924026087625847,
+        "stamp_tax": 0.014694843123657706,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "rag-2",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 2,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          20,
+          1
+        ],
+        [
+          "volume_contraction",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"以20日动量和20日成交量收缩等权合成的价量因子，在持有5日、周频调仓下，其多头组合相对基准的超额收益应显著为正；若5日持有期多空收益不显著或换手率高于纯动量因子，则假设被证伪。\",\"terms\":[[\"momentum\",20,1],[\"volume_contraction\",20,1]],\"change\":\"无\"}",
+      "hypothesis": "以20日动量和20日成交量收缩等权合成的价量因子，在持有5日、周频调仓下，其多头组合相对基准的超额收益应显著为正；若5日持有期多空收益不显著或换手率高于纯动量因子，则假设被证伪。",
+      "change": "无",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.24282556431391988,
+        "max_drawdown": -0.2792305866718976,
+        "commission": 0.017924026087625847,
+        "stamp_tax": 0.014694843123657706,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "rag-3",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 3,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    },
+    {
+      "id": "rag-4",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 4,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          20,
+          1
+        ],
+        [
+          "volume_contraction",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"以20日价格动量与20日成交量收缩等权合成的价量因子，在未来5日持有期内能获得正向超额收益，且因使用20日窗口而非5/10日短窗口，换手率低于短窗口动量组合。\",\"terms\":[[\"momentum\",20,1],[\"volume_contraction\",20,1]],\"change\":\"无\"}",
+      "hypothesis": "以20日价格动量与20日成交量收缩等权合成的价量因子，在未来5日持有期内能获得正向超额收益，且因使用20日窗口而非5/10日短窗口，换手率低于短窗口动量组合。",
+      "change": "无",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.24282556431391988,
+        "max_drawdown": -0.2792305866718976,
+        "commission": 0.017924026087625847,
+        "stamp_tax": 0.014694843123657706,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    }
+  ],
+  "feedback": [
+    {
+      "id": "feedback-1",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 1,
+        "reports": [],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          20,
+          1
+        ],
+        [
+          "low_vol",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"过去20日动量较高且波动率较低的股票，在未来5个交易日内相对收益更高；若该组合的5日超额收益不显著为正，则假设被证伪。\",\"terms\":[[\"momentum\",20,1],[\"low_vol\",20,1]],\"change\":\"无失败记录，采用20日中期动量与低波动等权合成，以降低短期反转噪声和换手。\"}",
+      "hypothesis": "过去20日动量较高且波动率较低的股票，在未来5个交易日内相对收益更高；若该组合的5日超额收益不显著为正，则假设被证伪。",
+      "change": "无失败记录，采用20日中期动量与低波动等权合成，以降低短期反转噪声和换手。",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.11595339327148135,
+        "max_drawdown": -0.19618766200393467,
+        "commission": 0.009919469554499601,
+        "stamp_tax": 0.00802070967355666,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "feedback-2",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 2,
+        "reports": [],
+        "failures": [
+          {
+            "id": "feedback-1",
+            "terms": [
+              [
+                "momentum",
+                20,
+                1
+              ],
+              [
+                "low_vol",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          }
+        ]
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          10,
+          1
+        ],
+        [
+          "volume_contraction",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"10日动量与20日成交量收缩等权合成的多头组合，在2022年后计入交易成本、持有5日的累计净收益应大于0；若小于等于0则证伪。\",\"terms\":[[\"momentum\",10,1],[\"volume_contraction\",20,1]],\"change\":\"上一轮20日动量叠加20日低波在2022成本后收益未过零，说明慢速低波组合可能受拥挤与换手成本拖累；本轮将低波替换为20日成交量收缩，并把动量窗口缩短至10日，以保留趋势暴露、降低低波拥挤和信号滞后，同时用成交量收缩约束不必要换手。\"}",
+      "hypothesis": "10日动量与20日成交量收缩等权合成的多头组合，在2022年后计入交易成本、持有5日的累计净收益应大于0；若小于等于0则证伪。",
+      "change": "上一轮20日动量叠加20日低波在2022成本后收益未过零，说明慢速低波组合可能受拥挤与换手成本拖累；本轮将低波替换为20日成交量收缩，并把动量窗口缩短至10日，以保留趋势暴露、降低低波拥挤和信号滞后，同时用成交量收缩约束不必要换手。",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.20710976121153324,
+        "max_drawdown": -0.2691595054432213,
+        "commission": 0.019168854026899503,
+        "stamp_tax": 0.015732770428530114,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "feedback-3",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 3,
+        "reports": [],
+        "failures": [
+          {
+            "id": "feedback-1",
+            "terms": [
+              [
+                "momentum",
+                20,
+                1
+              ],
+              [
+                "low_vol",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          },
+          {
+            "id": "feedback-2",
+            "terms": [
+              [
+                "momentum",
+                10,
+                1
+              ],
+              [
+                "volume_contraction",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          }
+        ]
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    },
+    {
+      "id": "feedback-4",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 4,
+        "reports": [],
+        "failures": [
+          {
+            "id": "feedback-1",
+            "terms": [
+              [
+                "momentum",
+                20,
+                1
+              ],
+              [
+                "low_vol",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          },
+          {
+            "id": "feedback-2",
+            "terms": [
+              [
+                "momentum",
+                10,
+                1
+              ],
+              [
+                "volume_contraction",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          },
+          {
+            "id": "feedback-3",
+            "terms": null,
+            "failure_stage": "generation",
+            "failure_reason": "无有效生成结果（RuntimeError）"
+          }
+        ]
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    }
+  ],
+  "both": [
+    {
+      "id": "both-1",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 1,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": []
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "momentum",
+          20,
+          1
+        ],
+        [
+          "volume_contraction",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"过去20日动量较高且成交量相对收缩的股票，未来5日收益显著高于仅使用动量或仅使用量缩的股票；若该组合5日多空超额收益不显著或方向反转，则假设被证伪。\",\"terms\":[[\"momentum\",20,1],[\"volume_contraction\",20,1]],\"change\":\"无\"}",
+      "hypothesis": "过去20日动量较高且成交量相对收缩的股票，未来5日收益显著高于仅使用动量或仅使用量缩的股票；若该组合5日多空超额收益不显著或方向反转，则假设被证伪。",
+      "change": "无",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.24282556431391988,
+        "max_drawdown": -0.2792305866718976,
+        "commission": 0.017924026087625847,
+        "stamp_tax": 0.014694843123657706,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "both-2",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 2,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": [
+          {
+            "id": "both-1",
+            "terms": [
+              [
+                "momentum",
+                20,
+                1
+              ],
+              [
+                "volume_contraction",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          }
+        ]
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "reversal",
+          20,
+          -1
+        ],
+        [
+          "volume_contraction",
+          40,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"过去20日跌幅较大且过去40日成交量收缩的股票，未来5日相对收益为正；若成本后多空收益不显著或为负，则假设被证伪。\",\"terms\":[[\"reversal\",20,-1],[\"volume_contraction\",40,1]],\"change\":\"失败记录显示动量20+量缩20在2022成本后累计净收益未超过零；本次将动量改为反转20以降低追涨型换手，并将量缩窗口延长至40，检验成本后收益是否改善。\"}",
+      "hypothesis": "过去20日跌幅较大且过去40日成交量收缩的股票，未来5日相对收益为正；若成本后多空收益不显著或为负，则假设被证伪。",
+      "change": "失败记录显示动量20+量缩20在2022成本后累计净收益未超过零；本次将动量改为反转20以降低追涨型换手，并将量缩窗口延长至40，检验成本后收益是否改善。",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.22814795673155586,
+        "max_drawdown": -0.2827102233377239,
+        "commission": 0.017576344994763193,
+        "stamp_tax": 0.014404949485922828,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "both-3",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 3,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": [
+          {
+            "id": "both-1",
+            "terms": [
+              [
+                "momentum",
+                20,
+                1
+              ],
+              [
+                "volume_contraction",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          },
+          {
+            "id": "both-2",
+            "terms": [
+              [
+                "reversal",
+                20,
+                -1
+              ],
+              [
+                "volume_contraction",
+                40,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          }
+        ]
+      },
+      "status": "failed",
+      "failure_stage": "2022成本后收益门槛",
+      "terms": [
+        [
+          "low_vol",
+          40,
+          1
+        ],
+        [
+          "range_contraction",
+          20,
+          1
+        ]
+      ],
+      "response": "{\"hypothesis\":\"在5日持有周期下，低波动（40日）与区间收缩（20日）等权合成的组合，开发期成本后累计净收益应大于零，且换手率低于此前含成交量收缩的失败组合。\",\"terms\":[[\"low_vol\",40,1],[\"range_contraction\",20,1]],\"change\":\"失败记录显示 volume_contraction 与动量/反转组合均未通过2022成本后收益门槛；本轮剔除 volume_contraction，改用低波动与区间收缩，并采用40/20日窗口以降低换手、控制交易成本。\"}",
+      "hypothesis": "在5日持有周期下，低波动（40日）与区间收缩（20日）等权合成的组合，开发期成本后累计净收益应大于零，且换手率低于此前含成交量收缩的失败组合。",
+      "change": "失败记录显示 volume_contraction 与动量/反转组合均未通过2022成本后收益门槛；本轮剔除 volume_contraction，改用低波动与区间收缩，并采用40/20日窗口以降低换手、控制交易成本。",
+      "model": "deepseek-v4.1-flash",
+      "development": {
+        "net_return": -0.052742671338804725,
+        "max_drawdown": -0.1224506848430974,
+        "commission": 0.0029986850394939065,
+        "stamp_tax": 0.0022502164249443668,
+        "days": 242,
+        "start": "2022-01-04",
+        "end": "2022-12-30"
+      },
+      "failure_reason": "开发期成本后累计净收益没有超过零。"
+    },
+    {
+      "id": "both-4",
+      "request": {
+        "task": "提出一个价量因子，持有5日，控制不必要的换手。",
+        "round": 4,
+        "reports": [
+          {
+            "id": "ht18",
+            "title": "机器学习选股模型的调仓频率实证",
+            "date": "2019-04-09",
+            "summary": "该报告比较多种调仓频率；周频在其特定实验中表现较好。"
+          },
+          {
+            "id": "ht12",
+            "title": "人工智能选股特征选择",
+            "date": "2018-07-25",
+            "summary": "该报告在自身选股实验中观察到，增加特征数未持续改善效果。"
+          }
+        ],
+        "failures": [
+          {
+            "id": "both-1",
+            "terms": [
+              [
+                "momentum",
+                20,
+                1
+              ],
+              [
+                "volume_contraction",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          },
+          {
+            "id": "both-2",
+            "terms": [
+              [
+                "reversal",
+                20,
+                -1
+              ],
+              [
+                "volume_contraction",
+                40,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          },
+          {
+            "id": "both-3",
+            "terms": [
+              [
+                "low_vol",
+                40,
+                1
+              ],
+              [
+                "range_contraction",
+                20,
+                1
+              ]
+            ],
+            "failure_stage": "2022成本后收益门槛",
+            "failure_reason": "开发期成本后累计净收益没有超过零。"
+          }
+        ]
+      },
+      "status": "failed",
+      "failure_stage": "generation",
+      "terms": null,
+      "failure_reason": "无有效生成结果（RuntimeError）"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "certalpha.settlement-scope/v1",
+  "scope_start": "2015-01-01",
+  "registered_date": "2026-11-03",
+  "authorization": "用户明确要求忽略1995年伊利分红失败记录，重点验收2015年之后；保留原始记录与排除留痕。",
+  "explicit_exclusions": [
+    {
+      "event_key": [
+        "600887",
+        "1995",
+        "2",
+        "1"
+      ],
+      "source_fields": {
+        "Stkcd": "600887",
+        "Finyear": "1995.0",
+        "Disye": "2.0",
+        "Rank": "1.0",
+        "Schedu": "3.0",
+        "Ddadt": "1996-05-16",
+        "Regdt": "1995-12-31",
+        "Exdistdt": null,
+        "Divdt": null,
+        "Paydt": null,
+        "Perspt": null,
+        "Pertran": null,
+        "Btperdiv": "0.2",
+        "Atperdiv": null,
+        "Annocont": "10派2元(含税)"
+      },
+      "source_sha256": "cf2706780b8521bd29285da28c1161b44a2d38fae6c562ff817eab4667230473",
+      "reason": "1995年度伊利旧事件，经用户裁定不属于本轮2015年起研究验收范围；原始缺陷仍保留。"
+    }
+  ],
+  "does_not_certify_missing_fields": true,
+  "sha256": "69e7dc6b5fa1b032de9b7c781b2c64d36f03b9655fed69429657fb64f4e0f22d"
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CertAlpha · 因子增量检验操作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;color:#17343c;font:15px/1.7 "Microsoft YaHei",system-ui,sans-serif}header{background:#10323c;color:white;padding:24px 5%}header div,main{max-width:1190px;margin:auto}main{width:92%;padding:22px 0 52px}h1,h2,h3,p{margin:0 0 9px}h1{font-size:clamp(23px,3vw,32px)}h2{font-size:22px}h3{font-size:16px}small,footer{color:#506771}header small{color:#a7dcd4;letter-spacing:1px}section,aside,details{background:white;border:1px solid #d5e1e2;border-radius:13px;padding:19px;margin-bottom:16px}summary{cursor:pointer;font-weight:bold}button,input,select,textarea{font:inherit;border:1px solid #b4c9ca;border-radius:7px;background:white;color:inherit;padding:7px 11px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#007664}button:disabled{opacity:.42;cursor:default}button.go,.active{background:#006957;color:#fff;border-color:#006957}button.bad{color:#a03916}.line,.fields{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fields label{flex:1 1 170px;font-size:14px}.fields label>*{display:block;width:100%}.box{display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px}aside button{display:block;text-align:left;width:100%;margin-top:6px;border-color:transparent;padding:8px;font-size:14px}.tip,.warn{border-left:4px solid #147d6f;background:#e7f6f1;padding:12px 15px;margin:11px 0;border-radius:4px}.warn{background:#fff3df;border-color:#cc7319;color:#78430a}#checks label{display:flex;gap:10px;border-bottom:1px solid #e3eaec;padding:10px 0}input[type=checkbox]{accent-color:#007562;flex:none;width:18px;height:18px;margin-top:4px}textarea{width:100%;min-height:82px}strong,a{color:#006857}ol,ul{padding-left:21px}li{margin-bottom:7px}#print{display:none}p,li,footer{overflow-wrap:anywhere}progress{width:100%;accent-color:#007562}#msg{color:#944015;font-weight:600}a{margin-right:10px}#saved{font-size:13px;color:#53696a}
+@media(max-width:800px){.box{grid-template-columns:1fr}aside button{width:auto;display:inline-block;margin-right:4px}aside,section,details{padding:13px}aside{margin:0}}
+@media print{body{background:white;font-size:11pt}header{color:#17343c;padding:0}header small{color:inherit}main{width:100%}main>*:not(#print){display:none}#print{display:block}article{break-inside:avoid;border-bottom:1px solid #ddd;padding:9px 0}h2{font-size:14pt}p{white-space:pre-wrap}}
+</style>
+<header><div><small>CERTALPHA　/　研究流程设计　V1.0</small><h1>新因子给原组合增加了什么？</h1>每份记录跟踪一条公式。先登记比较方法，再按证据推进。所有判断由操作者复核。</div></header>
+<main>
+<details open><summary>上一轮复盘　·　0 条通过，停止晋级</summary>
+<p class="warn">20261212T101825Z_54cdbba2　｜　90 个名额 → 68 次评分 → 47 条不同公式 → 0 条通过。19 条仅 ICIR 未达标，28 条同时未达到两项要求。没有组合增量结果。</p>
+<p>下一步先排查两次批量调用异常和两条无效提案，再为 3 条使用 1 日窗口的公式补充规则测试。60 日低波动的 ICIR 为 0.2228，保留为研究线索。若下一轮需要 60 日窗口，应在新协议里明确其适用范围。上一轮记录保持原样。</p>
+<small>这是静态复盘。下方为独立的新实验草稿，不读取网站状态，不执行回测、终审或入池。</small></details>
+<section>
+<div class="fields"><label>实验编号 / 候选编号<input id="rid" placeholder="填写新实验与公式编号"></label><label>操作者<input id="op" placeholder="姓名或工号"></label><label>本次研究方向<select id="topic"></select></label></div>
+<div class="tip" id="idea"></div>
+<div class="line"><button id="save">导出记录 JSON</button><button id="open">恢复记录</button><input hidden id="file" type="file" accept=".json"><button onclick="window.print()">打印全流程 / 存为 PDF</button><button id="reset">新建草稿</button></div>
+<div id="saved">仅本页内存保留草稿。关闭或刷新前请导出，恢复时选择已导出的 JSON。</div>
+</section>
+<section><h3>当前操作提醒</h3><div id="next" role="status"></div></section>
+<div class="box">
+<aside><strong id="count"></strong><progress id="bar"></progress><nav id="nav"></nav><small>可以预览后续步骤。只有当前步骤可以填写。已确认的阶段保留原记录，改研究条件请另开实验。</small></aside>
+<section><h2 id="title"></h2><p id="goal"></p><div id="checks"></div><div id="numbers"></div>
+<p class="warn" id="stop"></p><label for="evi"><b>证据与判断依据</b></label><p id="hint"></p><textarea id="evi" placeholder="填写报告编号或路径、数据指纹、数值及复核意见。请勿录入密钥。"></textarea>
+<div class="line"><button class="go" id="pass">确认并继续</button><button id="wait">证据不足，暂停</button><button class="bad" id="fail">未通过，停止</button></div><div role="alert" id="msg"></div></section></div>
+<details open><summary>对照怎么搭　·　分清公式、股票范围和权重变化的影响</summary>
+<ol><li><b>A0　原策略</b>　保留原股票范围与实际权重。上一轮基准名为 f3_reversal_20d，公式实际使用 21 日滞后。复现实验按公式和指纹核对。若实际因子池已更新，另登记当前完整组合。</li>
+<li><b>A　共同样本基准</b>　用当日可见的候选覆盖范围限制原策略，仍按原规则排名。A 与 A0 的差异用于估计缩小范围的影响。不得用未来收益是否可得筛选交易股票。</li>
+<li><b>B　加入候选</b>　与 A 同日、同股、同资金、同风险限制、同调仓和成本。原组合权重按 1−w 缩放，候选权重 w 预先固定。沿用上一轮单反转等秩合成时 w 为 1/2。若实际策略有缺值回退，另跑可上线版本 B0。</li>
+<li><b>C　对照与消融</b>　同样的权重预算换成简单低波动、原始母因子或预先指定的替代因子。再用预设种子在行业和规模组内置换候选。检验相同权重调整或随机信号能否产生类似改善。</li></ol>
+<p>分别报告 B−A 的信号增量、A−A0 的范围影响、B0−A0 的可实施改善、B−C 的复杂度收益。无额外回退时 B0=B。若差异仅来自 A−A0，登记为股票池过滤效果。B 未胜过简单母因子时，不主张复杂公式另有价值。</p>
+</details>
+<details><summary>口径与方法依据</summary><p>该流程用于以收益增量为目标的研究。纯降风险目标须另行预登记风险主指标和净收益非劣界限，不能在看到结果后临时改目标。预筛阈值取自上一轮，增量最低要求由操作者在开跑前填写。人工记录只辅助复核，权威结论以核验过的程序输出和正式准入记录为准。</p>
+<a href="https://www.nber.org/papers/w25481">已有因子之外的贡献</a><a href="https://www.nber.org/papers/t0055">自相关稳健推断</a><a href="https://www.nber.org/papers/w20592">多重检验</a></details>
+<footer>建议由研究员登记与提交，独立复核人核对原始报告和正式判定。导出的 JSON 为可编辑工作记录，不具有签名或授权效力。</footer><div id="print"></div></main>
+<script>
+const topics=[
+["P1　残差低波动","用截至信号日的滚动历史估计市场和行业暴露，取残差波动的负值。用当时的行业分类，行业收益尽量剔除个股自身。分别和原始低波动、只去市场、同时去市场与行业比较。缺历史行业或样本不足时暂停。"],
+["P1　下行波动不对称","固定门槛为零或事前约定的基准。用同一窗口全部有效日作分母，分别计算负、正收益平方和的均方根。比较总波动、上行波动和下行波动，控制反转及负收益出现频率。预登记最少有效天数与极端日处理。"],
+["P1　波动率 × 流动性","先分别加入波动和流动性主效应，再加入二者当日标准化后的乘积。比较有无交互项的模型，按流动性分组复核，检查额外收益是否被冲击成本吃掉。成交额与换手率需预先选定。"],
+["P2　成交量确认反转","预先定义放量、缩量与反转方向。比较仅反转、反转加相对成交量、再加交互项三组。同跌幅、行业、规模内检验，单独核对停牌复牌、涨跌停和买不到的样本。"]
+];
+const stages=[
+["P0　生成可靠性","先在固定样例中复现异常，排除生成环节的偏差。",["分开记录超时、限流、服务错误、响应截断、解析失败、约束失败与计算失败。保留去敏错误码、批次、槽位、耗时、模型版本、提示词指纹及响应指纹。","为超时和临时错误设置有上限的退避重试，已完成槽位跳过。保存原始响应后再解析。原请求回放不重复算新公式，新生成的不同提案另记探索次数。","用正反样例检查字段、方向、算子、窗口、长度、除零及规范公式重复。重启测试须保证无漏记、无重复写入。分别对账名额、请求、实际评分和独特公式数。","若比较 AI 和对照组，预先固定每组预算、可用算子、信息集、种子、失败与补位规则。分别报告按预算和按成功评分计算的通过率。"],"批次无法还原或违规公式仍能穿过校验时暂停。严禁用旧归档静默补齐新一轮。","记录故障复现和恢复测试编号、预算对账表与规则版本。"],
+["预登记假设","锁定一个能被数据否定的假设和一项主要经济目标。",["写明经济机制、公式、方向、窗口、可能失效的市场环境、与母因子的区别及明确淘汰条件。登记上方该研究方向的对照。","固定 A0、A、B、B0、C，公式指纹、合成权重、缺失处理、资金规模、持仓数、调仓、成本、风险预算和简单替代方案。","划定训练、滚动复测、独立封存与前向日期。预登记最少有效样本、风险容忍值、试验族、所有参数变体、筛选与停止规则。","本设计用日均净收益差作经济主指标，预测增量作必要条件。预先指定置信水平、单侧方向、多重检验校正和最小有意义差值。"],"方向、日期、阈值或组合权重未定，先补计划。改动假设必须新编号，已看过的时段不能恢复独立性。","附登记单、阈值理由、对照公式、时间切分、成本及风险上限。"],
+["数据与时点","确保每个信号和每笔交易都能按当时的信息重建。",["逐日核验历史成分、行业、规模、上市退市、披露与可得日期。检查停牌、缺失、极值、公司行动及复权口径，逐日留出覆盖记录。","沿用示例时，T 收盘出信号，T+1 开盘至 T+5 收盘计算标签。区分信号日可见条件与事后能否成交，不用未来停牌或涨跌停筛信号。","在每个训练截止日剔除尚未成熟的标签。清除跨边界重叠标签，按预登记间隔隔离。滚动拟合仅使用当时可得的训练历史。","对公式做截断重算和未来值扰动测试。核对股票、日期和版本，记录数据、代码、协议指纹。"],"历史成分或可得时点无法证实，先补数据。出现前视偏差则作废受影响结果。","附数据合同、时点审计、前视测试和样本流失统计。"],
+["单因子预筛","只用开发训练窗。先核对方向与覆盖，再决定是否花费后续预算。",["复核绑定协议。上一轮要求 |平均 RankIC| ≥ 0.02、带方向 ICIR ≥ 0.30、覆盖率 ≥ 80%、有效日 ≥ 20、日均换手 ≤ 3.0。阈值只适用于对应口径。","核对分组收益、方向、极端值、行业集中度及因子重复性。检查结果是否只来自少数日期或几只股票。","核对程序判定与失败原因。通过候选按规范公式去重，冻结名单和全量试验记录。只为本次通过的候选继续填写。"],"单项不达标即停止该候选。整批零通过就结束该批。不得就地反向、放宽阈值或试开封存集。","贴入预筛报告编号、五项实测指标、淘汰理由或冻结名单指纹。"],
+["独立信息","检验相同风险和原有因子暴露下，新信号还剩什么。",["逐日检查候选与池内各因子、母因子和组合的秩相关、持仓重合、行业和风格暴露。低相关单独不能证明增量。","把候选横截面得分对原有信号、行业、规模、市场贝塔及预定风格做残差化。检查共线性和残差方差，避免将候选本身作为控制变量。","用残差做分组和 RankIC 复测，在原有得分组内再按候选排序。检验按预登记方向的条件效应，报告置信区间及行业、时期差异。"],"残差几乎为零时归为重复。条件效应不确定时暂停独立信息结论。若只改善风险配置，单列研究。","附相关矩阵、持仓重合率、残差检验、双排序及风险暴露表。"],
+["预测增量","在未用于拟合的连续开发复测区间，比较每日预测差值。",["在同一可见股票集合、同日同标签上分别计算 B 与 A 的 RankIC，逐日相减。登记样本流失和各折训练、验证界限，避免跨折重复计数。","按时间滚动复测。对每日差值做 HAC 稳健推断或按连续日期配对分块重抽样，带宽或块长按重叠周期和相关结构事前确定。滚动 20 日图只供诊断。","纳入同族公式、窗口、方向和权重搜索，按预定方法控制多重检验，如 Holm 校正或同时置信下界。核对效应和区间来自同一方法。"],"区间跨越预设门槛为证据不足。若上界仍低于门槛，停止该假设。不得把日数当独立试验次数。","附每日配对差值、各折结果、有效日期数、推断方法和经校正的区间。"],
+["交易后净增量","检查实际能成交、扣费后是否仍优于原策略。",["按一致的资金、持仓、调仓、风险和交易规则重放各组。逐笔核对佣金、印花税、滑点、冲击、停牌、涨跌停、T+1 可卖限制、未成交、现金及公司行动。","计算每日净收益差 B−A 及 B0−A0，各自做配对区间估计。另报累计净收益差、夏普差、最大回撤幅度变化、换手和可执行容量。每日差值与累计差值分列。","分解 A−A0 的范围效应、B−C 的替代价值和交易成本影响。确认两组账本起始资金、日期、数据及费用合同可对账。"],"两项主比较都须满足预定经济要求。仅在排除缺值股票后改善时标记为范围效应。成本或成交数据缺失时不得用理论收益代替。","附四组账本、配对净收益序列、校正区间、成本拆解和风险限额对照。"],
+["稳健性与反证","尽量找出会使增量消失的条件。",["按预登记方案复核不同年份、波动状态、行业、规模、流动性及集中度。逐期剔除极端贡献来源，检验邻近参数、信号延迟和不同调仓起点。","做成本上调、放大资金、成交参与率限制和流动性恶化测试。检查回撤、换手、容量及风险暴露是否超过登记边界。","用简单母因子、去掉候选的组合及分层随机置换作对照。按适用协议计算 DSR 和 PBO，标明输入是 IC 或收益，记录全部搜索。不能用这些结果代替配对增量。"],"主要结果由少数股票或单一时期支撑时缩小结论。风险超限停止。必要检验缺资料时暂停，不得选最好的压力情景报喜。","附压力测试矩阵、反证试验、选择偏差报告及失败条件。"],
+["独立封存确认","只对有资格的冻结候选做一次独立确认。",["独立复核冻结名单、试验账本、样本使用记录、代码数据版本及终审权限。核实封存数据从未参与生成、筛选、调权或反复查看。","确认正式终审确实包含预登记配对增量和风险判据。若只有单因子合格结论，组合增量仍待独立检验。","由有权限的流程一次性执行并锁定结果。按登记规则复核预测、净收益及风险，保留全部候选结果和封存回执。本页只登记回执。"],"封存已消耗、指纹不符、权限缺失或没有独立窗口时暂停。失败不得改参数重看同一窗口。等新的未见数据。","附冻结与封存编号、正式判定、独立配对结果和复核人。"],
+["前向观察与复核","在真实时间顺序下，验证研究假设能否持续成立。",["在获准的模拟环境同步记录原组合和增强组合。信号先存档，事后按真实可用价格结算，历史补算单列。逐日核查漏单、漂移、缺数和成本偏离。","只在标签成熟、达到登记的观察长度和复核日期后评价。沿用冻结的主指标和风险限额，避免逐日反复试显著性；异常按预定暂停条件处理。","复核全链路证据和适用边界，注明股票池、容量、期限、成本、失效条件、复查日期、责任人和退出规则。提交人工准入审议。"],"前向样本未成熟就继续观察。触发风险或数据异常先暂停复核。清单完成不会自动入池、变更账户或交易。","附前向信号与成交记录、成熟样本数、增量区间、风险报告和复查日期。"]];
+const $=id=>document.getElementById(id),fmt=i=>String(i+1).padStart(2,'0');
+const fields={1:['最低 ΔRankIC','最低日均净增量 bp'],5:['ΔRankIC 下界','ΔRankIC 上界'],6:['B−A 下界 bp/日','B−A 上界 bp/日','B0−A0 下界 bp/日','B0−A0 上界 bp/日']};
+function empty(){return {version:'CA-check-1',rid:'',op:'',topic:0,rows:stages.map((s,i)=>({done:s[2].map(()=>false),nums:(fields[i]||[]).map(()=>''),evi:'',status:'待办',time:''}))}}
+let d=empty(),i=0;
+topics.forEach(([name],j)=>$('topic').add(new Option(name,j)));
+const cur=()=>d.rows.findIndex(r=>!['通过'].includes(r.status));
+function tag(el,type,t){let e=document.createElement(type);e.textContent=t;el.append(e);return e}
+function reason(k,r,doc){
+ if(!doc.rid.trim()||!doc.op.trim())return '请填写实验与候选编号、操作者。';
+ if(!r.done.every(Boolean))return '还有操作项未核对。';
+ if(!r.evi.trim())return '请填写证据位置、实测结果及判断理由。';
+ if(r.nums.some(v=>!v.trim()||!Number.isFinite(Number(v))))return '请完整填写阈值或区间。';
+ let x=r.nums.map(Number);
+ if(k===1&&x.some(v=>v<0))return '收益增量研究的最低门槛须非负。';
+ if(k===5||k===6){
+ let t=Number(doc.rows[1].nums[k-5]);
+ let uncertain=false;
+ for(let j=0;j<x.length;j+=2){
+ if(x[j]>x[j+1])return '区间上下界填反了。';
+ if(x[j+1]<t)return '上界仍低于门槛，按规则记录未通过。';
+ if(x[j]<=t)uncertain=true
+ }
+ if(uncertain)return '下界未严格超过门槛，请标记证据不足并暂停。';
+ }
+ return '';
+}
+function render(){
+ let c=cur(),r=d.rows[i],s=stages[i],locked=i!==c||r.status==='未通过';
+ for(let key of ['rid','op','topic']){$(key).value=d[key];$(key).disabled=c!==0||d.rows[0].status==='未通过'}
+ $('idea').textContent=topics[d.topic][1];
+ $('next').textContent=c<0?'所有人工检查已记录。请提交独立复核，不代表自动入池。':(d.rows[c].status==='未通过'?'本候选已停止。':d.rows[c].status==='暂停'?'等待补证。':'下一步　')+fmt(c)+'　'+stages[c][0]+'　'+(['暂停','未通过'].includes(d.rows[c].status)?d.rows[c].evi:stages[c][1]);
+ $('count').textContent='已确认 '+(c<0?stages.length:c)+' / '+stages.length;
+ $('bar').max=stages.length;$('bar').value=c<0?stages.length:c;
+ $('nav').replaceChildren();d.rows.forEach((row,j)=>{let b=tag($('nav'),'button',fmt(j)+' '+stages[j][0]+' · '+row.status);if(i===j)b.className='active';b.onclick=()=>{i=j;render()}});
+ $('title').textContent=fmt(i)+'　'+s[0];$('goal').textContent=s[1];$('checks').replaceChildren();
+ s[2].forEach((txt,j)=>{let a=tag($('checks'),'label',''),v=tag(a,'input','');v.type='checkbox';v.checked=r.done[j];v.disabled=locked;v.onchange=()=>{r.done[j]=v.checked;$('msg').textContent=''};tag(a,'span',txt)});
+ let n=$('numbers');n.replaceChildren();
+ if(fields[i]){
+ tag(n,'p',i===1?'预先填写非负门槛。1 bp = 0.01%，日均差按基点填写。':('填入经校正的配对区间。每项下界须严格超过 '+d.rows[1].nums[i-5]+(i===6?' bp/日':'')+'。'));
+ let wrap=tag(n,'div','');wrap.className='fields';
+ fields[i].forEach((f,j)=>{let a=tag(wrap,'label',f),v=tag(a,'input','');v.type='number';v.step='any';v.value=r.nums[j];v.disabled=locked;v.oninput=()=>{r.nums[j]=v.value;$('msg').textContent=''}})}
+ $('stop').textContent=s[3];$('hint').textContent=s[4];$('evi').value=r.evi;$('evi').disabled=locked;
+ for(let key of ['pass','wait','fail'])$(key).disabled=locked;
+ $('msg').textContent=locked?(r.time?'已记录于 '+r.time:'仅预览，请先处理当前步骤。'):'';
+}
+for(let key of ['rid','op'])$(key).oninput=()=>d[key]=$(key).value;
+$('topic').onchange=()=>{d.topic=+$('topic').value;render()};
+$('evi').oninput=()=>d.rows[i].evi=$('evi').value;
+function decide(status){
+ let r=d.rows[i],err=status==='通过'?reason(i,r,d):!r.evi.trim()?'请写明失败原因或待补证据。':'';
+ if(err){$('msg').textContent=err;return}
+ if(status==='未通过'&&!confirm('记录未通过并终止这条候选？请先确认已写入原因。'))return;
+ r.status=status;r.time=new Date().toISOString();
+ if(status==='通过'&&i<stages.length-1)i++;
+ render();$('next').scrollIntoView({block:'nearest'});
+}
+$('pass').onclick=()=>decide('通过');$('fail').onclick=()=>decide('未通过');$('wait').onclick=()=>decide('暂停');
+$('save').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='CertAlpha-check-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('open').onclick=()=>$('file').click();
+function valid(x){
+ if(!x||x.version!==d.version||!Number.isInteger(x.topic)||!topics[x.topic]||typeof x.rid!=='string'||typeof x.op!=='string'||!Array.isArray(x.rows)||x.rows.length!==stages.length)return false;
+ let past=false;
+ return x.rows.every((r,k)=>{
+ if(!r||!Array.isArray(r.done)||r.done.length!==stages[k][2].length||r.done.some(v=>typeof v!=='boolean')||!Array.isArray(r.nums)||r.nums.length!==(fields[k]||[]).length||r.nums.some(v=>typeof v!=='string')||typeof r.evi!=='string'||typeof r.time!=='string'||!['待办','暂停','未通过','通过'].includes(r.status))return false;
+ if(past&&(r.status!=='待办'||r.done.some(Boolean)||r.evi||r.nums.some(Boolean)))return false;
+ if(r.status==='通过')return !reason(k,r,x);
+ past=true;return r.status==='待办'||!!r.evi.trim()});
+}
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>2000000)throw Error();let x=JSON.parse(await f.text());if(!valid(x))throw Error();if(confirm('用导入记录替换本页草稿？')){d=x;i=Math.max(0,cur());if(cur()<0)i=stages.length-1;render()}}catch{alert('记录格式、阶段顺序或门槛校验不通过。原草稿保留。')}finally{e.target.value=''}};
+$('reset').onclick=()=>{if(confirm('已导出需要保留的记录？新建将清空本页草稿。')){d=empty();i=0;render()}};
+window.onbeforeprint=()=>{let p=$('print');p.replaceChildren();tag(p,'p',[d.rid,d.op,topics[d.topic][0],topics[d.topic][1],$('next').textContent].join(' · '));
+ stages.forEach((s,k)=>{let a=tag(p,'article',''),r=d.rows[k];tag(a,'h2',fmt(k)+' '+s[0]+'　'+r.status+' '+r.time);tag(a,'p',s[1]);s[2].forEach((t,j)=>tag(a,'div',(r.done[j]?'☑ ':'□ ')+t));tag(a,'p',s[3]);(fields[k]||[]).forEach((t,j)=>tag(a,'div',t+'　'+(r.nums[j]||'________')));tag(a,'p',s[4]+'\n'+(r.evi||'__________________'))});
+ document.querySelectorAll('details').forEach((b,j)=>{if(j){let v=b.cloneNode(true);v.open=true;p.append(v)}})
+};
+const source = new URLSearchParams(location.search).get('study');
+document.querySelector('main details').open=false;
+if(source && /^\d{8}T\d{6}Z_[a-f0-9]{8}$/.test(source)){
+  document.querySelector('main details').hidden=true;
+  const note=document.createElement('p');
+  note.className='tip';
+  note.textContent='参考实验 '+source+'。此处仅记录人工复核意见，不能更改网站判定。新一轮请填写新的实验编号。';
+  document.querySelector('main').prepend(note);
+}
+render();
+</script></html>

@@ -1,0 +1,21 @@
+{
+    "started_at":  "2026-10-02T01:04:36.7291649+08:00",
+    "host":  "<MACHINE_NAME>",
+    "username":  "<MACHINE_NAME>\\<LOCAL_ACCOUNT>",
+    "sid":  "<USER_SID>",
+    "session_id":  0,
+    "integrity":  "High",
+    "temp_path":  "<LOCALAPPDATA>\\Temp",
+    "localappdata":  "<LOCALAPPDATA>",
+    "cwd":  "C:\\WINDOWS\\system32",
+    "temp_write":  "PASS",
+    "local_d_drive_write":  "PASS",
+    "local_d_drive_readback":  "PASS",
+    "repo_dir_exists":  true,
+    "repo_data_read":  "NONE",
+    "label_access":  "NONE",
+    "outer_execution":  "NONE",
+    "network_access":  "NONE",
+    "ended_at":  "2026-10-02T01:04:36.8616215+08:00",
+    "self_verdict":  "PASS"
+}

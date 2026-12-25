@@ -1,0 +1,668 @@
+{
+  "schema": "rag-fixture/v1",
+  "kind": "synthetic",
+  "documents": [
+    {
+      "doc": "ht_kb/fixture_momentum.md",
+      "text": "# 动量趋势工程夹具\n动量趋势与价格延续与趋势跟随用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(ts_delta(close, 20))\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：动量趋势仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_reversal.md",
+      "text": "# 短期反转工程夹具\n短期反转与超跌修复与均值回归用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(-ts_delta(close, 5))\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：短期反转仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_volatility.md",
+      "text": "# 低波动工程夹具\n低波动与波动率异象与振幅控制用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(-ts_std(close, 20))\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：低波动仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_liquidity.md",
+      "text": "# 流动性工程夹具\n流动性与交易冲击与成交活跃度用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(ts_mean(volume, 20))\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：流动性仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_quality.md",
+      "text": "# 盈利质量工程夹具\n盈利质量与现金流含量与应计利润用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(cashflow/assets)\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：盈利质量仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_value.md",
+      "text": "# 估值价值工程夹具\n估值价值与账面市值比与价格折价用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(bps/close)\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：估值价值仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_size.md",
+      "text": "# 规模特征工程夹具\n规模特征与小市值溢价与规模暴露用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(-market_cap)\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：规模特征仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_dividend.md",
+      "text": "# 股息收益工程夹具\n股息收益与分红支付与现金回报用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(dividend/close)\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：股息收益仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_growth.md",
+      "text": "# 成长特征工程夹具\n成长特征与营收增长与盈利扩张用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(revenue_growth)\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：成长特征仅用于工程验证，不代表真实市场支持。\n"
+    },
+    {
+      "doc": "ht_kb/fixture_turnover.md",
+      "text": "# 换手衰减工程夹具\n换手衰减与持仓缓冲与交易频率用于测试词面召回。\n这是人工合成的检索样本，没有对应真实论文，不是可直接执行或投资的方案。\n背景说明包含候选形成、字段检查、文本提取、引用定位、数据对齐、标签构造、异常日志、状态展示和实验审查等步骤。本样本只用来核对检索上下文是否保留原始条件。词面相似度不能证明结论可信，命中次数不能代表样本量，摘要不是全文。不同文档应保留各自身份；检索结果和生成器实际引用应分别记录。上下文不足时标注缺失，不能自行补出价格数据、股票范围或文献出处。\n公式：rank(-ts_mean(turnover, 10))\n区间：2020—2021；股票池：合成股票池；成本：合成成本，不作实证。\n协议：fixture；代码版本：v1；数据版本：fixture。\n限制：换手衰减仅用于工程验证，不代表真实市场支持。\n"
+    }
+  ],
+  "queries": [
+    {
+      "id": "momentum-1",
+      "query": "动量趋势价格延续",
+      "expected_doc": "ht_kb/fixture_momentum.md",
+      "required_context": [
+        "rank(ts_delta(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：动量趋势"
+      ]
+    },
+    {
+      "id": "momentum-2",
+      "query": "趋势跟随动量公式",
+      "expected_doc": "ht_kb/fixture_momentum.md",
+      "required_context": [
+        "rank(ts_delta(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：动量趋势"
+      ]
+    },
+    {
+      "id": "momentum-3",
+      "query": "动量趋势研究条件",
+      "expected_doc": "ht_kb/fixture_momentum.md",
+      "required_context": [
+        "rank(ts_delta(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：动量趋势"
+      ]
+    },
+    {
+      "id": "momentum-4",
+      "query": "价格延续适用限制",
+      "expected_doc": "ht_kb/fixture_momentum.md",
+      "required_context": [
+        "rank(ts_delta(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：动量趋势"
+      ]
+    },
+    {
+      "id": "reversal-1",
+      "query": "短期反转超跌修复",
+      "expected_doc": "ht_kb/fixture_reversal.md",
+      "required_context": [
+        "rank(-ts_delta(close, 5))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：短期反转"
+      ]
+    },
+    {
+      "id": "reversal-2",
+      "query": "均值回归反转公式",
+      "expected_doc": "ht_kb/fixture_reversal.md",
+      "required_context": [
+        "rank(-ts_delta(close, 5))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：短期反转"
+      ]
+    },
+    {
+      "id": "reversal-3",
+      "query": "短期反转研究条件",
+      "expected_doc": "ht_kb/fixture_reversal.md",
+      "required_context": [
+        "rank(-ts_delta(close, 5))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：短期反转"
+      ]
+    },
+    {
+      "id": "reversal-4",
+      "query": "超跌修复适用限制",
+      "expected_doc": "ht_kb/fixture_reversal.md",
+      "required_context": [
+        "rank(-ts_delta(close, 5))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：短期反转"
+      ]
+    },
+    {
+      "id": "volatility-1",
+      "query": "低波动波动率异象",
+      "expected_doc": "ht_kb/fixture_volatility.md",
+      "required_context": [
+        "rank(-ts_std(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：低波动"
+      ]
+    },
+    {
+      "id": "volatility-2",
+      "query": "振幅控制低波动公式",
+      "expected_doc": "ht_kb/fixture_volatility.md",
+      "required_context": [
+        "rank(-ts_std(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：低波动"
+      ]
+    },
+    {
+      "id": "volatility-3",
+      "query": "低波动研究条件",
+      "expected_doc": "ht_kb/fixture_volatility.md",
+      "required_context": [
+        "rank(-ts_std(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：低波动"
+      ]
+    },
+    {
+      "id": "volatility-4",
+      "query": "波动率异象适用限制",
+      "expected_doc": "ht_kb/fixture_volatility.md",
+      "required_context": [
+        "rank(-ts_std(close, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：低波动"
+      ]
+    },
+    {
+      "id": "liquidity-1",
+      "query": "流动性交易冲击",
+      "expected_doc": "ht_kb/fixture_liquidity.md",
+      "required_context": [
+        "rank(ts_mean(volume, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：流动性"
+      ]
+    },
+    {
+      "id": "liquidity-2",
+      "query": "成交活跃度流动性公式",
+      "expected_doc": "ht_kb/fixture_liquidity.md",
+      "required_context": [
+        "rank(ts_mean(volume, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：流动性"
+      ]
+    },
+    {
+      "id": "liquidity-3",
+      "query": "流动性研究条件",
+      "expected_doc": "ht_kb/fixture_liquidity.md",
+      "required_context": [
+        "rank(ts_mean(volume, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：流动性"
+      ]
+    },
+    {
+      "id": "liquidity-4",
+      "query": "交易冲击适用限制",
+      "expected_doc": "ht_kb/fixture_liquidity.md",
+      "required_context": [
+        "rank(ts_mean(volume, 20))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：流动性"
+      ]
+    },
+    {
+      "id": "quality-1",
+      "query": "盈利质量现金流含量",
+      "expected_doc": "ht_kb/fixture_quality.md",
+      "required_context": [
+        "rank(cashflow/assets)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：盈利质量"
+      ]
+    },
+    {
+      "id": "quality-2",
+      "query": "应计利润盈利质量公式",
+      "expected_doc": "ht_kb/fixture_quality.md",
+      "required_context": [
+        "rank(cashflow/assets)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：盈利质量"
+      ]
+    },
+    {
+      "id": "quality-3",
+      "query": "盈利质量研究条件",
+      "expected_doc": "ht_kb/fixture_quality.md",
+      "required_context": [
+        "rank(cashflow/assets)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：盈利质量"
+      ]
+    },
+    {
+      "id": "quality-4",
+      "query": "现金流含量适用限制",
+      "expected_doc": "ht_kb/fixture_quality.md",
+      "required_context": [
+        "rank(cashflow/assets)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：盈利质量"
+      ]
+    },
+    {
+      "id": "value-1",
+      "query": "估值价值账面市值比",
+      "expected_doc": "ht_kb/fixture_value.md",
+      "required_context": [
+        "rank(bps/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：估值价值"
+      ]
+    },
+    {
+      "id": "value-2",
+      "query": "价格折价估值价值公式",
+      "expected_doc": "ht_kb/fixture_value.md",
+      "required_context": [
+        "rank(bps/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：估值价值"
+      ]
+    },
+    {
+      "id": "value-3",
+      "query": "估值价值研究条件",
+      "expected_doc": "ht_kb/fixture_value.md",
+      "required_context": [
+        "rank(bps/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：估值价值"
+      ]
+    },
+    {
+      "id": "value-4",
+      "query": "账面市值比适用限制",
+      "expected_doc": "ht_kb/fixture_value.md",
+      "required_context": [
+        "rank(bps/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：估值价值"
+      ]
+    },
+    {
+      "id": "size-1",
+      "query": "规模特征小市值溢价",
+      "expected_doc": "ht_kb/fixture_size.md",
+      "required_context": [
+        "rank(-market_cap)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：规模特征"
+      ]
+    },
+    {
+      "id": "size-2",
+      "query": "规模暴露规模特征公式",
+      "expected_doc": "ht_kb/fixture_size.md",
+      "required_context": [
+        "rank(-market_cap)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：规模特征"
+      ]
+    },
+    {
+      "id": "size-3",
+      "query": "规模特征研究条件",
+      "expected_doc": "ht_kb/fixture_size.md",
+      "required_context": [
+        "rank(-market_cap)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：规模特征"
+      ]
+    },
+    {
+      "id": "size-4",
+      "query": "小市值溢价适用限制",
+      "expected_doc": "ht_kb/fixture_size.md",
+      "required_context": [
+        "rank(-market_cap)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：规模特征"
+      ]
+    },
+    {
+      "id": "dividend-1",
+      "query": "股息收益分红支付",
+      "expected_doc": "ht_kb/fixture_dividend.md",
+      "required_context": [
+        "rank(dividend/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：股息收益"
+      ]
+    },
+    {
+      "id": "dividend-2",
+      "query": "现金回报股息收益公式",
+      "expected_doc": "ht_kb/fixture_dividend.md",
+      "required_context": [
+        "rank(dividend/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：股息收益"
+      ]
+    },
+    {
+      "id": "dividend-3",
+      "query": "股息收益研究条件",
+      "expected_doc": "ht_kb/fixture_dividend.md",
+      "required_context": [
+        "rank(dividend/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：股息收益"
+      ]
+    },
+    {
+      "id": "dividend-4",
+      "query": "分红支付适用限制",
+      "expected_doc": "ht_kb/fixture_dividend.md",
+      "required_context": [
+        "rank(dividend/close)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：股息收益"
+      ]
+    },
+    {
+      "id": "growth-1",
+      "query": "成长特征营收增长",
+      "expected_doc": "ht_kb/fixture_growth.md",
+      "required_context": [
+        "rank(revenue_growth)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：成长特征"
+      ]
+    },
+    {
+      "id": "growth-2",
+      "query": "盈利扩张成长特征公式",
+      "expected_doc": "ht_kb/fixture_growth.md",
+      "required_context": [
+        "rank(revenue_growth)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：成长特征"
+      ]
+    },
+    {
+      "id": "growth-3",
+      "query": "成长特征研究条件",
+      "expected_doc": "ht_kb/fixture_growth.md",
+      "required_context": [
+        "rank(revenue_growth)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：成长特征"
+      ]
+    },
+    {
+      "id": "growth-4",
+      "query": "营收增长适用限制",
+      "expected_doc": "ht_kb/fixture_growth.md",
+      "required_context": [
+        "rank(revenue_growth)",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：成长特征"
+      ]
+    },
+    {
+      "id": "turnover-1",
+      "query": "换手衰减持仓缓冲",
+      "expected_doc": "ht_kb/fixture_turnover.md",
+      "required_context": [
+        "rank(-ts_mean(turnover, 10))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：换手衰减"
+      ]
+    },
+    {
+      "id": "turnover-2",
+      "query": "交易频率换手衰减公式",
+      "expected_doc": "ht_kb/fixture_turnover.md",
+      "required_context": [
+        "rank(-ts_mean(turnover, 10))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：换手衰减"
+      ]
+    },
+    {
+      "id": "turnover-3",
+      "query": "换手衰减研究条件",
+      "expected_doc": "ht_kb/fixture_turnover.md",
+      "required_context": [
+        "rank(-ts_mean(turnover, 10))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：换手衰减"
+      ]
+    },
+    {
+      "id": "turnover-4",
+      "query": "持仓缓冲适用限制",
+      "expected_doc": "ht_kb/fixture_turnover.md",
+      "required_context": [
+        "rank(-ts_mean(turnover, 10))",
+        "2020—2021",
+        "合成股票池",
+        "合成成本",
+        "代码版本：v1",
+        "数据版本：fixture",
+        "限制：换手衰减"
+      ]
+    },
+    {
+      "id": "no-answer-1",
+      "query": "zzqqxx",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-2",
+      "query": "🦕🧊🛰",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-3",
+      "query": "жщъы",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-4",
+      "query": "אבגד",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-5",
+      "query": "ㄱㄴㄷ",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-6",
+      "query": "αβγδ",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-7",
+      "query": "🚀🦖🪐",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-8",
+      "query": "شضصث",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-9",
+      "query": "ΩΨΞ",
+      "expected_doc": null,
+      "required_context": []
+    },
+    {
+      "id": "no-answer-10",
+      "query": "zzzxxyyqqq",
+      "expected_doc": null,
+      "required_context": []
+    }
+  ]
+}

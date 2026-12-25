@@ -1,0 +1,56 @@
+{
+  "export": {
+    "unconfirmed_expression_header_claims_strict_confirmation": true,
+    "default_score": {
+      "510300.XSHG": 0.0
+    },
+    "mock_order_targets": {
+      "510300.XSHG": 0.98
+    },
+    "current_index_members": [
+      "B",
+      "C"
+    ],
+    "scored_columns_after_index_change": [
+      "A",
+      "B"
+    ],
+    "two_distinct_prices_scores": {
+      "A": 0.0,
+      "B": 0.0
+    },
+    "explicit_row_alignment_control": {
+      "A": 0.7071067811855475,
+      "B": -0.7071067811855475
+    },
+    "scores_for_missing_money": {
+      "A": 0.0,
+      "B": 0.0
+    }
+  },
+  "ingestion": {
+    "empty_verify_exit": 0,
+    "empty_verify_verdicts": [
+      "SKIP",
+      "SKIP"
+    ],
+    "smoke_manifest_rows": 1,
+    "rows_read_by_directory_glob": 2,
+    "stale_parts": [
+      "2020_p001.parquet"
+    ],
+    "missing_key_input": 2,
+    "missing_key_kept": 1,
+    "marked_duplicate": 1,
+    "second_source_close": 20,
+    "second_source_turnover": 2000,
+    "stored_close": 2000.0,
+    "stored_turnover": 20.0
+  },
+  "account_and_stream": {
+    "target_visible_without_receivable": true,
+    "target_visible_with_receivable": false,
+    "global_busy": true,
+    "running_chats_in_status_stream": 0
+  }
+}

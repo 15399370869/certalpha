@@ -1,0 +1,113 @@
+{
+  "version": "pku-dl-v1",
+  "created": "2026-10-08",
+  "ruling_ref": "docs/裁定台账_D3并行启动_20261008.md",
+  "env": {
+    "python": "3.12.13 (uv cpython-3.12.13)",
+    "torch": "2.14.1+cpu",
+    "device": "cpu",
+    "device_note": "本机无 GPU (nvidia-smi 不存在), Kronos 与 AE 全部 CPU 推理",
+    "threads": 8,
+    "kronos_src": {
+      "path": "D:/Quantity Finance/ai挖掘因子/kronos_src",
+      "repo": "https://github.com/shiyu-coder/Kronos.git",
+      "commit": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+      "commit_date": "2026-04-13"
+    },
+    "model": {
+      "id": "NeoQuasar/Kronos-small",
+      "params": "24.7M",
+      "context": 512,
+      "file": "kronos_weights/NeoQuasar--Kronos-small/model.safetensors",
+      "sha256": "b082dfcbd8e8c142a725c8bbb99781802f38fec81210e13479effb32b3c3e020",
+      "bytes": 98980656
+    },
+    "tokenizer": {
+      "id": "NeoQuasar/Kronos-Tokenizer-base",
+      "file": "kronos_weights/NeoQuasar--Kronos-Tokenizer-base/model.safetensors",
+      "sha256": "59d85f6af76a2c3b8240ea06cb21db4213b4eeca053f246b23e29cf832fc6bee",
+      "bytes": 15842368
+    },
+    "weights_manifest": "kronos_weights/WEIGHTS_MANIFEST.json",
+    "deps": {
+      "einops": "0.8.1",
+      "safetensors": "0.6.2",
+      "huggingface_hub": "0.33.1",
+      "download_endpoint": "https://huggingface.co"
+    }
+  },
+  "scale_prereg": {
+    "pool": "静态池: 以 2019 年 (首个外折 train 段) 日均成交额排名取 top200 全 A 股票; 名单生成后登记 hash, 中途改池须重跑",
+    "anchor_freq_trading_days": 5,
+    "horizon_days": 5,
+    "lookback": 256,
+    "sample_count": 4,
+    "seed": 42,
+    "temperature": 1.0,
+    "top_p": 0.9,
+    "input_fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "amount"
+    ],
+    "input_source": "data/pku_csmar/panel_train/{open,high,low,close,vol,amount}.parquet (真实面板, 与 D2 同源)",
+    "latency_measured_s_per_anchor": 5.0,
+    "latency_note": "lookback=320/sample_count=4/threads=8 实测 5.0s; 200 票 x 272 锚 (每5交易日) 约 6-8h, 控规模后落盘",
+    "factors": {
+      "DL01_Kronos_Expected_Return": "mean_paths(pred_close[t+5]/close_anchor - 1)",
+      "DL02_Kronos_Dispersion": "std_paths(pred_close[t+5]/close_anchor - 1)",
+      "DL03_Kronos_Direction_Confidence": "share_paths(pred_close[t+5] > close_anchor)",
+      "DL04_Kronos_Risk_Adjusted_Return": "DL01 / DL02 (DL02 == 0 -> NaN)"
+    }
+  },
+  "must_tests_status": {
+    "same_seed_same_input_identical": "PASS (冒烟 TEST1)",
+    "future_data_mutation_no_effect_on_anchor": "PASS (冒烟 TEST2, 管线切片断言)",
+    "truncated_panel_common_anchor_consistency": "待正式跑批 (冒烟已同名窗口重算一致)",
+    "input_fields_and_date_range_logged": "PASS (冒烟打印 anchor/lookback/字段)",
+    "mock_backend_excluded_from_report": "PASS (全程真实权重, 无 Mock 分支)",
+    "compare_with_momentum_and_volatility": "待正式跑批 (拟用 ret_20 / rv_20 做对照)"
+  },
+  "smoke": {
+    "script": "scripts/pku_kronos_smoke.py",
+    "log": "certalpha_runs/pku_dl/kronos_smoke/smoke.log",
+    "result": "ALL PASS",
+    "elapsed_s": 24.1,
+    "status": "工程试跑 (排雷), 产物不进正式报告"
+  },
+  "route_b_fallback": {
+    "script": "scripts/pku_ae.py",
+    "structure": "51 -> 32 -> 8 -> 4 (encoder), decoder 镜像, MSE",
+    "input_families": [
+      "mom",
+      "kbar",
+      "pv",
+      "risk",
+      "liq"
+    ],
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "status": "脚本已就绪并编译通过 (未跑), 触发条件见 switch_rule"
+  },
+  "switch_rule": {
+    "deadline": "2026-10-10 12:00",
+    "rule": "Kronos 未产出非 Mock 因子矩阵 -> 立即切路线 B (scripts/pku_ae.py), 不再排查 Kronos 环境"
+  },
+  "open_items": [
+    "正式跑批脚本 pku_kronos_run.py (批量锚点 + 4因子落盘 + 必做测试3/6) 待写",
+    "静态池 top200 名单生成与登记",
+    "DL 因子进 B2 腿前须过 RankIC/相关性预筛"
+  ],
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

@@ -1,0 +1,63 @@
+﻿# 运行垃圾与产物 — 永不入库 (R23-E0)
+__pycache__/
+*.pyc
+catboost_info/
+*.log
+# S1: 合成证据包内日志为受 manifest 绑定的只读证据, 须随包入库 (E3 可移植性)
+!docs/evidence/**/*.log
+*.zip
+tests/_smoke_data/
+tests/_locks_sandbox/
+.venv/
+.hermes/
+.runtime/
+
+# 运行态状态文件与临时 sha 记录 (第5项冻结: 只冻结代码/协议/测试)
+scripts/*.status
+scripts/*.wd_reported
+sha_round2.txt
+
+# ── 运行产物分类 (审计2026-10-11 P1) ─────────────────────────────────────────
+# 临时目录
+Temp/
+# 运行产物中的二进制数据大件一律不入库; json/jsonl 与控制件 (CAMPAIGN_PINS/
+# CAMPAIGN_STATUS/报告) 保持可入库, 对外交付边界由受跟踪的 docs/runs_index.json
+# 指向 — 报告引用任何 run 必须经该 index, 不得按目录名猜测。
+certalpha_runs/**/*.parquet
+certalpha_runs/**/*.npy
+certalpha_runs/**/*.npz
+certalpha_runs/**/*.pkl
+certalpha_runs/**/*.bin
+certalpha_runs/**/*.h5
+# Local cross-encoder weights are a runtime cache, not corpus or source.
+certalpha_runs/rag_nli_model/
+certalpha_runs/rag_index_v1/
+certalpha_runs/rag_models_v3/
+certalpha_runs/rag_phase3/
+certalpha_runs/rag_phase4/
+certalpha_runs/rag_phase5/
+
+# Private implementation hints and ephemeral worker data
+certalpha_runs/implementation_repairs_v1.sqlite*
+certalpha_runs/costeer_tmp/
+certalpha_runs/spill/
+
+# ── 发布整理 (2026-12-21) ────────────────────────────────────────────────
+# pytest 临时联接目录: 会造成目录递归死循环, 必须排除
+.pytest_tmp*/
+.test_tmp*/
+.pytest_cache/
+# 备份 / 临时工作目录
+*backup*/
+.wfa_*/
+.ppr_*/
+.ar-v1-*/
+.ashare-v4-*/
+# 授权原始与派生数据 (>50MB, 且为 CSMAR 授权数据, 不入库; 构建步骤见 README.pdf)
+data_wind/
+# 运行产物大件 (只入清单与校验和)
+certalpha_runs/**/*.sqlite*
+certalpha_runs/**/*.db
+certalpha_runs/**/*.duckdb
+outputs/
+webapp-ui/node_modules/

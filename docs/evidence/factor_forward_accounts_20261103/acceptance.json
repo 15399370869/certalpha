@@ -1,0 +1,28 @@
+{
+  "campaign": "campaign_v3",
+  "runtime": "runtime_v3",
+  "contract_sha256": "9cb078add7120410fc2fe22f9a82315a85093f2f1fc11e7e07f80813fdf0ea56",
+  "first_signal_date": "2026-11-03",
+  "first_possible_execution_date": "2026-11-04",
+  "automation_id": "455",
+  "schedule": "Weekdays 18:30 Asia/Singapore",
+  "account_count": 455,
+  "signals_recorded": 0,
+  "settlements_recorded": 0,
+  "status": "WAITING_AFTER_CLOSE",
+  "tests_unique_passed": 52,
+  "formula_checks": {
+    "synthetic_only": true,
+    "computed": 443,
+    "insufficient_signal": 12,
+    "formula_errors": 0
+  },
+  "input_pipeline_status": "FULL_MARKET_QUALIFIED_BUNDLE_NOT_YET_AVAILABLE",
+  "formal_delta_u": null,
+  "live_trading_authorized": false,
+  "frozen_files": 245,
+  "superseded_campaigns": [
+    "campaign",
+    "campaign_v2"
+  ]
+}

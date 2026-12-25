@@ -1,0 +1,18 @@
+{
+  "run": "d3_agent_real",
+  "id": "f_20260901_001",
+  "hypothesis": "过去5个交易日跌幅越大的A股股票，未来短期收益越高，体现短期横截面反转溢价。",
+  "expression": "rank(-ts_delta(close, 5))",
+  "state": "failed_prescreen",
+  "status": "rejected",
+  "rejection": {
+    "factor_id": "f_20260901_001",
+    "family": "reversal",
+    "reason_code": "prescreen",
+    "detail": "|RankIC|=0.0091 < 0.01",
+    "ts": "2026-09-01 13:43:04"
+  },
+  "next_change": null,
+  "source": "live_results.jsonl + rejection_log.jsonl",
+  "live_sha256": "685e3f31a82eeaf4258943b8191688c3cc0aa15b039390d35fed2698369f0b61"
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "certalpha.data-cross-validation-protocol/v1",
+  "protocol_id": "csmar_akshare_joinquant_cross_validation_v1",
+  "protocol_version": "1.0.0",
+  "status": "registered",
+  "purpose": "Use independent sources to audit the frozen CSMAR production data without allowing any secondary source to alter production values.",
+  "resolution_policy": "fail_closed_no_majority_vote",
+  "minimum_independent_upstreams": 2,
+  "minimum_vintage_evidence_upstreams": 1,
+  "sources": {
+    "CSMAR_LOCAL": {"upstream_provider": "CSMAR", "role": "production_primary", "usage": "validation_only", "authoritative": false},
+    "JOINQUANT_NATIVE": {"upstream_provider": "JQDATA", "role": "pit_secondary", "usage": "validation_only", "authoritative": false},
+    "JOINQUANT_GTA": {"upstream_provider": "CSMAR", "role": "same_upstream_transport", "usage": "validation_only", "authoritative": false},
+    "AKSHARE_EASTMONEY": {"upstream_provider": "EASTMONEY", "role": "open_anomaly_detector", "usage": "validation_only", "authoritative": false},
+    "AKSHARE_SINA": {"upstream_provider": "SINA", "role": "open_anomaly_detector", "usage": "validation_only", "authoritative": false},
+    "AKSHARE_SSE": {"upstream_provider": "SSE", "role": "exchange_anchor", "usage": "validation_only", "authoritative": true},
+    "AKSHARE_SZSE": {"upstream_provider": "SZSE", "role": "exchange_anchor", "usage": "validation_only", "authoritative": true},
+    "OFFICIAL_FILING": {"upstream_provider": "ISSUER_OR_EXCHANGE_FILING", "role": "filing_anchor", "usage": "validation_only", "authoritative": true},
+    "OFFICIAL_INDEX_NOTICE": {"upstream_provider": "INDEX_PROVIDER", "role": "index_anchor", "usage": "validation_only", "authoritative": true}
+  },
+  "vintage_evidence_kinds": ["none", "current_query", "contemporaneous_snapshot", "vendor_revision_archive", "official_filing"],
+  "accepted_historical_vintage_evidence": ["contemporaneous_snapshot", "vendor_revision_archive", "official_filing"],
+  "fields": {
+    "open": {"comparison": "numeric", "unit": "CNY_PER_SHARE", "atol": 0.005, "rtol": 1e-10},
+    "high": {"comparison": "numeric", "unit": "CNY_PER_SHARE", "atol": 0.005, "rtol": 1e-10},
+    "low": {"comparison": "numeric", "unit": "CNY_PER_SHARE", "atol": 0.005, "rtol": 1e-10},
+    "close": {"comparison": "numeric", "unit": "CNY_PER_SHARE", "atol": 0.005, "rtol": 1e-10},
+    "pre_close": {"comparison": "numeric", "unit": "CNY_PER_SHARE", "atol": 0.005, "rtol": 1e-10},
+    "volume": {"comparison": "numeric", "unit": "SHARE", "atol": 99.0, "rtol": 1e-10},
+    "amount": {"comparison": "numeric", "unit": "CNY", "atol": 1.0, "rtol": 1e-10},
+    "adjustment_factor": {"comparison": "numeric", "unit": "RATIO", "atol": 1e-10, "rtol": 1e-10},
+    "universe_member": {"comparison": "exact", "unit": "BOOLEAN"},
+    "is_listed": {"comparison": "exact", "unit": "BOOLEAN"},
+    "is_st": {"comparison": "exact", "unit": "BOOLEAN"},
+    "is_suspended": {"comparison": "exact", "unit": "BOOLEAN"},
+    "limit_status": {"comparison": "exact", "unit": "ENUM"},
+    "industry": {"comparison": "exact", "unit": "CLASSIFICATION_CODE"},
+    "announcement_date": {"comparison": "exact", "unit": "ISO_DATE"},
+    "net_profit": {"comparison": "numeric", "unit": "CNY", "atol": 0.01, "rtol": 1e-10},
+    "operating_revenue": {"comparison": "numeric", "unit": "CNY", "atol": 0.01, "rtol": 1e-10},
+    "total_assets": {"comparison": "numeric", "unit": "CNY", "atol": 0.01, "rtol": 1e-10}
+  },
+  "production_boundary": {
+    "production_source": "CSMAR_LOCAL",
+    "secondary_source_usage": "validation_only",
+    "secondary_values_may_replace_production": false,
+    "disagreement_action": "quarantine_and_require_authoritative_resolution",
+    "joinquant_gta_independent_from_csmar": false
+  },
+  "claim_boundary": "Cross-source agreement establishes only the registered fields, dates, securities and snapshots supplied to a report. Current queries are not historical-vintage proof unless accompanied by accepted immutable vintage evidence."
+}

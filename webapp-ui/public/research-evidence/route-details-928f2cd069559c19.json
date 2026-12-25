@@ -1,0 +1,728 @@
+{
+ "llm": [
+  {
+   "factor_id": "llm_00",
+   "expression": "rank(ts_mean(delay(close, 5), 20) / ts_std(close, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00016,
+   "icir": 0.0007
+  },
+  {
+   "factor_id": "llm_01",
+   "expression": "rank(delay(close, 1) / ts_mean(delay(close, 1), 5) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00695,
+   "icir": -0.0368
+  },
+  {
+   "factor_id": "llm_02",
+   "expression": "rank(ts_delta(close, 5) * ts_mean(delay(close, 1) / delay(close, 2) - 1, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00039,
+   "icir": 0.0024
+  },
+  {
+   "factor_id": "llm_03",
+   "expression": "rank(ts_delta(rank(delay(close, 5) / ts_std(close, 60)), 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00489,
+   "icir": -0.0412
+  },
+  {
+   "factor_id": "llm_04",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00085,
+   "icir": 0.0038
+  },
+  {
+   "factor_id": "llm_05",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 20) * (delay(close, 1) / delay(close, 2) - 1))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00463,
+   "icir": 0.0256
+  },
+  {
+   "factor_id": "llm_06",
+   "expression": "rank(corr(delay(close, 1) / delay(close, 2) - 1, ts_delta(close, 1) / delay(close, 1), 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00644,
+   "icir": 0.0513
+  },
+  {
+   "factor_id": "llm_07",
+   "expression": "rank(corr(ts_delta(close, 1) / delay(close, 1), rank(ts_std(close, 20)), 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00409,
+   "icir": -0.0435
+  },
+  {
+   "factor_id": "llm_08",
+   "expression": "rank(ts_mean(delay(close, 1) / delay(close, 2) - 1, 5) / ts_std(ts_delta(close, 1), 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00588,
+   "icir": 0.0358
+  },
+  {
+   "factor_id": "llm_09",
+   "expression": "rank(ts_mean(delay(close, 5), 60) / delay(close, 5) - 1)",
+   "status": "needs_revision",
+   "pre_passed": true,
+   "mean_rankic": 0.01467,
+   "icir": 0.0657
+  },
+  {
+   "factor_id": "llm_10",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 20) * (1 - ts_mean(delay(close, 1) / delay(close, 2) - 1, 5)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.0008,
+   "icir": 0.0035
+  },
+  {
+   "factor_id": "llm_11",
+   "expression": "rank(ts_mean(delay(close, 1) / delay(close, 2) - 1, 5) - ts_std(delay(close, 1) / delay(close, 2) - 1, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00234,
+   "icir": 0.0094
+  },
+  {
+   "factor_id": "llm_12",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 20) * (ts_mean(delay(close, 1) / delay(close, 2) - 1, 5) - ts_std(ts_delta(close, 1), 20)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00081,
+   "icir": -0.0036
+  },
+  {
+   "factor_id": "llm_13",
+   "expression": "rank(ts_mean(delay(close, 1) / delay(close, 2) - 1, 5) / ts_std(ts_delta(close, 1), 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00588,
+   "icir": 0.0358
+  },
+  {
+   "factor_id": "llm_14",
+   "expression": "rank(-corr(ts_delta(close, 1), ts_delta(close, 20), 10))",
+   "status": "needs_revision",
+   "pre_passed": true,
+   "mean_rankic": 0.01117,
+   "icir": 0.0901
+  },
+  {
+   "factor_id": "llm_15",
+   "expression": "rank(-ts_mean(ts_delta(close, 1) / delay(close, 1) - 1, 20) / ts_std(close, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00147,
+   "icir": -0.0066
+  },
+  {
+   "factor_id": "llm_16",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 5) * (delay(close, 5) / ts_max(delay(close, 5), 60) - 1))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": null,
+   "icir": null
+  },
+  {
+   "factor_id": "llm_17",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 10) / ts_std(ts_delta(close, 1), 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00512,
+   "icir": 0.0343
+  },
+  {
+   "factor_id": "llm_18",
+   "expression": "rank(-ts_std(ts_delta(close,1),20) * (delay(close,1)/delay(close,2)-1))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00463,
+   "icir": 0.0256
+  },
+  {
+   "factor_id": "llm_19",
+   "expression": "rank(ts_mean(delay(close, 1) / delay(close, 2) - 1, 5) / ts_std(ts_delta(close, 1), 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00588,
+   "icir": 0.0358
+  },
+  {
+   "factor_id": "llm_20",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 20) * (delay(close, 1) / delay(close, 2) - 1))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00463,
+   "icir": 0.0256
+  },
+  {
+   "factor_id": "llm_21",
+   "expression": "rank(-corr(ts_std(ts_delta(close, 1), 5), ts_std(ts_delta(close, 1), 20), 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00027,
+   "icir": -0.0028
+  },
+  {
+   "factor_id": "llm_22",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 5) / ts_std(ts_delta(close, 1), 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.0049,
+   "icir": 0.0353
+  },
+  {
+   "factor_id": "llm_23",
+   "expression": "rank(-(ts_mean(close, 20) / ts_mean(close, 5)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00674,
+   "icir": -0.0331
+  },
+  {
+   "factor_id": "llm_24",
+   "expression": "rank(-corr(ts_delta(close, 5), ts_std(ts_delta(close, 1), 20), 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00129,
+   "icir": -0.0104
+  },
+  {
+   "factor_id": "llm_25",
+   "expression": "rank(-corr(ts_std(ts_delta(close, 1), 5), ts_delta(close, 20), 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00325,
+   "icir": 0.0306
+  },
+  {
+   "factor_id": "llm_26",
+   "expression": "rank(-(ts_std(ts_delta(close, 1), 5) / ts_std(ts_delta(close, 1), 60)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.0049,
+   "icir": 0.0353
+  },
+  {
+   "factor_id": "llm_27",
+   "expression": "rank(-ts_std(ts_delta(close, 1), 20) * (delay(close, 1) / delay(close, 2) - 1))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00463,
+   "icir": 0.0256
+  },
+  {
+   "factor_id": "llm_28",
+   "expression": "rank(ts_mean(ts_delta(close, 5), 10) / ts_std(ts_delta(close, 5), 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00275,
+   "icir": 0.0147
+  },
+  {
+   "factor_id": "llm_29",
+   "expression": "rank(-(ts_std(ts_delta(close, 1), 5) / ts_std(ts_delta(close, 1), 60)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.0049,
+   "icir": 0.0353
+  }
+ ],
+ "random_dsl": [
+  {
+   "factor_id": "rnd_00",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00832,
+   "icir": 0.0301
+  },
+  {
+   "factor_id": "rnd_01",
+   "expression": "rank(ts_std(close, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00193,
+   "icir": -0.0088
+  },
+  {
+   "factor_id": "rnd_02",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01319,
+   "icir": 0.0443
+  },
+  {
+   "factor_id": "rnd_03",
+   "expression": "rank(ts_delta(close, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00736,
+   "icir": -0.0354
+  },
+  {
+   "factor_id": "rnd_04",
+   "expression": "rank(-(close / delay(close, 10) - 1))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00504,
+   "icir": 0.0257
+  },
+  {
+   "factor_id": "rnd_05",
+   "expression": "rank(ts_delta(close, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00748,
+   "icir": -0.0433
+  },
+  {
+   "factor_id": "rnd_06",
+   "expression": "rank(volume / ts_mean(volume, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00268,
+   "icir": 0.0216
+  },
+  {
+   "factor_id": "rnd_07",
+   "expression": "rank(volume / ts_mean(volume, 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00431,
+   "icir": 0.0337
+  },
+  {
+   "factor_id": "rnd_08",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01319,
+   "icir": 0.0443
+  },
+  {
+   "factor_id": "rnd_09",
+   "expression": "rank(volume / ts_mean(volume, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00336,
+   "icir": -0.0236
+  },
+  {
+   "factor_id": "rnd_10",
+   "expression": "rank(ts_delta(close, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00748,
+   "icir": -0.0433
+  },
+  {
+   "factor_id": "rnd_11",
+   "expression": "rank(close) + rank(slp(close, 0.8))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00449,
+   "icir": 0.0351
+  },
+  {
+   "factor_id": "rnd_12",
+   "expression": "rank(corr(close, volume, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.02467,
+   "icir": -0.1545
+  },
+  {
+   "factor_id": "rnd_13",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01319,
+   "icir": 0.0443
+  },
+  {
+   "factor_id": "rnd_14",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01049,
+   "icir": 0.045
+  },
+  {
+   "factor_id": "rnd_15",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01319,
+   "icir": 0.0443
+  },
+  {
+   "factor_id": "rnd_16",
+   "expression": "rank(ts_delta(close, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00604,
+   "icir": -0.0322
+  },
+  {
+   "factor_id": "rnd_17",
+   "expression": "rank(close / ts_mean(close, 22) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00842,
+   "icir": -0.0414
+  },
+  {
+   "factor_id": "rnd_18",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01049,
+   "icir": 0.045
+  },
+  {
+   "factor_id": "rnd_19",
+   "expression": "rank(ts_std(close, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00193,
+   "icir": -0.0088
+  },
+  {
+   "factor_id": "rnd_20",
+   "expression": "rank(ts_delta(close, 21))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00637,
+   "icir": -0.0337
+  },
+  {
+   "factor_id": "rnd_21",
+   "expression": "rank(close) + rank(slp(close, 0.8))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00449,
+   "icir": 0.0351
+  },
+  {
+   "factor_id": "rnd_22",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01319,
+   "icir": 0.0443
+  },
+  {
+   "factor_id": "rnd_23",
+   "expression": "rank(-(volume / ts_mean(volume, 20)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00561,
+   "icir": -0.042
+  },
+  {
+   "factor_id": "rnd_24",
+   "expression": "rank(corr(close, volume, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.02467,
+   "icir": -0.1545
+  },
+  {
+   "factor_id": "rnd_25",
+   "expression": "rank(ts_mean(close, 10) / ts_std(close, 20) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00036,
+   "icir": 0.0015
+  },
+  {
+   "factor_id": "rnd_26",
+   "expression": "rank(ts_std(close, 10))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.0008,
+   "icir": -0.0037
+  },
+  {
+   "factor_id": "rnd_27",
+   "expression": "rank(close / ts_mean(close, 21) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00784,
+   "icir": -0.0388
+  },
+  {
+   "factor_id": "rnd_28",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01319,
+   "icir": 0.0443
+  },
+  {
+   "factor_id": "rnd_29",
+   "expression": "rank(close) - rank(delay(close, 21))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.01421,
+   "icir": -0.0846
+  }
+ ],
+ "template": [
+  {
+   "factor_id": "tpl_00",
+   "expression": "rank(close / delay(close, 5) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00841,
+   "icir": -0.0443
+  },
+  {
+   "factor_id": "tpl_01",
+   "expression": "rank(-(close / delay(close, 20) - 1))",
+   "status": "needs_revision",
+   "pre_passed": true,
+   "mean_rankic": 0.01063,
+   "icir": 0.0509
+  },
+  {
+   "factor_id": "tpl_02",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 20))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00832,
+   "icir": 0.0301
+  },
+  {
+   "factor_id": "tpl_03",
+   "expression": "rank(-(volume / ts_mean(volume, 21)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00512,
+   "icir": -0.0382
+  },
+  {
+   "factor_id": "tpl_04",
+   "expression": "rank(volume / ts_mean(volume, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00268,
+   "icir": 0.0216
+  },
+  {
+   "factor_id": "tpl_05",
+   "expression": "rank(close / ts_mean(close, 21) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00784,
+   "icir": -0.0388
+  },
+  {
+   "factor_id": "tpl_06",
+   "expression": "rank(-ts_std(close, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00014,
+   "icir": 0.0006
+  },
+  {
+   "factor_id": "tpl_07",
+   "expression": "rank(slp(close, 0.8))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00794,
+   "icir": 0.0425
+  },
+  {
+   "factor_id": "tpl_08",
+   "expression": "rank(close / delay(close, 22) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.01117,
+   "icir": -0.0529
+  },
+  {
+   "factor_id": "tpl_09",
+   "expression": "rank(-(close / delay(close, 20) - 1))",
+   "status": "needs_revision",
+   "pre_passed": true,
+   "mean_rankic": 0.01063,
+   "icir": 0.0509
+  },
+  {
+   "factor_id": "tpl_10",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 21))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00826,
+   "icir": 0.0297
+  },
+  {
+   "factor_id": "tpl_11",
+   "expression": "rank(-(volume / ts_mean(volume, 10)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00431,
+   "icir": -0.0337
+  },
+  {
+   "factor_id": "tpl_12",
+   "expression": "rank(volume / ts_mean(volume, 21))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00512,
+   "icir": 0.0382
+  },
+  {
+   "factor_id": "tpl_13",
+   "expression": "rank(close / ts_mean(close, 60) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.01573,
+   "icir": -0.0699
+  },
+  {
+   "factor_id": "tpl_14",
+   "expression": "rank(-ts_std(close, 21))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00166,
+   "icir": -0.0074
+  },
+  {
+   "factor_id": "tpl_15",
+   "expression": "rank(slp(close, 0.8))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00794,
+   "icir": 0.0425
+  },
+  {
+   "factor_id": "tpl_16",
+   "expression": "rank(close / delay(close, 60) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.0126,
+   "icir": -0.0547
+  },
+  {
+   "factor_id": "tpl_17",
+   "expression": "rank(-(close / delay(close, 20) - 1))",
+   "status": "needs_revision",
+   "pre_passed": true,
+   "mean_rankic": 0.01063,
+   "icir": 0.0509
+  },
+  {
+   "factor_id": "tpl_18",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 21))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00826,
+   "icir": 0.0297
+  },
+  {
+   "factor_id": "tpl_19",
+   "expression": "rank(-(volume / ts_mean(volume, 20)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00561,
+   "icir": -0.042
+  },
+  {
+   "factor_id": "tpl_20",
+   "expression": "rank(volume / ts_mean(volume, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00268,
+   "icir": 0.0216
+  },
+  {
+   "factor_id": "tpl_21",
+   "expression": "rank(close / ts_mean(close, 10) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00679,
+   "icir": -0.0352
+  },
+  {
+   "factor_id": "tpl_22",
+   "expression": "rank(-ts_std(close, 60))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00014,
+   "icir": 0.0006
+  },
+  {
+   "factor_id": "tpl_23",
+   "expression": "rank(slp(close, 0.8))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00794,
+   "icir": 0.0425
+  },
+  {
+   "factor_id": "tpl_24",
+   "expression": "rank(close / delay(close, 10) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00504,
+   "icir": -0.0257
+  },
+  {
+   "factor_id": "tpl_25",
+   "expression": "rank(-(close / delay(close, 21) - 1))",
+   "status": "needs_revision",
+   "pre_passed": true,
+   "mean_rankic": 0.01127,
+   "icir": 0.0536
+  },
+  {
+   "factor_id": "tpl_26",
+   "expression": "rank(-ts_std(close / delay(close, 1) - 1, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.01049,
+   "icir": 0.045
+  },
+  {
+   "factor_id": "tpl_27",
+   "expression": "rank(-(volume / ts_mean(volume, 5)))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00268,
+   "icir": -0.0216
+  },
+  {
+   "factor_id": "tpl_28",
+   "expression": "rank(volume / ts_mean(volume, 5))",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": 0.00268,
+   "icir": 0.0216
+  },
+  {
+   "factor_id": "tpl_29",
+   "expression": "rank(close / ts_mean(close, 21) - 1)",
+   "status": "rejected",
+   "pre_passed": false,
+   "mean_rankic": -0.00784,
+   "icir": -0.0388
+  }
+ ]
+}

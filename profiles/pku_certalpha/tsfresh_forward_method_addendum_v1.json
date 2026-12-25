@@ -1,0 +1,19 @@
+{
+  "schema": "certalpha.tsfresh-forward-method-addendum/v1",
+  "contract_id": "tsfresh_formula_stable_v1_forward_126d",
+  "parent_contract_sha256": "9611c39808d49b103096a93e513023c4c80b9949f9b7c83d6d2578a1d05747f5",
+  "registered_at_utc": "2026-10-23T16:12:11Z",
+  "registered_before_first_forward_date": true,
+  "status": "METHOD_FROZEN_AWAITING_FORWARD_DATA",
+  "daily_rankic": "Spearman across the same >=20 stocks with a finite prediction and complete close(t+5)/close(t)-1 label; no post-hoc dropping of any of the first 126 eligible dates",
+  "bootstrap": {
+    "method": "circular moving-block percentile bootstrap on paired daily RankIC differences",
+    "block_sessions": 20,
+    "draws": 9999,
+    "seed": 20261024,
+    "confidence": 0.95
+  },
+  "chronological_blocks": 6,
+  "failure_rule": "Any missing, nonfinite or unbound daily result is insufficient and consumes the one-shot attempt; no in-place repair using forward feedback.",
+  "claim_boundary": "This addendum fixes calculation details before the first forward date. It neither changes the registered five acceptance conditions nor supplies forward evidence."
+}

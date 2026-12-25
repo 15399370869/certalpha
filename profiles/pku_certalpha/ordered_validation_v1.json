@@ -1,0 +1,46 @@
+{
+  "id": "ordered_validation_v1",
+  "status": "FROZEN_DEVELOPMENT_DIAGNOSTIC",
+  "independent_confirmation": false,
+  "reason": "This development history was already inspected. New runs cannot restore its independence.",
+  "candidate": {
+    "past_sessions": 126,
+    "future_sessions": 63,
+    "label_horizon": 5,
+    "alpha": 1.0,
+    "top_k": 1,
+    "minimum_training_rows": 30,
+    "acceptance_signed_ic": 0.02,
+    "family_exclusion": true,
+    "random_baseline": "exact uniform selection expectation within the same family and episode",
+    "heuristic": "largest absolute historical IC",
+    "bootstrap_seed": 20261023,
+    "bootstrap_repetitions": 5000,
+    "bootstrap_block_episodes": 2,
+    "primary": "acceptance-rate uplift against random and heuristic; family results aggregated within each episode",
+    "diagnostic_pass": "both one-sided simultaneous lower bounds (2.5th bootstrap percentile each) exceed zero and at least 8 evaluation episodes"
+  },
+  "portfolio": {
+    "prediction_run": "certalpha_runs/dual_isolation_model/ridge_v2_20261023",
+    "universe": "all",
+    "top_n": 30,
+    "rebalance_days": 5,
+    "capital_cny": 1000000,
+    "participation_rate": 0.01,
+    "protocol_ref": "portfolio_execution@6.0.0",
+    "scope": "continuous chronological outer predictions; after-close signals, next-open execution; final mark-to-market, not guaranteed liquidation"
+  },
+  "pit": {
+    "universe": "all",
+    "start": "2022-01-04",
+    "cutoffs": ["2022-02-28", "2022-04-29"],
+    "full_end": "2022-06-30",
+    "asof_rule": "after_close",
+    "adjustment": "csmar_total_return",
+    "scope": "required portfolio fields, value and column-prefix checks; does not certify financial statements or the entire training pipeline"
+  },
+  "holdout": {
+    "execute": false,
+    "reason": "pending fresh evaluation cohort, scoped PIT closure, exposure audit and final strategy contract"
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "schema": "pku-certalpha-ml-protocol",
+  "version": "v1",
+  "frozen_at": "2026-10-07",
+  "frozen_by": "4天开发计划(10-07用户贴文) + 用户裁定A/A(2026-10-07)",
+  "status": "FROZEN",
+  "note": "北京复赛独立协议。复用旧赛题模型代码(pku_model_kernels)但不复用深圳结果; 本协议冻结后运行期内不修改; 任何变更须新版本号+台账记录。",
+  "data_source": {
+    "panel": "data/pku_csmar/panel_train/ (close/open/high/low/vol/amount/y_ret_1d + 涨跌停flag)",
+    "panel_range": "2018-01-02 → 2024-12-31 (1699 交易日)",
+    "features_R": "data/pku_csmar/features/ 67 个量价/波动/流动性特征",
+    "feature_discipline": "keep timeline / mask label / never fabricate return; 无 fillna/bfill/shift(-1)/centered/全期标准化 (feature_manifest.json 冻结)",
+    "fundamental": "P1 已完成 rp 双编码规范化+版本链+TTM(2026-10-07 回归全绿); 但按计划本轮主模型以量价为主, 基本面仅展示不入主结果; ROE/净利润年化 hack 已删除(由TTM取代)",
+    "sha256_16": {
+      "close.parquet": "0000188976b0e275",
+      "y_ret_1d.parquet": "61b0a45a3c3c8f2f",
+      "feature_manifest.json": "6493bed0cd73444e",
+      "labels/y_dev.61b0a45a.parquet": "d291ca70f54b6d9f"
+    }
+  },
+  "universe": {
+    "definition": "全A 4650 只 (panel 全列), tradable = feature_valid ∧ flag_limit_up==0 (pku_data.build_training_mask 官方口径)",
+    "zhongzheng1000": "NOT_APPLIED — 数据侧无 PIT 成分名单文件 (仅有指数行情 sh000852.csv 与另一套 akshare 面板); 按用户裁定A(2026-10-07) 采用全A+如实说明, 未做中证1000限定; 静态成分筛(前视)明确排除",
+    "user_ruling": "裁定A, 2026-10-07 (选项菜单原文见对话记录)"
+  },
+  "label": {
+    "primary": "y5_{i,t} = close_{i,t+5}/close_{i,t} - 1 (计划主标签 r_{t+1:t+5}, 收盘到收盘5日)",
+    "primary_formats": [
+      "连续收益 (回归/IC)",
+      "每日十档排序 decile (lambdarank relevance, 顶档gain按pku_model_kernels冻结实现)"
+    ],
+    "secondary": "y_ret_1d (1日, 现有 61b0a45a) 作对照口径, 不作主结果",
+    "construction_rule": "由 close 滚动构造, 只向前取未来5日收盘; NaN 绝不 fillna(0)/bfill — label_valid 排除 (pku_data 铁律); EMB=2 (标签评估窗 purge, y(t)用close(t+1)故边界前2日不入任何选择逻辑)",
+    "final_val_holdout": "2023-08-08 → 2024-12-31 保持 holdout 不动 (沿用深圳同源铁律, 用户裁定A 2026-10-07); OOF 主结果全部在 dev≤2023-08-07 内; holdout 本轮不打开",
+    "missing_audit": "14.45% NaN = pre_listing 94.8%/停牌 3.0%/退市 2.2% → MNAR, 只掩码不伪造"
+  },
+  "feature_sets": {
+    "R": "67 raw 量价/波动/流动性特征 (raw_names)",
+    "RA": "R + N_ALPHA 公式Alpha (factory/selected.json 的 top, 折内 select 阶段产出, 深圳同精神约30个)",
+    "ablation": "R vs RA 必须成对运行 (消融是第一天起的硬要求)"
+  },
+  "outer_folds": {
+    "definition": "4 个滚动时间外折, 全为交易日实算; dev_end=2023-08-07",
+    "folds": [
+      {
+        "fold": 1,
+        "train": "2018-01-02 → 2019-12-31 (487d)",
+        "val": "2020-01-02 → 2020-12-31 (243d)"
+      },
+      {
+        "fold": 2,
+        "train": "2018-01-02 → 2020-12-31 (730d)",
+        "val": "2021-01-04 → 2021-12-31 (243d)"
+      },
+      {
+        "fold": 3,
+        "train": "2018-01-02 → 2021-12-31 (973d)",
+        "val": "2022-01-04 → 2022-12-30 (242d)"
+      },
+      {
+        "fold": 4,
+        "train": "2018-01-02 → 2022-12-31 (1215d)",
+        "val": "2023-01-03 → 2023-08-07 (144d)"
+      }
+    ],
+    "constraints": {
+      "min_train_days": 450,
+      "min_val_days": 100,
+      "reason_min_train": "面板起点2018固定, OF1=487d 差深圳500校验13天 → 北京协议自定450并记录(非篡改深圳校验)"
+    },
+    "nesting": "每折: 训练段内层 60/40 mine/select 切分 + EMB=2 purge → 选型/选参冻结 → outer val 只评分一次",
+    "forbidden": [
+      "随机划分",
+      "outer test 参与调参/选模",
+      "跨折标签泄漏 (scope只收紧不放宽)"
+    ],
+    "alignment": "user ruling A, 2026-10-07"
+  },
+  "models": {
+    "matrix": [
+      {
+        "id": "M01",
+        "model": "ridge",
+        "featset": "R"
+      },
+      {
+        "id": "M02",
+        "model": "ridge",
+        "featset": "RA"
+      },
+      {
+        "id": "M03",
+        "model": "lgbm",
+        "featset": "R"
+      },
+      {
+        "id": "M04",
+        "model": "lgbm",
+        "featset": "RA"
+      },
+      {
+        "id": "M05",
+        "model": "lgbmr",
+        "featset": "R",
+        "note": "LightGBM LambdaRank; 默认池外, 须 --models 显式恢复"
+      },
+      {
+        "id": "M06",
+        "model": "lgbmr",
+        "featset": "RA"
+      },
+      {
+        "id": "M07",
+        "model": "cat",
+        "featset": "R",
+        "note": "CatBoost RMSE, 无早停(KNOWN_DIFFS: 早停缩回常数灾难)"
+      },
+      {
+        "id": "M08",
+        "model": "cat",
+        "featset": "RA"
+      },
+      {
+        "id": "M09",
+        "model": "catr",
+        "featset": "R",
+        "note": "CatBoost 排序; 默认池外须显式恢复"
+      },
+      {
+        "id": "M10",
+        "model": "catr",
+        "featset": "RA"
+      }
+    ],
+    "compute_fallback": "算力不足时保底6组: ridge_R/RA, lgbm_R/RA, catr_R/RA (线性+非线性回归+排序学习+消融全覆盖)",
+    "trial_discipline": {
+      "per_model_configs": "1 主配置 + 1 保守对照 (共≤2 trials/模型)",
+      "seed": "固定 (pku_determinism 冻结实现)",
+      "threads": "固定",
+      "early_stop": "仅训练折内 (lgbm/lgbmr), cat 无早停 (已知裁决)",
+      "outer_test": "只评分一次, 不看 outer test 调参",
+      "trial_ledger": "每次试验写入 trial ledger, 超预算即拒绝"
+    },
+    "budget": {
+      "max_total_trials": 20,
+      "max_per_model": 2
+    }
+  },
+  "selection_rule": {
+    "formula": "Score = MeanRankIC - 0.5*FoldStd - 0.02*MeanDailyTurnover - 0.5*max(0, -WorstFoldRankIC)",
+    "lambdas": {
+      "lambda1_foldstd": 0.5,
+      "lambda2_turnover": 0.02,
+      "lambda3_worstfold": 0.5
+    },
+    "lambda_rationale": "RankIC 量级 0.03-0.08; 惩罚项保持同量级不淹没主信号; 系数为预注册值, 运行后不改",
+    "secondary_checks": [
+      "多数外折方向一致",
+      "最差折不过度恶化",
+      "换手可接受",
+      "RA增量稳定",
+      "与已有公式因子相关性不过高"
+    ],
+    "frozen": "2026-10-07, 选择在第二日运行前即已冻结"
+  },
+  "primary_metrics": [
+    "OOF RankIC",
+    "OOF ICIR",
+    "最差折 RankIC",
+    "正RankIC日占比",
+    "覆盖率",
+    "换手",
+    "成本后Sharpe",
+    "最大回撤"
+  ],
+  "oof_output": {
+    "columns": [
+      "date",
+      "code",
+      "outer_fold",
+      "prediction",
+      "prediction_rank",
+      "label",
+      "tradable"
+    ],
+    "summary": "model_oof_summary.csv (模型×特征集 × MeanRankIC/ICIR/正IC日占比/最差折/覆盖率/换手)"
+  },
+  "output": {
+    "root": "certalpha_runs/pku_ml/<experiment_id>/",
+    "layout": [
+      "protocol.json",
+      "feature_manifest.json",
+      "fold_manifest.json",
+      "model_manifest.json",
+      "predictions/",
+      "metrics/",
+      "models/",
+      "logs/"
+    ],
+    "forbidden_write": "data/pku_csmar/ml/ (旧赛题生产账本, 禁止触碰)"
+  },
+  "code_sha256_16": {
+    "certalpha/pku_model_kernels.py": "795a7b73f5b53bcf",
+    "scripts/pku_factor_validation.py": "c9d161fc91216d4e",
+    "certalpha/pku_data.py": "57bfa8bccf749e29"
+  },
+  "daily_stopping_conditions": {
+    "D1_1008": "正式回归全绿(已完成: 107/1856@21df1e7) + 本协议冻结 + 数据/标签/外折/特征清单固定",
+    "D2_1009": "ML OOF 落盘 + R/RA 消融完成 + 代表模型冻结; 之后不再改模型参数",
+    "D3_1010": "真实DL结果落盘 + 组合和成本完成 + 代表运行证据包完成; 之后不再重跑模型",
+    "D4_1011": "网页可操作 + PDF/PPT/视频完成 + 部署包干净目录启动成功",
+    "D5_1012": "只终检与上传, 不新增功能"
+  },
+  "out_of_scope": [
+    "多市场",
+    "GNN",
+    "RL",
+    "GAN",
+    "多AE架构",
+    "大规模Optuna",
+    "聚宽生产级逐日适配",
+    "全量实时行情",
+    "云端部署",
+    "完整TTM重构作主实验(已完成可展示)"
+  ],
+  "baseline_state_at_freeze": {
+    "formal_regression": "107 files / 1856 cases all pass (HEAD 21df1e7, inventory sealed adacc9e)",
+    "preflight": "FORMAL-PREFLIGHT-PASS (2026-10-07 16:42, HEAD e01b203)",
+    "repo_head_at_freeze": "e01b203"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

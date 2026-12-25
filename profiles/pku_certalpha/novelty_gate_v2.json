@@ -1,0 +1,351 @@
+{
+  "schema_version": "certalpha-novelty-calibration/1.1.0",
+  "gate_version": "output-novelty-gate@1.1.0",
+  "seed": 20261023,
+  "n_dates": 80,
+  "n_stocks": 120,
+  "synthetic_signal_verification": {
+    "label_construction": "injected_signal + independent_gaussian_noise(scale=0.5)",
+    "mean_daily_rankic": 0.9081980519480517,
+    "minimum_required_rankic": 0.2,
+    "status": "verified_positive_control"
+  },
+  "controls": [
+    {
+      "control": "exact_duplicate",
+      "expected": "duplicate",
+      "novelty": 0.0
+    },
+    {
+      "control": "affine_rank_duplicate",
+      "expected": "duplicate",
+      "novelty": 0.0
+    },
+    {
+      "control": "small_parameter_proxy",
+      "expected": "duplicate",
+      "novelty": 0.0009250642405721488
+    },
+    {
+      "control": "random_noise",
+      "expected": "novel",
+      "novelty": 0.9326445412875894
+    },
+    {
+      "control": "synthetic_true_signal",
+      "expected": "novel",
+      "novelty": 0.9247901764011389
+    }
+  ],
+  "threshold_grid": [
+    {
+      "threshold": 0.01,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.02,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.03,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.04,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.05,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.06,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.07,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.08,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.09,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.1,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.11,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.12,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.13,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.14,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.15,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.16,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.17,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.18,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.19,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.2,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.21,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.22,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.23,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.24,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.25,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.26,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.27,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.28,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.29,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.3,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.31,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.32,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.33,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.34,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.35,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.36,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.37,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.38,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.39,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.4,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.41,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.42,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.43,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.44,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.45,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.46,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.47,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.48,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.49,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    },
+    {
+      "threshold": 0.5,
+      "false_kill_rate": 0.0,
+      "duplicate_pass_rate": 0.0,
+      "total_errors": 0
+    }
+  ],
+  "selected": {
+    "threshold": 0.15,
+    "false_kill_rate": 0.0,
+    "duplicate_pass_rate": 0.0,
+    "total_errors": 0
+  },
+  "decision_rule": "pass when novelty >= threshold; insufficient stays insufficient",
+  "claim_boundary": "Calibration tests duplicate detection mechanics on answer-known synthetic controls. It does not prove a factor has predictive value.",
+  "calibration_sha256": "ecbc3e5d6b28d6e6e647379dfc7c863fe7bda178f7282e844727778bd8417a3e"
+}

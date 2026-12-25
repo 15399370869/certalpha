@@ -1,0 +1,989 @@
+{
+  "title": "101 Formulaic Alphas",
+  "version": "1601.00991v3",
+  "url": "https://arxiv.org/pdf/1601.00991v3",
+  "available_at": "2016-03-19T00:00:00+00:00",
+  "sha256": "1f9c21afe32dcb3ee77b31548acdaea00451fbfa1c0ee10c907867bcc736fce9",
+  "rows": [
+    {
+      "number": 1,
+      "page": 8,
+      "source_hash": "66721069238a6d1e3114b4ee6cffbf735e2c75d9859cc38717940831d384f3e4",
+      "reason": "负数幂符号约定待核"
+    },
+    {
+      "number": 2,
+      "page": 8,
+      "source_hash": "834e25cb5a7ca8b5a1215afa14d96f0b0d14c79d95f68504a66eb547e9f72222",
+      "expression": "-1 * corr(rank(ts_delta(log(volume), 2)), rank((close - open) / open), 6)",
+      "fields": [
+        "close",
+        "open",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 3,
+      "page": 8,
+      "source_hash": "dd3bb91bd653eb4c29cd7813c79b7ae38047cc7d19613497c682d1125a4791e9",
+      "expression": "-1 * corr(rank(open), rank(volume), 10)",
+      "fields": [
+        "open",
+        "volume"
+      ]
+    },
+    {
+      "number": 4,
+      "page": 8,
+      "source_hash": "0d04948d85824b4caa073f40a9a3b2beebfb61cbc6b349d340374f422593e0ae",
+      "expression": "-1 * ts_rank(rank(low), 9)",
+      "fields": [
+        "low"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 5,
+      "page": 8,
+      "source_hash": "e110a85391619ef3c415293f9afe988ce9c0d90cf36844442aa037cd41432906",
+      "expression": "rank(open - ts_sum(vwap, 10) / 10) * (-1 * abs(rank(close - vwap)))",
+      "fields": [
+        "close",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 6,
+      "page": 8,
+      "source_hash": "1ba029d10ca79591d958a760b0f34819875742ec40cf685ee4612a4fd5f0ee1f",
+      "expression": "-1 * corr(open, volume, 10)",
+      "fields": [
+        "open",
+        "volume"
+      ]
+    },
+    {
+      "number": 7,
+      "page": 8,
+      "source_hash": "5eddf0123e39b4ab38a656c0ba49d426ca81d977a2aa12ed76566911543f60cb",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 8,
+      "page": 9,
+      "source_hash": "69e68503e755c64cbc0d73bf3d33285ea6a1ad34b0671b33d6ed6c946e190a9e",
+      "expression": "-1 * rank(ts_sum(open, 5) * ts_sum(returns, 5) - delay(ts_sum(open, 5) * ts_sum(returns, 5), 10))",
+      "fields": [
+        "close",
+        "open"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 9,
+      "page": 9,
+      "source_hash": "f4469d18eb86d300d6b63da26021b6efc0a93721299fc7f38cb4d3df4ae92c85",
+      "expression": "choose(0 < ts_min(ts_delta(close, 1), 5), ts_delta(close, 1), choose(ts_max(ts_delta(close, 1), 5) < 0, ts_delta(close, 1), -1 * ts_delta(close, 1)))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 10,
+      "page": 9,
+      "source_hash": "64c4e97b469b19fb78f0e448951c18c1f25ba1d36134d6aed3e2e60088c65006",
+      "expression": "rank(choose(0 < ts_min(ts_delta(close, 1), 4), ts_delta(close, 1), choose(ts_max(ts_delta(close, 1), 4) < 0, ts_delta(close, 1), -1 * ts_delta(close, 1))))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 11,
+      "page": 9,
+      "source_hash": "abeb14526fe882c18437390df2d565eae169d688bbde0093d8a3a1243eccc10a",
+      "expression": "(rank(ts_max(vwap - close, 3)) + rank(ts_min(vwap - close, 3))) * rank(ts_delta(volume, 3))",
+      "fields": [
+        "close",
+        "volume",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 12,
+      "page": 9,
+      "source_hash": "b80d0c465a535192a3f2127a9f9154d235b5cdca3f92d8bf78fb97240ddbeed6",
+      "expression": "sign(ts_delta(volume, 1)) * (-1 * ts_delta(close, 1))",
+      "fields": [
+        "close",
+        "volume"
+      ]
+    },
+    {
+      "number": 13,
+      "page": 9,
+      "source_hash": "5b28ccc392345d96b317b3ad3d60714f1813096854b2dd7b1d7013a853195849",
+      "expression": "-1 * rank(covariance(rank(close), rank(volume), 5))",
+      "fields": [
+        "close",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 14,
+      "page": 9,
+      "source_hash": "c5353e8750d327d7a3e9c75991924675c255e2c38eff422f1d107d7cc6aa7fe2",
+      "expression": "-1 * rank(ts_delta(returns, 3)) * corr(open, volume, 10)",
+      "fields": [
+        "close",
+        "open",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 15,
+      "page": 9,
+      "source_hash": "f247ed796f591ec067f6740bf9b8f0c5c8b411d6d865b892370bd35d4b7ab00d",
+      "expression": "-1 * ts_sum(rank(corr(rank(high), rank(volume), 3)), 3)",
+      "fields": [
+        "high",
+        "volume"
+      ]
+    },
+    {
+      "number": 16,
+      "page": 9,
+      "source_hash": "b5423f1f709a5260737f55c40480945641faec14ad07e6fef10c8d184939dd27",
+      "expression": "-1 * rank(covariance(rank(high), rank(volume), 5))",
+      "fields": [
+        "high",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 17,
+      "page": 9,
+      "source_hash": "2f0810aa15f08b3d8d0d43320a29c2eea77bb7dca79488c0e74da3f7f64ac23c",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 18,
+      "page": 9,
+      "source_hash": "679171111abd341f2f26b620ff1bdfacc06535058cbb70ef5424e992860b950f",
+      "expression": "-1 * rank(ts_std(abs(close - open), 5) + (close - open) + corr(close, open, 10))",
+      "fields": [
+        "close",
+        "open"
+      ]
+    },
+    {
+      "number": 19,
+      "page": 9,
+      "source_hash": "c3dc413aa01dae8ec8c9cf42ee9dd24e40a4805b7ea7a383896c8c82d09b36e9",
+      "expression": "-1 * sign(close - delay(close, 7) + ts_delta(close, 7)) * (1 + rank(1 + ts_sum(returns, 250)))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 20,
+      "page": 9,
+      "source_hash": "969cd56712e06f84e98b1124cefdc01fd7b5f27206e9d9cd03d26cbe910a9a9b",
+      "expression": "-1 * rank(open - delay(high, 1)) * rank(open - delay(close, 1)) * rank(open - delay(low, 1))",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "open"
+      ]
+    },
+    {
+      "number": 21,
+      "page": 9,
+      "source_hash": "738c9dcf1424d338ff17045d092377b811eb2e2fd0d4259652ff7cc6eeeceba4",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 22,
+      "page": 9,
+      "source_hash": "d3f8a0bcfdc60466ee8b81b869aaa8ac339395828c44a0420afd3750d65008e1",
+      "expression": "-1 * (ts_delta(corr(high, volume, 5), 5) * rank(ts_std(close, 20)))",
+      "fields": [
+        "close",
+        "high",
+        "volume"
+      ]
+    },
+    {
+      "number": 23,
+      "page": 9,
+      "source_hash": "69260cfeaa0f5b52b77c96edf9b1ec6aa48150ac3d7115abe5f7c246a7904620",
+      "expression": "choose(ts_sum(high, 20) / 20 < high, -1 * ts_delta(high, 2), 0)",
+      "fields": [
+        "high"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 24,
+      "page": 9,
+      "source_hash": "fa321480d415676942a9ffd094b3c04e3f1222960e727a933a356436edbe283f",
+      "expression": "choose(ts_delta(ts_sum(close, 100) / 100, 100) / delay(close, 100) < 0.05 or ts_delta(ts_sum(close, 100) / 100, 100) / delay(close, 100) == 0.05, -1 * (close - ts_min(close, 100)), -1 * ts_delta(close, 3))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 25,
+      "page": 10,
+      "source_hash": "92cbfc55a1bbcf6c3dd48a8cabcfc73fa38087aebecaff9107479e23985ca5a5",
+      "expression": "rank(-1 * returns * adv20 * vwap * (high - close))",
+      "fields": [
+        "amount",
+        "close",
+        "high",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 26,
+      "page": 10,
+      "source_hash": "8eba6ab8ef380a0fa9ea484c776b9e30e38d866ed058e1f2551ab27eeca44818",
+      "expression": "-1 * ts_max(corr(ts_rank(volume, 5), ts_rank(high, 5), 5), 3)",
+      "fields": [
+        "high",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 27,
+      "page": 10,
+      "source_hash": "195b20231f6bc3ecc84a1630f3512e37e65b8a359be10b052cec975e3720da9d",
+      "expression": "choose(0.5 < rank(ts_sum(corr(rank(volume), rank(vwap), 6), 2) / 2.0), -1 * 1, 1)",
+      "fields": [
+        "volume",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 28,
+      "page": 10,
+      "source_hash": "e7c7255689de6e1120ec6fb8afb3988a0fe2a16193b90d15d9ae523e32a31bb5",
+      "expression": "scale(corr(adv20, low, 5) + (high + low) / 2 - close)",
+      "fields": [
+        "amount",
+        "close",
+        "high",
+        "low"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 29,
+      "page": 10,
+      "source_hash": "5da1a9860a124852bdc52513c04d22d6cdbac0a18aa71ae25307a04198403a2e",
+      "expression": "ts_min(product(rank(rank(scale(log(ts_sum(ts_min(rank(rank(-1 * rank(ts_delta(close - 1, 5)))), 2), 1))))), 1), 5) + ts_rank(delay(-1 * returns, 6), 5)",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 30,
+      "page": 10,
+      "source_hash": "41ae4d546642b0c2f8412a508581e024ec97cbb7f697a5c1cdaffa4760853df9",
+      "expression": "(1.0 - rank(sign(close - delay(close, 1)) + sign(delay(close, 1) - delay(close, 2)) + sign(delay(close, 2) - delay(close, 3)))) * ts_sum(volume, 5) / ts_sum(volume, 20)",
+      "fields": [
+        "close",
+        "volume"
+      ]
+    },
+    {
+      "number": 31,
+      "page": 10,
+      "source_hash": "1919548b4bcb1bd90409b8bef31cc85edba3f653ddfbb8d946e3bf37e646d9b4",
+      "expression": "rank(rank(rank(decay_linear(-1 * rank(rank(ts_delta(close, 10))), 10)))) + rank(-1 * ts_delta(close, 3)) + sign(scale(corr(adv20, low, 12)))",
+      "fields": [
+        "amount",
+        "close",
+        "low"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 32,
+      "page": 10,
+      "source_hash": "4ed41c12503e256537f23a286b95496bf8c3fc73653d79b2e5c74eb8747610ae",
+      "expression": "scale(ts_sum(close, 7) / 7 - close) + 20 * scale(corr(vwap, delay(close, 5), 230))",
+      "fields": [
+        "close",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 33,
+      "page": 10,
+      "source_hash": "66581ce34c3ff2fcf6863dc8d9af6cbe6db6766e79a0593cebedcc685193c305",
+      "expression": "rank(-1 * (1 - open / close) ** 1)",
+      "fields": [
+        "close",
+        "open"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 34,
+      "page": 10,
+      "source_hash": "58555b9f59f768a677763f9ef5f40a647f278ac710bc651befbd41bc29bd3c1a",
+      "expression": "rank(1 - rank(ts_std(returns, 2) / ts_std(returns, 5)) + (1 - rank(ts_delta(close, 1))))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 35,
+      "page": 10,
+      "source_hash": "2a39e2f8bbafe7a4bc1209708fc3aae542b76430772f526d83d5e06fd3a727af",
+      "expression": "ts_rank(volume, 32) * (1 - ts_rank(close + high - low, 16)) * (1 - ts_rank(returns, 32))",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 36,
+      "page": 10,
+      "source_hash": "f4623af498e1f29da78ec14cc1c2121a921a76368de99c020077066c8875f428",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 37,
+      "page": 10,
+      "source_hash": "3d7e912a7347d1eac33174ffd62cea88c5e7a7a784a04a6170e57cf3031464cb",
+      "expression": "rank(corr(delay(open - close, 1), close, 200)) + rank(open - close)",
+      "fields": [
+        "close",
+        "open"
+      ]
+    },
+    {
+      "number": 38,
+      "page": 10,
+      "source_hash": "b96433dd6712527e874a59e28fd1a902bcb7e6cc70d7023d0fe4d9a1e68b2b91",
+      "expression": "-1 * rank(ts_rank(close, 10)) * rank(close / open)",
+      "fields": [
+        "close",
+        "open"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 39,
+      "page": 10,
+      "source_hash": "749add7c7602d18df84071e7dcbc8f2e381bcabe682eacf3623da19cdecb4db7",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 40,
+      "page": 10,
+      "source_hash": "f5e1473ed56bb271a09727b685a916aa38b789bc6c55defd9a8b40c44b70613b",
+      "expression": "-1 * rank(ts_std(high, 10)) * corr(high, volume, 10)",
+      "fields": [
+        "high",
+        "volume"
+      ]
+    },
+    {
+      "number": 41,
+      "page": 10,
+      "source_hash": "b9370e9d833280702b03f09c5835ea4548186eaf8171f1c7e964a1f248dbbd9e",
+      "expression": "(high * low) ** 0.5 - vwap",
+      "fields": [
+        "high",
+        "low",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 42,
+      "page": 10,
+      "source_hash": "810e30a213c9d15fcf136f62226e2bcd1f36a85ff2c130dc742f6667ddc2a71a",
+      "expression": "rank(vwap - close) / rank(vwap + close)",
+      "fields": [
+        "close",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 43,
+      "page": 10,
+      "source_hash": "00d23a650596f3c03383cb6461e965cd874a435813d16db150329dad2201eaea",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 44,
+      "page": 11,
+      "source_hash": "af40d9059e0c1312e91b59ef2f93e204b3ae238392ed589534833ea0e9a5e6b2",
+      "expression": "-1 * corr(high, rank(volume), 5)",
+      "fields": [
+        "high",
+        "volume"
+      ]
+    },
+    {
+      "number": 45,
+      "page": 11,
+      "source_hash": "74a8b5461db419d0f1104ec886b37009ad1e7e59f24de8a070c78e247f305cf7",
+      "expression": "-1 * (rank(ts_sum(delay(close, 5), 20) / 20) * corr(close, volume, 2) * rank(corr(ts_sum(close, 5), ts_sum(close, 20), 2)))",
+      "fields": [
+        "close",
+        "volume"
+      ]
+    },
+    {
+      "number": 46,
+      "page": 11,
+      "source_hash": "99b183390e37be2b86dd7f0576fcae19b073e050198d88a97fcb6d596fa82151",
+      "expression": "choose(0.25 < (delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10, -1 * 1, choose((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10 < 0, 1, -1 * 1 * (close - delay(close, 1))))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 47,
+      "page": 11,
+      "source_hash": "ef1ab89301338a6c8b6cfa0e3f34224c7c663f41dcd2d521ec0febadea0942ab",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 48,
+      "page": 11,
+      "source_hash": "1056c243c3ebdaef50fe14f1c67bcb1fd6d5dcf9cd2ae6e4461d5cf0fe2b74ac",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 49,
+      "page": 11,
+      "source_hash": "a6a35e9e68ddf6cac603953cae2d830fdd4aaa76eb389c8dd0f7ef0e3c983c9a",
+      "expression": "choose((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10 < -1 * 0.1, 1, -1 * 1 * (close - delay(close, 1)))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 50,
+      "page": 11,
+      "source_hash": "cc476feaca3a09b06cc18d8994e56a785f96db6cbba1771803afcd0785f6b83b",
+      "expression": "-1 * ts_max(rank(corr(rank(volume), rank(vwap), 5)), 5)",
+      "fields": [
+        "volume",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 51,
+      "page": 11,
+      "source_hash": "0c468fad972c801cab782586df1362120de51efdbddb9936b67364e3e9a7fe26",
+      "expression": "choose((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10 < -1 * 0.05, 1, -1 * 1 * (close - delay(close, 1)))",
+      "fields": [
+        "close"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 52,
+      "page": 11,
+      "source_hash": "2e108876d836f662ee3ee28babcb13c35a46acfd78535283568f04ae8949efc5",
+      "expression": "(-1 * ts_min(low, 5) + delay(ts_min(low, 5), 5)) * rank((ts_sum(returns, 240) - ts_sum(returns, 20)) / 220) * ts_rank(volume, 5)",
+      "fields": [
+        "close",
+        "low",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 53,
+      "page": 11,
+      "source_hash": "54da20f2b993345a34cdf306359f4b53b82b069e91d654de4b5dd67dfe947e07",
+      "expression": "-1 * ts_delta((close - low - (high - close)) / (close - low), 9)",
+      "fields": [
+        "close",
+        "high",
+        "low"
+      ]
+    },
+    {
+      "number": 54,
+      "page": 11,
+      "source_hash": "e2dae88acc9c3cf45363069bbbdd42f719c834aa4fe62ed05d13f7969fb6d664",
+      "expression": "-1 * ((low - close) * open ** 5) / ((low - high) * close ** 5)",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "open"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 55,
+      "page": 11,
+      "source_hash": "c9a4d87c44b372cb76243053ade237b396c876a325ebca962a8c9891c377ea57",
+      "expression": "-1 * corr(rank((close - ts_min(low, 12)) / (ts_max(high, 12) - ts_min(low, 12))), rank(volume), 6)",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "volume"
+      ]
+    },
+    {
+      "number": 56,
+      "page": 11,
+      "source_hash": "5d94864e2ca7c49c476b0391a01a1edf2402de2deb3c67114d062d913a2e26b2",
+      "reason": "缺少可核实字段"
+    },
+    {
+      "number": 57,
+      "page": 11,
+      "source_hash": "7f143d571c381017b5e351520828f98f3a6dcad2cad1bfa9159cfdeeb5811521",
+      "expression": "0 - 1 * ((close - vwap) / decay_linear(rank(ts_argmax(close, 30)), 2))",
+      "fields": [
+        "close",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 58,
+      "page": 11,
+      "source_hash": "7e48d7f2d4279d0c6dd0ce73d157e85b435570b2c987d6d3c60aab5c9ac1731a",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 59,
+      "page": 11,
+      "source_hash": "add77f7b76bae33a40de6882c7b01c8d842b2c368551e93a84b951c609753723",
+      "expression": "-1 * ts_rank(decay_linear(corr(by_industry(vwap * 0.728317 + vwap * (1 - 0.728317)), volume, 4), 16), 8)",
+      "fields": [
+        "industry",
+        "volume",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 60,
+      "page": 11,
+      "source_hash": "0a7c28f4d5a293023c5719e3bdd8bdae130e098caff63707137a6ddf729d9f37",
+      "expression": "0 - 1 * (2 * scale(rank((close - low - (high - close)) / (high - low) * volume)) - scale(rank(ts_argmax(close, 10))))",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "volume"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 61,
+      "page": 12,
+      "source_hash": "2f98c0c1eeeaa1a572de17067e28af2b624bf6ccaa392232bcda161f2d8fac49",
+      "expression": "rank(vwap - ts_min(vwap, 16)) < rank(corr(vwap, adv180, 17))",
+      "fields": [
+        "amount",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 62,
+      "page": 12,
+      "source_hash": "22c2fd0c1feaa2d5f5983f3d16f9f653548fe07eb3d4c190c50fadb8590164d1",
+      "expression": "(rank(corr(vwap, ts_sum(adv20, 22), 9)) < rank(rank(open) + rank(open) < rank((high + low) / 2) + rank(high))) * -1",
+      "fields": [
+        "amount",
+        "high",
+        "low",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 63,
+      "page": 12,
+      "source_hash": "82a4ced1b605dee2b3cfa13a0c43646fb95a6e817549bae5d288dd65b34fdecf",
+      "expression": "(rank(decay_linear(ts_delta(by_industry(close), 2), 8)) - rank(decay_linear(corr(vwap * 0.318108 + open * (1 - 0.318108), ts_sum(adv180, 37), 13), 12))) * -1",
+      "fields": [
+        "amount",
+        "close",
+        "industry",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 64,
+      "page": 12,
+      "source_hash": "2294caa880cbcc760142de57deddacecf62670b802608def18aebda018e79f64",
+      "expression": "(rank(corr(ts_sum(open * 0.178404 + low * (1 - 0.178404), 12), ts_sum(adv120, 12), 16)) < rank(ts_delta((high + low) / 2 * 0.178404 + vwap * (1 - 0.178404), 3))) * -1",
+      "fields": [
+        "amount",
+        "high",
+        "low",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 65,
+      "page": 12,
+      "source_hash": "cda73f49e67ea4a85dbf8786a6e628052f839baae16db5dc6b16a2c666509ab0",
+      "expression": "(rank(corr(open * 0.00817205 + vwap * (1 - 0.00817205), ts_sum(adv60, 8), 6)) < rank(open - ts_min(open, 13))) * -1",
+      "fields": [
+        "amount",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 66,
+      "page": 12,
+      "source_hash": "74a6fc19be294e6f86968ca27933e72cf65d246ce87b936e65c50d52de6cd0ec",
+      "expression": "(rank(decay_linear(ts_delta(vwap, 3), 7)) + ts_rank(decay_linear((low * 0.96633 + low * (1 - 0.96633) - vwap) / (open - (high + low) / 2), 11), 6)) * -1",
+      "fields": [
+        "high",
+        "low",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 67,
+      "page": 12,
+      "source_hash": "f4e115db104276a149d059f30ba514b3ed2fc38518227ca68bc299acf25b79f2",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 68,
+      "page": 12,
+      "source_hash": "e1e97b39de81225d22db3ff449c38e95393c0759274ae50a053db8b146b021f5",
+      "expression": "(ts_rank(corr(rank(high), rank(adv15), 8), 13) < rank(ts_delta(close * 0.518371 + low * (1 - 0.518371), 1))) * -1",
+      "fields": [
+        "amount",
+        "close",
+        "high",
+        "low"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 69,
+      "page": 12,
+      "source_hash": "b91b68dedfd508a44dbe9f418c76074c3846c6b94cf236bd844a98db6e877b7f",
+      "expression": "rank(ts_max(ts_delta(by_industry(vwap), 2), 4)) ** ts_rank(corr(close * 0.490655 + vwap * (1 - 0.490655), adv20, 4), 9) * -1",
+      "fields": [
+        "amount",
+        "close",
+        "industry",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 70,
+      "page": 12,
+      "source_hash": "648e3abfbceae971a03f2019e7c5f0e3637877148c35da266d666ec9a3df2a52",
+      "expression": "rank(ts_delta(vwap, 1)) ** ts_rank(corr(by_industry(close), adv50, 17), 17) * -1",
+      "fields": [
+        "amount",
+        "close",
+        "industry",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 71,
+      "page": 12,
+      "source_hash": "ebb1960e04935562682dff6e0092b276cd6784914160579a1fd49ce52193b371",
+      "reason": "窗口需为固定数值"
+    },
+    {
+      "number": 72,
+      "page": 12,
+      "source_hash": "56c0dc9484807e1c8f96378dc013e8d65d7665f76bd0365f1dc20c5a31be33c2",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 73,
+      "page": 12,
+      "source_hash": "324e05777a19f9cc5f91fa995e567f5d32e2e3c3ccc7edfad05f7addf491d63e",
+      "reason": "窗口需为固定数值"
+    },
+    {
+      "number": 74,
+      "page": 13,
+      "source_hash": "66f263ac82921897c9142440a877cdb106f6a84ed5312b2a8864c51ef80a31c0",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 75,
+      "page": 13,
+      "source_hash": "a2646908dcda4e82b2791af735565adc63d663f490d24ce9202f65551a7d8221",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 76,
+      "page": 13,
+      "source_hash": "c801d9b29f0e7f18d03b1be0b728885af15f0e35f25547f3ccf280cd552505fc",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 77,
+      "page": 13,
+      "source_hash": "3397e0600355b30a7d60918f5e3682f4488208779bb3331a57cc0ac19011ddda",
+      "reason": "窗口需为固定数值"
+    },
+    {
+      "number": 78,
+      "page": 13,
+      "source_hash": "1ab3769998f9b29a0bf596964f3085892a9671581cf4bbc7b83daf0c948bdc96",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 79,
+      "page": 13,
+      "source_hash": "3e5868f39d9127be9282038e3703c4f0fba7690ed9db6807a066d4a9967bd813",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 80,
+      "page": 13,
+      "source_hash": "ce0120e74c83f6c54b498513f7cb356a9bbb695a35c7976e8dc14442ce15af0b",
+      "expression": "rank(sign(ts_delta(by_industry(open * 0.868128 + high * (1 - 0.868128)), 4))) ** ts_rank(corr(high, adv10, 5), 5) * -1",
+      "fields": [
+        "amount",
+        "high",
+        "industry",
+        "open"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 81,
+      "page": 13,
+      "source_hash": "da0708720aa4123c26f8cea70f8adeb144f315c7de5dbe3d4975eb9c6ac8ea14",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 82,
+      "page": 13,
+      "source_hash": "59ffcdcd83ea5ff34b484ebe40f7053ceb1d82498ad50725f86fc691ac88fd50",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 83,
+      "page": 13,
+      "source_hash": "a3b7eb1be22eeb8737d2f9ad2e9236377c3c17b1b10014c9e78dcc1d4393b1ac",
+      "expression": "rank(delay((high - low) / (ts_sum(close, 5) / 5), 2)) * rank(rank(volume)) / ((high - low) / (ts_sum(close, 5) / 5) / (vwap - close))",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "volume",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 84,
+      "page": 13,
+      "source_hash": "67ea05963f216518e2c16fb71e9655b817a1db0deefbe85ef45832aad60ce095",
+      "reason": "负数幂符号约定待核"
+    },
+    {
+      "number": 85,
+      "page": 13,
+      "source_hash": "67d3ce5955253de93136654c4107ab45dd69c2c9b3698a471f5b67f562c12cf5",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 86,
+      "page": 13,
+      "source_hash": "4e998e54228ad27add2f6f8d743f36bece7f737bc97ccd6aac37b6b11dfeb365",
+      "expression": "(ts_rank(corr(close, ts_sum(adv20, 14), 6), 20) < rank(open + close - (vwap + open))) * -1",
+      "fields": [
+        "amount",
+        "close",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 87,
+      "page": 14,
+      "source_hash": "e306fbcad5e7eb41160424b73c8a82a26f4181a7decee3f1411149ed22b6f64b",
+      "reason": "窗口需为固定数值"
+    },
+    {
+      "number": 88,
+      "page": 14,
+      "source_hash": "c0a1baa2a4031c79305c84418d8a242599ea263cb8028e41e7fe5968ca22f385",
+      "reason": "窗口需为固定数值"
+    },
+    {
+      "number": 89,
+      "page": 14,
+      "source_hash": "4df2051e4df36d86072a98b86202f8441cc8dce335fa0255c22a4d1d2469186f",
+      "expression": "ts_rank(decay_linear(corr(low * 0.967285 + low * (1 - 0.967285), adv10, 6), 5), 3) - ts_rank(decay_linear(ts_delta(by_industry(vwap), 3), 10), 15)",
+      "fields": [
+        "amount",
+        "industry",
+        "low",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 90,
+      "page": 14,
+      "source_hash": "722aafeed6aa66524e904d9fb4be20792f298bd369d0ed6452faf01e5f58f6fb",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 91,
+      "page": 14,
+      "source_hash": "959be84cd903e73d0bdf782fedf187aca0f5fdaff3ec21ac652ab67f0a505d11",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 92,
+      "page": 14,
+      "source_hash": "93f9ad485f270bdb232b996aca7e0caeefc515fa35e8d5217e95ec9915b664fb",
+      "reason": "窗口需为固定数值"
+    },
+    {
+      "number": 93,
+      "page": 14,
+      "source_hash": "320f716b8a683895f6ea6f763784c2b1c4d9dc82fa138f158b4776292f585414",
+      "expression": "ts_rank(decay_linear(corr(by_industry(vwap), adv81, 17), 19), 7) / rank(decay_linear(ts_delta(close * 0.524434 + vwap * (1 - 0.524434), 2), 16))",
+      "fields": [
+        "amount",
+        "close",
+        "industry",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 94,
+      "page": 14,
+      "source_hash": "c9c67c6c29f1ea45457aa8e7b9ceb43b9f2c9fc44fc03bcd2ed8a113297353d4",
+      "expression": "rank(vwap - ts_min(vwap, 11)) ** ts_rank(corr(ts_rank(vwap, 19), ts_rank(adv60, 4), 18), 2) * -1",
+      "fields": [
+        "amount",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 95,
+      "page": 14,
+      "source_hash": "ebf7e785f7daafe5d9a2876f156c89d3996ea48456fc003fdc53cc04177a8de2",
+      "expression": "rank(open - ts_min(open, 12)) < ts_rank(rank(corr(ts_sum((high + low) / 2, 19), ts_sum(adv40, 19), 12)) ** 5, 11)",
+      "fields": [
+        "amount",
+        "high",
+        "low",
+        "open"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 96,
+      "page": 14,
+      "source_hash": "d77a8f1d647b08c1922ef7e8436da7a98cc89f7869301f5530e4bc3a31130965",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 97,
+      "page": 14,
+      "source_hash": "f00dc41f13216bec7c568dbc86efc60a692bf66389c592a97d5fa48ca4ad79b2",
+      "expression": "(rank(decay_linear(ts_delta(by_industry(low * 0.721001 + vwap * (1 - 0.721001)), 3), 20)) - ts_rank(decay_linear(ts_rank(corr(ts_rank(low, 7), ts_rank(adv60, 17), 4), 18), 15), 6)) * -1",
+      "fields": [
+        "amount",
+        "industry",
+        "low",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 98,
+      "page": 15,
+      "source_hash": "9b48d60514524ed265f5f3c671de3078ea4accfb2c9f6623f66641647a135aa0",
+      "expression": "rank(decay_linear(corr(vwap, ts_sum(adv5, 26), 4), 7)) - rank(decay_linear(ts_rank(ts_argmin(corr(rank(open), rank(adv15), 20), 8), 6), 8))",
+      "fields": [
+        "amount",
+        "open",
+        "vwap"
+      ],
+      "engine": "paper"
+    },
+    {
+      "number": 99,
+      "page": 15,
+      "source_hash": "b75aa7f49be2d7cff2556ef38ca80bcf62b169c4fcab4fbcba2a6bfa847f4c6c",
+      "reason": "成交金额与成交股数不可直接混用"
+    },
+    {
+      "number": 100,
+      "page": 15,
+      "source_hash": "a7f97d90d24cd3f1845b17fd1a6671a0483553c312edd42ab79d00abd87c7a12",
+      "reason": "行业层级无对应证据"
+    },
+    {
+      "number": 101,
+      "page": 15,
+      "source_hash": "42472f11262409fc154e27f84a96b7ae94ac30bf1ecf3127f422c990c04bc46d",
+      "expression": "(close - open) / (high - low + 0.001)",
+      "fields": [
+        "close",
+        "high",
+        "low",
+        "open"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "run": "d3_agent_real",
+  "id": "f_20260901_002",
+  "hypothesis": "价格接近60日高点但当日成交量处于自身60日历史低位的量价背离股票，未来截面收益更低。",
+  "expression": "rank(close / ts_max(high, 60) - ts_rank(volume, 60))",
+  "state": "failed_prescreen",
+  "status": "rejected",
+  "rejection": {
+    "factor_id": "f_20260901_002",
+    "family": "price_volume",
+    "reason_code": "prescreen",
+    "detail": "|RankIC|=0.0028 < 0.01; ICIR=-0.021 < 0.05",
+    "ts": "2026-09-01 13:46:37"
+  },
+  "next_change": null,
+  "source": "live_results.jsonl + rejection_log.jsonl",
+  "live_sha256": "685e3f31a82eeaf4258943b8191688c3cc0aa15b039390d35fed2698369f0b61"
+}

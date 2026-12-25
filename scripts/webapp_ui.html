@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CertAlpha · AI 因子挖掘工作台</title>
+<style>
+:root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3;
+        --dim:#8b949e; --blue:#58a6ff; --green:#3fb950; --red:#f85149; --amber:#d29922; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:"Segoe UI","Microsoft YaHei",sans-serif; }
+header { padding:16px 28px; background:var(--panel); border-bottom:1px solid var(--border);
+         display:flex; align-items:center; justify-content:space-between; }
+header h1 { font-size:19px; margin:0; color:var(--blue); }
+header .sub { color:var(--dim); font-size:12px; margin-left:12px; }
+header button { padding:8px 14px; border:1px solid var(--border); border-radius:7px;
+         background:#21262d; color:var(--fg); cursor:pointer; font-size:13px; }
+header button:hover { border-color:var(--blue); }
+main { max-width:1180px; margin:0 auto; padding:22px 28px 80px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; margin-left:8px; }
+.badge.off { background:#1f2d1f; color:var(--green); border:1px solid #2ea043; }
+.badge.real { background:#2d1f1f; color:#ff7b72; border:1px solid #f85149; }
+.steps { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:18px 0; }
+.step { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+.step .num { width:22px;height:22px;border-radius:50%;background:#21262d;border:1px solid var(--border);
+             display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--blue);margin-right:6px; }
+.step h3 { font-size:14px; margin:0; display:inline; }
+.step .desc { font-size:11px; color:var(--dim); margin:6px 0 10px; }
+.step button { width:100%; padding:8px 0; border:1px solid var(--border); border-radius:7px;
+               background:#21262d; color:var(--fg); font-size:13px; cursor:pointer; }
+.step button:hover:not(:disabled) { background:#30363d; border-color:var(--blue); }
+.step button:disabled { opacity:.5; cursor:wait; }
+.row { display:flex; gap:10px; margin:10px 0; align-items:center; flex-wrap:wrap; }
+input[type=text],input[type=password],input[type=number],select { padding:8px 10px; background:var(--bg);
+        border:1px solid var(--border); border-radius:7px; color:var(--fg); font-size:13px; }
+input[type=text].expr { flex:1; min-width:260px; font-family:Consolas,monospace; }
+label { font-size:12px; color:var(--dim); }
+.card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin:12px 0; }
+.card h4 { margin:0 0 10px; font-size:13px; color:var(--blue); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+.metric { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; }
+.metric .v { font-size:20px; font-weight:600; color:var(--fg); }
+.metric .k { font-size:11px; color:var(--dim); }
+pre { background:#010409; border:1px solid var(--border); border-radius:10px; padding:14px;
+      font-size:12px; line-height:1.5; overflow:auto; max-height:480px; white-space:pre-wrap; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+th,td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+th { color:var(--dim); font-weight:500; }
+.verdict { font-weight:600; }
+.verdict.rejected { color:var(--red); } .verdict.needs_revision { color:var(--amber); }
+.verdict.passed { color:var(--green); }
+.banner { border-radius:8px; padding:9px 13px; font-size:13px; margin:10px 0; display:none; }
+.banner.ok { display:block; background:#1f2d1f; border:1px solid #2ea043; color:#7ee787; }
+.banner.err { display:block; background:#2d1f1f; border:1px solid #f85149; color:#ff7b72; }
+.modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10; align-items:center; justify-content:center; }
+.modal.open { display:flex; }
+.modal .box { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+              padding:22px; width:440px; max-width:92vw; }
+.modal .box h3 { margin:0 0 14px; color:var(--blue); }
+.modal .field { margin:10px 0; }
+.modal .field label { display:block; margin-bottom:4px; }
+.modal .field input { width:100%; }
+.modal .btns { display:flex; gap:10px; margin-top:16px; }
+.modal .btns button { flex:1; padding:9px; border:1px solid var(--border); border-radius:7px;
+                      background:#21262d; color:var(--fg); cursor:pointer; }
+.fact-row { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); }
+.fact-row .expr { flex:1; font-family:Consolas,monospace; font-size:12px; color:#79c0ff; }
+.fact-row button { padding:4px 10px; border:1px solid var(--border); border-radius:6px;
+                   background:#21262d; color:var(--fg); cursor:pointer; font-size:12px; }
+.fact-row button:hover { border-color:var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>CertAlpha · AI 因子挖掘工作台<span class="sub">不比收益率，比可证明的防过拟合纪律</span></h1></div>
+  <button id="btn_cfg">⚙ AI 模型配置 <span id="cfg_badge" class="badge off">离线</span></button>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <div class="steps">
+    <div class="step"><h3><span class="num">1</span>数据检查</h3>
+      <p class="desc">297 只 HS300 面板覆盖率 / 跳变指纹 / universe 类型</p>
+      <button id="btn_data">检查数据</button></div>
+    <div class="step"><h3><span class="num">2</span>因子生成</h3>
+      <p class="desc">AI 提假设：离线假设库 / 真实 LLM（配 Key 后）</p>
+      <button id="btn_gen">生成因子</button></div>
+    <div class="step"><h3><span class="num">3</span>回测验证</h3>
+      <p class="desc">单因子全链：前视→预筛→DSR/PBO</p>
+      <button id="btn_bt">回测验证</button></div>
+    <div class="step"><h3><span class="num">4</span>严格确认</h3>
+      <p class="desc">5 因子严格 campaign + 一次性封存（~45s）</p>
+      <button id="btn_confirm">严格确认</button></div>
+    <div class="step"><h3><span class="num">5</span>报告查看</h3>
+      <p class="desc">证书 / 封存 / 发布指纹 / 研究预算</p>
+      <button id="btn_report">加载报告</button></div>
+  </div>
+
+  <div class="card" id="data_card" style="display:none"><h4>① 数据检查</h4><div class="grid" id="data_grid"></div></div>
+
+  <div class="card" id="gen_card" style="display:none">
+    <h4>② 因子生成</h4>
+    <div class="row">
+      <label>数量</label><input type="number" id="gen_n" value="8" min="1" max="30" style="width:70px">
+      <label><input type="checkbox" id="gen_real"> 真实 LLM（需已配置 API Key）</label>
+      <label>查询</label><input type="text" id="gen_q" value="A股截面因子挖掘 异象" style="flex:1">
+    </div>
+    <div class="row"><button id="btn_gen_run" style="padding:8px 18px;border:1px solid var(--border);border-radius:7px;background:#21262d;color:var(--fg);cursor:pointer">生成 ▸</button></div>
+    <div id="gen_list"></div>
+  </div>
+
+  <div class="card" id="bt_card" style="display:none">
+    <h4>③ 回测验证</h4>
+    <div class="row">
+      <label>表达式</label><input type="text" class="expr" id="bt_expr"
+        value="rank(-(close/delay(close,21)-1))" placeholder="rank(-(close/delay(close,21)-1))">
+      <label>协议</label>
+      <select id="bt_profile">
+        <option value="confirmation_snapshot_padded">严格(snapshot_padded)</option>
+        <option value="legacy_reproduction">历史复现(轻量)</option>
+      </select>
+    </div>
+    <div class="row"><button id="btn_bt_run" style="padding:8px 18px;border:1px solid var(--border);border-radius:7px;background:#21262d;color:var(--fg);cursor:pointer">回测 ▸</button></div>
+    <div id="bt_result"></div>
+  </div>
+
+  <div class="card" id="confirm_card" style="display:none"><h4>④ 严格确认</h4><pre id="confirm_out"></pre></div>
+
+  <div class="card" id="report_card" style="display:none"><h4>⑤ 报告</h4><pre id="report_out"></pre></div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>AI 模型配置（OpenAI 兼容接口）</h3>
+    <div class="field"><label>Provider</label>
+      <select id="cfg_provider"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="custom">自定义</option></select></div>
+    <div class="field"><label>Base URL</label><input type="text" id="cfg_base" value="https://api.deepseek.com"></div>
+    <div class="field"><label>API Key</label><input type="password" id="cfg_key" placeholder="sk-...（留空则离线演示）"></div>
+    <div class="field"><label>Model</label><input type="text" id="cfg_model" value="deepseek-chat"></div>
+    <div class="field"><label>Temperature</label><input type="number" id="cfg_temp" value="0.7" step="0.1" min="0" max="2"></div>
+    <div class="btns">
+      <button id="btn_save_cfg">保存</button>
+      <button id="btn_test_llm">测试连接</button>
+      <button id="btn_close_cfg">关闭</button>
+    </div>
+    <div class="banner" id="cfg_msg"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const banner = $('banner');
+function setBanner(msg, ok){ banner.textContent=msg; banner.className = ok ? 'banner ok' : 'banner err';
+  if(ok) setTimeout(()=>banner.className='banner', 6000); }
+async function post(path, body){ const r = await fetch(path, {method:'POST',
+  headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{})}); return r.json(); }
+function vBadge(status){ const c = status==='passed'?'passed':(status==='rejected'?'rejected':'needs_revision'); return `<span class="verdict ${c}">${status}</span>`; }
+
+function showData(d){
+  $('data_card').style.display='block';
+  const g = $('data_grid'); g.innerHTML = '';
+  const m = [
+    ['股票数', d.n_codes], ['交易日', d.n_days], ['覆盖率', (d.coverage*100).toFixed(1)+'%'],
+    ['数据区间', d.date_range[0]+' ~ '+d.date_range[1]], ['universe 类型', d.universe_type],
+    ['跳变>21% 次数', d.jumps_over_21pct], ['字段', (d.fields||[]).join(', ')],
+    ['PIT 快照数', d.pit_n_snapshots ?? '—'], ['质量剔除', d.quality_excluded],
+  ];
+  m.forEach(([k,v])=>{ const e=document.createElement('div'); e.className='metric';
+    e.innerHTML=`<div class="v">${v}</div><div class="k">${k}</div>`; g.appendChild(e); });
+}
+
+function renderGenList(items){
+  const el = $('gen_list'); el.innerHTML='';
+  items.forEach((it,i)=>{
+    if(it.error){ el.innerHTML += `<div class="fact-row" style="color:var(--red)">${it.factor_id}: ${it.error}</div>`; return; }
+    const row = document.createElement('div'); row.className='fact-row';
+    row.innerHTML = `<div style="min-width:70px;color:var(--dim)">${it.factor_id}</div>
+      <div style="flex:1"><div>${it.hypothesis||''}</div><div class="expr">${it.expression}</div></div>
+      <button data-expr="${it.expression.replace(/"/g,'&quot;')}">回测 ▸</button>`;
+    el.appendChild(row);
+  });
+  el.querySelectorAll('button[data-expr]').forEach(b => b.addEventListener('click', ()=>{
+    $('bt_expr').value = b.dataset.expr; $('bt_card').style.display='block';
+    $('bt_card').scrollIntoView({behavior:'smooth'}); }));
+}
+
+function renderBt(r){
+  if(!r.ok){ $('bt_result').innerHTML = `<div class="banner err" style="display:block">${r.error}</div>`; return; }
+  let t = `<table>
+    <tr><th>因子</th><td>${r.factor_id}</td><th>状态</th><td>${vBadge(r.status)}</td><th>耗时</th><td>${r.elapsed_s}s</td></tr>
+    <tr><th>前视检测</th><td>${r.lookahead_ok?'通过':'—'}</td><th>协议</th><td colspan="3">${r.profile}</td></tr></table>`;
+  if(r.prescreen) t += `<h4 style="margin-top:12px">预筛</h4><table>
+    <tr><th>RankIC</th><td>${r.prescreen.mean_rankic ?? '—'}</td><th>ICIR</th><td>${r.prescreen.icir ?? '—'}</td>
+    <th>覆盖率</th><td>${r.prescreen.coverage ?? '—'}</td><th>换手</th><td>${r.prescreen.turnover ?? '—'}</td></tr></table>`;
+  if(r.walk_forward) t += `<h4 style="margin-top:12px">Walk-Forward</h4><table>
+    <tr><th>wf_icir</th><td>${r.walk_forward.wf_icir ?? '—'}</td><th>worst_seg_z</th><td>${r.walk_forward.worst_seg_z ?? '—'}</td></tr></table>`;
+  if(r.dsr) t += `<h4 style="margin-top:12px">DSR / PBO</h4><table>
+    <tr><th>DSR 概率</th><td>${r.dsr.probability ?? '—'}</td><th>DSR 样本</th><td>${r.dsr.sample_size ?? '—'}</td><th>PBO</th><td>${r.pbo ?? '—'}</td></tr></table>`;
+  if(r.failures && r.failures.length) t += `<h4 style="margin-top:12px;color:var(--red)">失败原因</h4><pre>${JSON.stringify(r.failures,null,1)}</pre>`;
+  t += `<div style="color:var(--dim);margin-top:8px;font-size:11px">stages: ${(r.stages||[]).join(' → ')}</div>`;
+  $('bt_result').innerHTML = t;
+}
+
+// —— 阶段按钮 ——
+$('btn_data').addEventListener('click', async ()=>{ const b=$('btn_data'); b.disabled=true; setBanner('数据检查中…');
+  try{ const d = await post('/api/data_check'); showData(d); setBanner(`数据就绪：${d.n_codes} 股 × ${d.n_days} 日`, true); }
+  catch(e){ setBanner('失败: '+e); } b.disabled=false; });
+$('btn_gen').addEventListener('click', ()=>{ $('gen_card').style.display='block'; $('gen_card').scrollIntoView({behavior:'smooth'}); });
+$('btn_gen_run').addEventListener('click', async ()=>{ const b=$('btn_gen_run'); b.disabled=true; b.textContent='生成中…';
+  const real = $('gen_real').checked; setBanner(real?'真实 LLM 生成中…':'离线假设库生成中…');
+  try{ const d = await post('/api/generate', {n:+$('gen_n').value, real, query:$('gen_q').value});
+    renderGenList(d.items||[]); setBanner(`生成 ${d.items.length} 个假设（${d.mode==='real'?'真实 LLM':'离线'}）`, true); }
+  catch(e){ setBanner('失败: '+e, false); } b.disabled=false; b.textContent='生成 ▸'; });
+$('btn_bt').addEventListener('click', ()=>{ $('bt_card').style.display='block'; $('bt_card').scrollIntoView({behavior:'smooth'}); });
+$('btn_bt_run').addEventListener('click', async ()=>{ const b=$('btn_bt_run'); b.disabled=true; b.textContent='回测中…';
+  setBanner('回测验证中…');
+  try{ const r = await post('/api/backtest', {expression:$('bt_expr').value, profile:$('bt_profile').value}); renderBt(r); }
+  catch(e){ setBanner('失败: '+e, false); } b.disabled=false; b.textContent='回测 ▸'; });
+$('btn_confirm').addEventListener('click', async ()=>{ const b=$('btn_confirm'); b.disabled=true;
+  $('confirm_card').style.display='block'; $('confirm_out').textContent='严格 campaign 运行中（约 45s）…';
+  setBanner('严格确认中…');
+  try{ const d = await post('/api/confirm'); $('confirm_out').textContent = d.stdout + (d.stderr?('\n--- stderr ---\n'+d.stderr):'');
+    setBanner(d.ok?`完成（${d.elapsed_s}s）`: `失败（exit ${d.exit}）`, d.ok); }
+  catch(e){ setBanner('失败: '+e, false); } b.disabled=false; });
+$('btn_report').addEventListener('click', async ()=>{ const b=$('btn_report'); b.disabled=true;
+  $('report_card').style.display='block';
+  try{ const d = await post('/api/report', {}); $('report_out').textContent = JSON.stringify(d, null, 1);
+    setBanner(d.certificate?`报告就绪：${d.certificate.certificate_title||''}`:'尚无证书（先运行严格确认）', !!d.certificate); }
+  catch(e){ setBanner('失败: '+e, false); } b.disabled=false; });
+
+// —— LLM 配置 ——
+$('btn_cfg').addEventListener('click', async ()=>{
+  const cfg = await fetch('/api/llm_config').then(r=>r.json());
+  $('cfg_base').value=cfg.base_url; $('cfg_model').value=cfg.model;
+  $('cfg_temp').value=cfg.temperature; $('cfg_provider').value=cfg.provider||'deepseek';
+  $('cfg_key').value=''; $('cfg_msg').className='banner';
+  $('modal').classList.add('open');
+});
+$('btn_close_cfg').addEventListener('click', ()=>$('modal').classList.remove('open'));
+$('btn_save_cfg').addEventListener('click', async ()=>{
+  const payload = {provider:$('cfg_provider').value, base_url:$('cfg_base').value.trim(),
+    model:$('cfg_model').value.trim(), temperature:+$('cfg_temp').value};
+  const key = $('cfg_key').value.trim();
+  if(key) payload.api_key = key;  // 留空则不覆盖已保存的 key
+  const d = await post('/api/llm_config', payload);
+  refreshCfgBadge();
+  const msg = $('cfg_msg'); msg.textContent='已保存'; msg.className='banner ok';
+  setTimeout(()=>$('modal').classList.remove('open'), 700);
+});
+$('btn_test_llm').addEventListener('click', async ()=>{
+  const msg = $('cfg_msg');
+  if($('cfg_key').value.trim()) await post('/api/llm_config', {api_key:$('cfg_key').value.trim()});
+  msg.textContent='测试中…'; msg.className='banner ok';
+  const d = await post('/api/llm_test');
+  msg.textContent = d.ok ? `连通 OK（${d.elapsed_s}s）：${d.reply}` : `失败：${d.error}`;
+  msg.className = d.ok ? 'banner ok' : 'banner err';
+});
+async function refreshCfgBadge(){
+  const cfg = await fetch('/api/llm_config').then(r=>r.json());
+  const b = $('cfg_badge'); b.textContent = cfg.configured ? '已配置' : '离线';
+  b.className = 'badge ' + (cfg.configured ? 'real' : 'off');
+}
+refreshCfgBadge();
+</script>
+</body>
+</html>

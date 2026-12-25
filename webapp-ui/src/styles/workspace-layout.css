@@ -1,0 +1,111 @@
+/* Keep page controls available when the reading area changes width. */
+.workspace-shell { --rail-width: 68px; }
+.workspace-brand { min-height: 56px; padding-block: 12px; }
+.workspace-nav-group button { min-height: 40px; }
+.workspace-nav-group [aria-current]::before {
+  content: ""; position: absolute; left: 0; width: 3px; height: 18px;
+  border-radius: 0 3px 3px 0; background: currentColor;
+}
+.rail-toggle {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  margin: 8px 12px 14px; min-height: 40px; padding: 0 12px;
+  border-top: 1px solid var(--color-line); font-size: 13px; color: var(--color-muted);
+}
+.rail-toggle:hover { color: var(--color-brand); background: var(--color-panel2); }
+.workspace-status .status-summary { font-variant-numeric: tabular-nums; }
+.workspace-status button { white-space: nowrap; }
+.workspace-path strong { white-space: nowrap; }
+.workspace-main { scroll-padding-block: 16px; }
+.research-page [role=alert], .research-page [role=status] { overflow-wrap: anywhere; }
+.research-page [role=tablist] { scrollbar-width: thin; }
+.research-page [role=tab] { padding-block: 8px; }
+.research-page .ui-panel-head { flex-wrap: wrap; gap: 10px; }
+.research-page .ui-panel-head > div { min-width: 0; }
+.research-page .ar header > .ar-flex { min-width: 0; flex-wrap: wrap; max-width: 100%; }
+.research-page .ar header select { min-width: 0; max-width: 100%; }
+.run-settings > div:first-child { row-gap: 8px; }
+.research-page .runs-intro { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.run-jump { flex-shrink: 0; color: var(--color-brand); font-size: 13px; padding: 8px 10px; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-panel); }
+.run-jump:hover { border-color: var(--color-brand-dim); }
+.research-page .run-settings :is(span[title="行情数据源"] select, .run-dates input) { min-height: 30px; margin: 0; }
+.research-page .run-settings .run-dates, .run-settings span[title="行情数据源"] { padding-block: 3px; }
+.research-page [aria-label="个股代码或名称"] { min-width: 0; }
+.research-page form:has([aria-label="个股代码或名称"]) { max-width: 100%; }
+.research-page form:has([aria-label="个股代码或名称"]) button { flex-shrink: 0; }
+.run-settings .run-dates input { min-width: 0; }
+.queue-switch {
+  display: flex; width: 100%; gap: 8px 16px; flex-wrap: wrap; align-items: center;
+  text-align: left; background: var(--color-panel); border: 1px solid var(--color-line);
+  padding: 13px 18px; border-radius: 9px; color: var(--color-muted); font-size: 13px;
+}
+.queue-switch strong { color: var(--color-ink); font-size: 14px; }
+.queue-switch span:last-child { margin-left: auto; color: var(--color-brand); }
+.queue-switch:hover { border-color: var(--color-brand-dim); }
+.queue-switch[aria-expanded=true] { margin-bottom: 8px; }
+.run-settings + #confirmation-queue { scroll-margin-top: 12px; }
+[data-research-page=runs] textarea[aria-label="策略因子代码"] { min-height: 170px; resize: vertical; }
+[data-research-page=runs] button[aria-pressed] { min-height: 32px; }
+.workspace-main .research-page :is(.text-red-300,.text-red-400) { color: var(--color-bad); }
+@media (min-width:768px) {
+  .workspace-sidebar[data-rail=true] { width: var(--rail-width); }
+  .workspace-sidebar[data-rail=true] :is(.brand-name, .workspace-nav-label, button span) { display: none; }
+  .workspace-sidebar[data-rail=true] :is(.workspace-brand, button) { justify-content: center; padding-inline: 0; }
+  .workspace-sidebar[data-rail=true] .workspace-nav-group + .workspace-nav-group {
+    border-top: 1px solid var(--color-line); margin-top: 12px; padding-top: 12px;
+  }
+  .workspace-sidebar[data-rail=true] .workspace-nav-group button svg { width: 18px; height: 18px; }
+}
+@media (min-width:768px) and (max-width:1023px) {
+  .workspace-sidebar[data-rail=false] { width: 164px; }
+  .workspace-sidebar .workspace-brand { padding-inline: 14px; }
+  .workspace-sidebar nav { padding-inline: 8px; }
+  .workspace-main, .workspace-topbar { padding-inline: 16px; }
+  .workspace-path :is(span,svg), .appearance-toggle span { display: none; }
+}
+@media (max-width:767px) {
+  /* A single row for navigation, current page and utility controls. */
+  .workspace-shell {
+    display: grid; grid-template-columns: auto minmax(0,1fr);
+    grid-template-rows: auto minmax(0,1fr) auto; position: relative;
+  }
+  .workspace-body { display: contents; }
+  .workspace-sidebar { grid-column: 1; grid-row: 1; max-height: none; position: relative; }
+  .workspace-brand { padding: 6px 0 6px 12px; gap: 8px; min-height: 52px; }
+  .workspace-nav-toggle { min-height: 38px; }
+  .rail-toggle { display: none; }
+  .workspace-sidebar nav[data-expanded=true] {
+    position: absolute; z-index: 40; inset: 100% auto auto 0; width: 100vw; margin-top: 0;
+    background: var(--color-panel); border-bottom: 1px solid var(--color-line);
+    box-shadow: 0 12px 28px rgb(0 0 0 / 12%); max-height: calc(100dvh - 66px);
+    padding: 10px 12px 14px; gap: 6px;
+  }
+  .workspace-sidebar .workspace-nav-group { display: grid; grid-template-columns: 1fr 1fr; }
+  .workspace-sidebar .workspace-nav-group + .workspace-nav-group {
+    margin: 0; padding-top: 6px; border-top: 1px solid var(--color-line);
+  }
+  .workspace-nav-group button { min-height: 40px; padding-inline: 12px; }
+  .workspace-shell .workspace-topbar { grid-column: 2; grid-row: 1; min-height: 52px; gap: 4px; padding: 6px 10px; }
+  .workspace-topbar .topbar-actions, .workspace-status { gap: 4px; }
+  .workspace-topbar .appearance-toggle, .workspace-status > button:last-child {
+    min-width: 36px; min-height: 36px; justify-content: center;
+  }
+  .workspace-status > button:last-child span { display: none; }
+  .workspace-main { grid-column: 1/-1; grid-row: 2; min-height: 0; }
+  .workspace-footer { grid-column: 1/-1; grid-row: 3; }
+  .workspace-main .run-settings { padding: 12px; }
+  .run-settings > div:first-child > :is(input,span,select) { flex: 1 1 auto; }
+  .run-settings > div:first-child > .run-dates { justify-content: space-between; }
+  .queue-switch { padding: 10px 12px; gap: 6px 10px; }
+  .research-page [role=tablist] { gap: 12px; }
+  .research-page [role=tab] { min-height: 42px; }
+  .research-page [role=tabpanel] :is(label,select,input) { min-width: 0; }
+  .workspace-main .chat-tools button { min-height: 36px; }
+}
+@media (max-width:520px) {
+  .workspace-brand .brand-name { display: none; }
+  .run-settings > div:first-child input[aria-label="策略名称"] { width: 100%; }
+  .run-settings fieldset > div:first-of-type { display: grid; grid-template-columns: 1fr 1fr; }
+  .run-settings fieldset > div:first-of-type label { display: grid; gap: 4px; min-width: 0; }
+  .run-settings fieldset > div:first-of-type :is(input,select) { margin: 0; width: 100%; }
+  .run-settings fieldset > div:first-of-type label:first-child { grid-column: 1/-1; }
+}

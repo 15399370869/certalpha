@@ -1,0 +1,66 @@
+/* Third pass: overview, candidate browsing and inspectable history. */
+.home-workspace,.lab-workspace,.history-workspace { min-width:0; max-width:1360px; margin-inline:auto; }
+.home-live-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel); margin:24px 0; }
+.home-live-summary > div { padding:20px 24px; }
+.home-live-summary > div + div { border-left:1px solid var(--color-line); }
+.home-live-summary dt { font-size:13px; color:var(--color-muted); }
+.home-live-summary dd { margin:8px 0 4px; font-size:24px; line-height:1.4; font-weight:600; font-variant-numeric:tabular-nums; }
+.home-live-summary span { font-size:12px; color:var(--color-muted); }
+.home-workspace .home-task { padding:16px 0; }
+.home-workspace .home-task-title { font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.home-workspace .home-meta { gap:8px 16px; flex-wrap:wrap; }
+.list-search-bar { display:flex; flex-wrap:wrap; align-items:end; gap:12px 20px; padding:16px 20px; border-bottom:1px solid var(--color-line); }
+.list-search-bar label { flex:1; min-width:180px; max-width:560px; font-size:13px; color:var(--color-ink); }
+.list-search-bar input { display:block; width:100%; margin-top:8px; min-height:40px; border:1px solid var(--color-line); border-radius:8px; background:var(--color-bg); padding:8px 12px; color:var(--color-ink); }
+.list-search-bar p { color:var(--color-muted); font-size:13px; padding-bottom:10px; }
+.list-search-bar button,.list-no-match button { border:1px solid var(--color-line); border-radius:8px; padding:8px 12px; min-height:40px; color:var(--color-brand); background:var(--color-panel); cursor:pointer; font-size:13px; }
+.list-search-bar button:disabled { opacity:.5; cursor:default; }
+.list-result-summary { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:12px 20px; border-bottom:1px solid var(--color-line); font-size:12px; color:var(--color-muted); }
+.list-result-summary p { color:var(--color-ink); font-variant-numeric:tabular-nums; }
+.list-no-match { grid-column:1/-1; padding:32px 16px; text-align:center; font-size:14px; }
+.list-no-match p { margin:8px 0 16px; color:var(--color-muted); }
+.history-workspace .history-filters { align-items:flex-start; gap:12px 20px; padding:16px 20px; }
+.history-workspace .filter-group { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.history-workspace .history-filters button { min-height:36px; border-radius:6px; padding:6px 10px; }
+.history-workspace .history-filters .filter-group > span { margin-right:4px; }
+.history-workspace .history-statistics { gap:0; background:var(--color-panel); }
+.history-workspace .history-statistics > div { border:0; border-radius:0; box-shadow:none; background:transparent; }
+.history-table-region { max-width:100%; max-height:68dvh; overflow:auto; border-radius:0 0 12px 12px; }
+.history-table-region > table { min-width:1120px; font-variant-numeric:tabular-nums; }
+.history-table-region > table > thead > tr > th { position:sticky; top:0; z-index:2; background:var(--color-panel2); padding-block:12px; white-space:nowrap; }
+.history-table-region > table > tbody > tr > td { padding-block:14px; }
+.history-table-region > table > tbody > tr > td:nth-child(6),.history-table-region > table > tbody > tr > td:nth-child(7),.history-table-region > table > tbody > tr > td:nth-child(8),.history-table-region > table > thead > tr > th:nth-child(6),.history-table-region > table > thead > tr > th:nth-child(7),.history-table-region > table > thead > tr > th:nth-child(8) { text-align:right; }
+.history-expand { display:inline-flex; align-items:center; justify-content:center; width:32px; min-height:36px; border:1px solid var(--color-line); border-radius:6px; cursor:pointer; }
+.history-expand:hover { color:var(--color-brand); background:var(--color-panel2); }
+.lab-workspace .lab-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:16px 20px; border:1px solid var(--color-line); border-radius:12px; background:var(--color-panel); }
+.lab-workspace .lab-stats dt { font-size:12px; color:var(--color-muted); }
+.lab-workspace .lab-stats dd { margin-top:8px; font-size:22px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.lab-workspace .lab-stats > div:last-child dd { font-size:14px; }
+.lab-workspace .factor-candidate { padding:20px; border-radius:10px; }
+.lab-workspace .factor-candidate h3 { font-size:16px; line-height:1.5; }
+.lab-workspace .factor-candidate > p { font-size:13px; line-height:1.8; }
+.lab-workspace .factor-candidate pre { font-size:13px; line-height:1.7; }
+.lab-workspace .lab-methods > summary { min-height:44px; cursor:pointer; }
+.workspace-shell:has(.history-workspace),.workspace-shell:has(.lab-workspace),.workspace-shell:has(.home-workspace) { min-width:0; }
+@media(max-width:1023px) {
+ .workspace-shell:has(.history-workspace) .workspace-topbar,.workspace-shell:has(.lab-workspace) .workspace-topbar,.workspace-shell:has(.home-workspace) .workspace-topbar { flex-wrap:wrap; padding:12px; }
+ .lab-workspace .lab-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .home-live-summary > div { padding:16px; }
+}
+@media(max-width:767px) {
+ .home-live-summary { grid-template-columns:minmax(0,1fr); }
+ .home-live-summary > div + div { border-left:0; border-top:1px solid var(--color-line); }
+ .home-live-summary > div { display:grid; grid-template-columns:1fr auto; gap:4px 12px; }
+ .home-live-summary dd { margin:0; grid-row:span 2; }
+ .home-live-summary span { grid-column:1; }
+ .list-search-bar { padding:16px 12px; gap:12px; }
+ .list-search-bar label { min-width:0; flex-basis:100%; }
+ .list-search-bar input,.list-search-bar button,.history-workspace .history-filters button,.history-expand { min-height:44px; }
+ .history-workspace .history-filters { padding:12px; }
+ .history-workspace .history-filters label { width:100%; justify-content:space-between; }
+ .lab-workspace .lab-filter-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+ .lab-workspace .lab-filter-controls > span:nth-of-type(2) { display:none; }
+ .lab-workspace .lab-methods .grid-cols-3 { grid-template-columns:minmax(0,1fr); }
+ .lab-workspace .factor-candidate { padding:16px; }
+ .history-expand { min-width:44px; }
+}

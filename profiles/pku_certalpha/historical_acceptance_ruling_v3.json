@@ -1,0 +1,1870 @@
+{
+  "schema": "historical-acceptance/v3",
+  "authorization": "2026-11-03 user: 修正过滤规则，把已验收名单接入生产并完成回放；通过范围与实际检查范围一致；不用管原始公告",
+  "price_threshold": "0.03",
+  "price_reference": "Tencent unadjusted day OHLC",
+  "price_formula": "abs(CSMAR-Tencent)/abs(Tencent), each positive finite field <= threshold",
+  "index_launch_dates": {
+    "000852": "2014-10-17"
+  },
+  "security_listing_source": "CSMAR AF_Co Listdt; conflicting listing dates unknown, not min/current-date guess",
+  "unknown_listing_action": "retain as unresolved, do not certify",
+  "raw_files_rewritten": false,
+  "index_event_rulings": [
+    {
+      "ruling_id": "CSI1000_20141215_SSE_PRECEDENCE",
+      "index": "000852",
+      "effective_date": "2014-12-15",
+      "publication_date": "2014-12-01",
+      "expected_provider_signature": "78593a2cd41f5063bf2a2b1807e5cc9afd3f039cbdee43836932cbdb24699745",
+      "superseded_effective_date": "2014-12-16",
+      "expected_catchup_signature": "4b78c5b1f467b38bc5fe9e9e5a11c5ab6e045a287ef91c669241584ac4fbdc08",
+      "sources": [
+        {
+          "id": "csi300_201412_notice",
+          "url": "https://www.sse.com.cn/market/sseindex/diclosure/c/c_20150911_3985128.shtml",
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\rules_index\\csi300_201412_notice.shtml",
+          "sha256": "6c49547e5e99ad3f78d060ba6b2ddc23268cd57753832e53ea03eb410dfc17a3",
+          "status": "ARCHIVED",
+          "boundary": "News/notice alone does not prove complete constituent roster; period rules do not prove every security exemption."
+        },
+        {
+          "id": "csi300_201412_list",
+          "url": "https://www.sse.com.cn/market/sseindex/diclosure/c/10078067/files/c9d1b5de3daa4810ade829a6eef8e9d9.xls",
+          "path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\rules_index\\csi300_201412_list.xls",
+          "sha256": "42cc214dafbeb43be2b3e14409370b03ac1a25c54296a030beeb31b225250a9d",
+          "status": "ARCHIVED",
+          "boundary": "News/notice alone does not prove complete constituent roster; period rules do not prove every security exemption."
+        }
+      ],
+      "attachment_path": "certalpha_runs\\historical_source_adjudication_20261103_v1\\rules_index\\csi300_201412_list.xls",
+      "official_rows": [
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "603168",
+          "Chgsmp03": "莎普爱思",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "603126",
+          "Chgsmp03": "中材节能",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601890",
+          "Chgsmp03": "亚星锚链",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601677",
+          "Chgsmp03": "明泰铝业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601636",
+          "Chgsmp03": "旗滨集团",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601616",
+          "Chgsmp03": "广电电气",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601588",
+          "Chgsmp03": "北辰实业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601007",
+          "Chgsmp03": "金陵饭店",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600982",
+          "Chgsmp03": "宁波热电",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600961",
+          "Chgsmp03": "株冶集团",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600897",
+          "Chgsmp03": "厦门空港",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600882",
+          "Chgsmp03": "华联矿业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600858",
+          "Chgsmp03": "银座股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600843",
+          "Chgsmp03": "上工申贝",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600726",
+          "Chgsmp03": "华电能源",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600711",
+          "Chgsmp03": "盛屯矿业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600698",
+          "Chgsmp03": "湖南天雁",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600682",
+          "Chgsmp03": "南京新百",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600623",
+          "Chgsmp03": "双钱股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600595",
+          "Chgsmp03": "中孚实业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600565",
+          "Chgsmp03": "迪马股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600555",
+          "Chgsmp03": "九龙山",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600531",
+          "Chgsmp03": "豫光金铅",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600508",
+          "Chgsmp03": "上海能源",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600479",
+          "Chgsmp03": "千金药业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600449",
+          "Chgsmp03": "宁夏建材",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600322",
+          "Chgsmp03": "天房发展",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600311",
+          "Chgsmp03": "荣华实业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600308",
+          "Chgsmp03": "华泰股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600173",
+          "Chgsmp03": "卧龙地产",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600094",
+          "Chgsmp03": "大名城",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600074",
+          "Chgsmp03": "中达股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600033",
+          "Chgsmp03": "福建高速",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300387",
+          "Chgsmp03": "富邦股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300386",
+          "Chgsmp03": "飞天诚信",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300385",
+          "Chgsmp03": "雪浪环境",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300234",
+          "Chgsmp03": "开尔新材",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300065",
+          "Chgsmp03": "海兰信",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002726",
+          "Chgsmp03": "龙大肉食",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002717",
+          "Chgsmp03": "岭南园林",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002715",
+          "Chgsmp03": "登云股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002713",
+          "Chgsmp03": "东易日盛",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002631",
+          "Chgsmp03": "德尔家居",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002613",
+          "Chgsmp03": "北玻股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002601",
+          "Chgsmp03": "佰利联",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002585",
+          "Chgsmp03": "双星新材",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002546",
+          "Chgsmp03": "新联电子",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002522",
+          "Chgsmp03": "浙江众成",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002472",
+          "Chgsmp03": "双环传动",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002447",
+          "Chgsmp03": "壹桥苗业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002412",
+          "Chgsmp03": "汉森制药",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002391",
+          "Chgsmp03": "长青股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002378",
+          "Chgsmp03": "章源钨业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002373",
+          "Chgsmp03": "千方科技",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002363",
+          "Chgsmp03": "隆基机械",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002338",
+          "Chgsmp03": "奥普光电",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002330",
+          "Chgsmp03": "得利斯",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002300",
+          "Chgsmp03": "太阳电缆",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002262",
+          "Chgsmp03": "恩华药业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002246",
+          "Chgsmp03": "北化股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002228",
+          "Chgsmp03": "合兴包装",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002212",
+          "Chgsmp03": "南洋股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002211",
+          "Chgsmp03": "宏达新材",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002206",
+          "Chgsmp03": "海利得",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002187",
+          "Chgsmp03": "广百股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002171",
+          "Chgsmp03": "精诚铜业",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002162",
+          "Chgsmp03": "斯米克",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002154",
+          "Chgsmp03": "报喜鸟",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002143",
+          "Chgsmp03": "高金食品",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002135",
+          "Chgsmp03": "东南网架",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002116",
+          "Chgsmp03": "中国海诚",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002075",
+          "Chgsmp03": "沙钢股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000958",
+          "Chgsmp03": "东方能源",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000949",
+          "Chgsmp03": "新乡化纤",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000935",
+          "Chgsmp03": "四川双马",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000932",
+          "Chgsmp03": "华菱钢铁",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000922",
+          "Chgsmp03": "佳电股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000902",
+          "Chgsmp03": "新洋丰",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000889",
+          "Chgsmp03": "茂业物流",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000767",
+          "Chgsmp03": "漳泽电力",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000766",
+          "Chgsmp03": "通化金马",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000759",
+          "Chgsmp03": "中百集团",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000708",
+          "Chgsmp03": "大冶特钢",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000682",
+          "Chgsmp03": "东方电子",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000607",
+          "Chgsmp03": "华智控股",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000531",
+          "Chgsmp03": "穗恒运Ａ",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000518",
+          "Chgsmp03": "四环生物",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000409",
+          "Chgsmp03": "山东地矿",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000151",
+          "Chgsmp03": "中成股份",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000065",
+          "Chgsmp03": "北方国际",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000035",
+          "Chgsmp03": "中国天楹",
+          "Chgsmp04": "1",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000032",
+          "Chgsmp03": "深桑达Ａ",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000048",
+          "Chgsmp03": "康达尔",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000062",
+          "Chgsmp03": "深圳华强",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000068",
+          "Chgsmp03": "华控赛格",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000519",
+          "Chgsmp03": "江南红箭",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000526",
+          "Chgsmp03": "银润投资",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000622",
+          "Chgsmp03": "恒立实业",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000662",
+          "Chgsmp03": "索芙特",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000672",
+          "Chgsmp03": "上峰水泥",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000681",
+          "Chgsmp03": "视觉中国",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000737",
+          "Chgsmp03": "南风化工",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000738",
+          "Chgsmp03": "中航动控",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000748",
+          "Chgsmp03": "长城信息",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000795",
+          "Chgsmp03": "太原刚玉",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000820",
+          "Chgsmp03": "金城股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000885",
+          "Chgsmp03": "同力水泥",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000888",
+          "Chgsmp03": "峨眉山Ａ",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "000892",
+          "Chgsmp03": "星美联合",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002030",
+          "Chgsmp03": "达安基因",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002047",
+          "Chgsmp03": "宝鹰股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002084",
+          "Chgsmp03": "海鸥卫浴",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601872",
+          "Chgsmp03": "招商轮船",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002096",
+          "Chgsmp03": "南岭民爆",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002174",
+          "Chgsmp03": "游族网络",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002186",
+          "Chgsmp03": "全聚德",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002192",
+          "Chgsmp03": "路翔股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002239",
+          "Chgsmp03": "金飞达",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002240",
+          "Chgsmp03": "威华股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002299",
+          "Chgsmp03": "圣农发展",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002301",
+          "Chgsmp03": "齐心集团",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002306",
+          "Chgsmp03": "中科云网",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002335",
+          "Chgsmp03": "科华恒盛",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002361",
+          "Chgsmp03": "神剑股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002390",
+          "Chgsmp03": "信邦制药",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002417",
+          "Chgsmp03": "三元达",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002483",
+          "Chgsmp03": "润邦股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002507",
+          "Chgsmp03": "涪陵榨菜",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002543",
+          "Chgsmp03": "万和电气",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002620",
+          "Chgsmp03": "瑞和股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002641",
+          "Chgsmp03": "永高股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002665",
+          "Chgsmp03": "首航节能",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002702",
+          "Chgsmp03": "海欣食品",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300003",
+          "Chgsmp03": "乐普医疗",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300015",
+          "Chgsmp03": "爱尔眼科",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300017",
+          "Chgsmp03": "网宿科技",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300022",
+          "Chgsmp03": "吉峰农机",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300036",
+          "Chgsmp03": "超图软件",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300039",
+          "Chgsmp03": "上海凯宝",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300059",
+          "Chgsmp03": "东方财富",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300081",
+          "Chgsmp03": "恒信移动",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300088",
+          "Chgsmp03": "长信科技",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300099",
+          "Chgsmp03": "尤洛卡",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300115",
+          "Chgsmp03": "长盈精密",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300134",
+          "Chgsmp03": "大富科技",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300144",
+          "Chgsmp03": "宋城演艺",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300147",
+          "Chgsmp03": "香雪制药",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300168",
+          "Chgsmp03": "万达信息",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300202",
+          "Chgsmp03": "聚龙股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "002505",
+          "Chgsmp03": "大康牧业",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300253",
+          "Chgsmp03": "卫宁软件",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300256",
+          "Chgsmp03": "星星科技",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300273",
+          "Chgsmp03": "和佳股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "300299",
+          "Chgsmp03": "富春通信",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SZSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600097",
+          "Chgsmp03": "开创国际",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600126",
+          "Chgsmp03": "杭钢股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600146",
+          "Chgsmp03": "大元股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600163",
+          "Chgsmp03": "福建南纸",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600207",
+          "Chgsmp03": "安彩高科",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600217",
+          "Chgsmp03": "秦岭水泥",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600235",
+          "Chgsmp03": "民丰特纸",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600258",
+          "Chgsmp03": "首旅酒店",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600293",
+          "Chgsmp03": "三峡新材",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600373",
+          "Chgsmp03": "中文传媒",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600485",
+          "Chgsmp03": "中创信测",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600499",
+          "Chgsmp03": "科达洁能",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600530",
+          "Chgsmp03": "交大昂立",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600594",
+          "Chgsmp03": "益佰制药",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600608",
+          "Chgsmp03": "上海科技",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600641",
+          "Chgsmp03": "万业企业",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600644",
+          "Chgsmp03": "乐山电力",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600678",
+          "Chgsmp03": "四川金顶",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600696",
+          "Chgsmp03": "多伦股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600717",
+          "Chgsmp03": "天津港",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600722",
+          "Chgsmp03": "金牛化工",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600764",
+          "Chgsmp03": "中电广通",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600779",
+          "Chgsmp03": "水井坊",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600807",
+          "Chgsmp03": "天业股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600848",
+          "Chgsmp03": "自仪股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600870",
+          "Chgsmp03": "厦华电子",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "600890",
+          "Chgsmp03": "中房股份",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        },
+        {
+          "Indexcd": "000852",
+          "Chgsmp01": "2014-12-15",
+          "Chgsmp02": "601001",
+          "Chgsmp03": "大同煤业",
+          "Chgsmp04": "2",
+          "Chgsmp05": "1",
+          "Chgsmp06": "2014-12-01",
+          "Chgsmp07": "SSE"
+        }
+      ],
+      "catchup_ruling": "Under user-approved SSE precedence these four supplier catch-up entries are superseded, not an independent new official adjustment. Raw source remains preserved."
+    }
+  ],
+  "supersedes": "historical_acceptance_ruling_v2.json",
+  "exclude_prelisting_announcement": false,
+  "original_announcement_required_for_supplier_snapshot_acceptance": false,
+  "scope_note": "Exclude prelaunch and prelisting EFFECTIVE events; retain early announcement as provenance. Existing resolved source corrections remain in force. No full PIT promotion."
+}

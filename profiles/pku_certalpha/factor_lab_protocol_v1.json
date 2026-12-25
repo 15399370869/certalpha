@@ -1,0 +1,165 @@
+{
+  "protocol": "factor_lab_v1",
+  "version": "1.1",
+  "created_at": "2026-10-09",
+  "status": "frozen_before_run",
+  "scope": "独立 D4/FactorLab 实验: Contextual Thompson Sampling + TPE 双层因子搜索。不改写 D2/D3 冻结件; Phase-1 只到 select 晋级, outer OOF 与 sealed holdout 不参与、不回灌 (Phase-2 另行裁定)。",
+  "time_isolation": {
+    "mine": "AI 可反复试验、可学习、可更新后验 (bandit/tpe 只收 mine 结果)",
+    "select": "AI 不可见; 预算耗尽、候选表冻结后统一跑一次",
+    "embargo": 5,
+    "outer_oof": "只裁决不训练; Phase-1 不执行",
+    "sealed_holdout": "永远不参与搜索或奖励"
+  },
+  "budget_per_fold": {
+    "cold_start": 40,
+    "search_batches": 8,
+    "batch_size": 10,
+    "search_total": 80,
+    "mine_total": 120,
+    "select_promote_max": 20,
+    "cold_start_note": "分层随机 (arms 轮转, 种子固定), 作为搜索效率对照基线"
+  },
+  "dsl": {
+    "fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "amount"
+    ],
+    "operators": [
+      "rank",
+      "delay",
+      "ts_mean",
+      "ts_std",
+      "ts_delta",
+      "corr",
+      "slp",
+      "abs",
+      "ts_sum",
+      "ts_max",
+      "ts_min",
+      "ts_quantile",
+      "ts_count",
+      "ema",
+      "sign",
+      "ts_rank",
+      "idx_max",
+      "idx_min",
+      "resi",
+      "rsquare",
+      "wma",
+      "clip"
+    ],
+    "max_depth": 7,
+    "max_ops": 8,
+    "window_min": 5,
+    "window_max": 120,
+    "delay_min": 1,
+    "denominator_rule": "分母含 ts_std/ts_delta/Sub 必须 +1e-9 (类型检查: 价格/成交字段恒正)",
+    "complexity": "n_call (算子调用数); 上限 8 即硬门 (doc『最大算子数 8』)",
+    "canonical_dedup": "交换律归一 + 去负号嵌套 + 数值归一 → sha256; 活动内与既有 4 折池查重",
+    "arms": [
+      "mom_vs_center",
+      "mom_vs_extreme",
+      "mom_delta",
+      "mom_rank_ret",
+      "vol_level",
+      "vol_ratio",
+      "pv_corr",
+      "flow_activity",
+      "amp_range",
+      "range_position",
+      "resi_norm",
+      "flow_shock",
+      "price_vol_ratio",
+      "ts_sum_ret",
+      "hl_range_ratio",
+      "corr_change",
+      "low_pos",
+      "abs_ret_sum",
+      "vol_concentration",
+      "wma_gap"
+    ],
+    "depth_metric": "算子层级深度: 叶=0, 每算子节点+1, 含外层方向符号+1 (本体算子层级≤6)",
+    "delta_min": 1,
+    "window_min_note": "ts_delta 允许 1 (一阶差分) 或 [5,120]; delay∈[1,120]",
+    "max_ops_complexity": 8
+  },
+  "gates_mine": {
+    "lookahead": "certify_isolated verdict=certified 且 production_eligible",
+    "coverage_min": 0.5,
+    "n_days_min": 200,
+    "abs_ic_min": 0.01,
+    "icir_min": 0.1,
+    "turnover_max": 0.6,
+    "stability_min": 0.4
+  },
+  "bandit": {
+    "model": "Bayesian logistic regression (Laplace, N(0,I) prior), Thompson 采样",
+    "context": "arm one-hot(20) + arm 历史失败率 + 批次序号/7 + 活动累计通过率",
+    "pass_event": "gates_mine 全部满足 (lookahead/coverage/ic/n_days/icir/turnover/stability)",
+    "top_arms_per_batch": 6,
+    "seed": 42
+  },
+  "tpe": {
+    "model": "离散参数 l(x)/g(x) 频率密度 (top-20% good 分组, Laplace 平滑)",
+    "n_candidates": 64,
+    "min_obs_before_tpe": 4,
+    "seed": 42
+  },
+  "reward_mine": {
+    "formula": "0.30*Z(IC) + 0.20*clip(ICIR,-3,3)/3 + 0.20*Stability + 0.15*Novelty - 0.10*TurnoverPenalty - 0.05*ComplexityPenalty",
+    "stability": "0.5*正IC月占比 + 0.3*最差子期IC + 0.2*波动状态方向一致性",
+    "novelty": "1 - max|rho(f, incumbent_j)|, incumbent = 该折 D2 已选 top20, 在当前折 train 区间计算",
+    "turnover_penalty": "Jaccard 换手 clip 至 [0,1]",
+    "complexity_penalty": "complexity/8 clip 至 [0,1]",
+    "z_ic": "对活动内已观测 signed IC 做运行 z 标准化"
+  },
+  "select_promotion": {
+    "hard_gates": [
+      "certified",
+      "coverage>=0.50",
+      "n_days>=200",
+      "|ic|>=0.01(mine)",
+      "正IC月占比>=0.55",
+      "最差子期IC>=-0.01",
+      "turnover<=0.60",
+      "max|corr vs incumbent|<0.80",
+      "Top20持仓Jaccard<0.70(vs incumbent)",
+      "complexity<=8"
+    ],
+    "pareto": "最大化 rank_ic/icir/stability/novelty/coverage; 最小化 turnover/complexity/max_corr; 非支配排序, front 内按 rank_ic 降序截取 <=20",
+    "select_runs_once": true,
+    "hard_gates_numeric": {
+      "pos_month_share_min": 0.55,
+      "worst_subsample_min": -0.01,
+      "turnover_max": 0.6,
+      "max_abs_corr": 0.8,
+      "top20_jaccard_max": 0.7
+    }
+  },
+  "success_criteria": {
+    "audit_completeness": "100% 候选有表达式/哈希/数据边界/拒绝或晋级原因",
+    "time_safety": "0 个 look-ahead 违规; 0 次读取 outer/holdout reward (代码路径不存在)",
+    "search_efficiency": "搜索阶段 mine 合格率 > 冷启动分层随机基线",
+    "independence": "晋级者 max|corr| 与 Top-K 重叠 < 硬门",
+    "frozen_discipline": "D2/D3 关键件哈希运行前后不变"
+  },
+  "dedup_sources": [
+    "活动内",
+    "data/pku_csmar/factory/candidates.parquet",
+    "data/pku_csmar/nested/fold{1,2,3}/factory/candidates.parquet"
+  ],
+  "note_discrete_tpe": "Phase-1 参数全离散 (窗口/字段/方向/变换), 连续密度扩展留 Phase-2; DSR/PBO 归审计层 (pku_alpha_audit), 本协议不重复。",
+  "amended_pre_run": "v1.1 (2026-10-09, 首跑前): ① select 硬门数值化 select_promotion.hard_gates_numeric; ② 模板臂扩至 20 (新增 hl_range_ratio/corr_change/low_pos/abs_ret_sum/vol_concentration/wma_gap), bandit context one-hot(20); ③ dsl.operators 即校验器实有 21 算子 (zscore/winsorize/cov/where 不在校验白名单, Phase-1 不可用)。; 深度度量=算子层级(叶=0) max_depth=6, 复杂度=n_call≤8, ts_sharpe→price_vol_ratio(rank版深度7超限)。max_depth 最终=7(含方向符号层); ts_delta(1) 一阶差分特例放行。",
+  "inner_alpha_min": 10,
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

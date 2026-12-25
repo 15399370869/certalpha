@@ -1,0 +1,87 @@
+{
+  "schema": "pku-certalpha-ml-protocol",
+  "version": "v1.1",
+  "frozen_at": "2026-10-07",
+  "status": "FROZEN",
+  "supersedes": {
+    "file": "ml_protocol_v1.json",
+    "reason": "运行前实现细节审校发现三处须修正/细化; v1 冻结文本原样保留, 本修正案与 v1 合并阅读"
+  },
+  "amendments": [
+    {
+      "id": "A1",
+      "field": "label.construction_rule / outer_folds.nesting",
+      "from": "EMB=2 (标签评估窗 purge, y(t)用close(t+1)故边界前2日不入任何选择逻辑)",
+      "to": "EMB=5",
+      "why": "v1 从深圳1日标签口径复制而来, 对 y5 错误: y(t) 使用 close(t+5), 训练段最后日须满足 t+5 <= val首日-1 -> EMB>=5。EMB=2 会让训练标签伸入外折 val 期价格 (B502 同类跨折泄漏)。fit_mask = day_i < v0-5; mine/select 选择段同样 purge 5 日 (mine_eval_end = select_start-5-1, select_eval_end = train_end-5日)。",
+      "recorded": "用户裁定A/A(2026-10-07) 之后的实现审校, 开跑前修正, 无任何实验运行发生"
+    },
+    {
+      "id": "A2",
+      "field": "feature_sets.RA",
+      "from": "R + N_ALPHA 公式Alpha (factory/selected.json 的 top, 折内 select 阶段产出, 深圳同精神约30个)",
+      "to": "R + 每折 top-20 公式 Alpha, 选择完全在该折训练段内 (train-only); 公式池按折取用深圳嵌套已挖掘池 (挖掘窗均严格早于该折训练末日)",
+      "why": "v1 引用的全局 factory/selected.json 源于 nested_freeze(挖掘段至2022-03-15 + 选择段至2023-08-07), 对北京 fold1(val 2020)/fold2(val 2021)/fold3(val 2022) 构成选择前视。改为: fold1<-nested/fold1 池(挖掘<=2019-10), fold2<-nested/fold2 池(挖掘<=2020-05), fold3<-nested/fold3 池(挖掘<=2020-12), fold4<-全局池(挖掘<=2022-03) — 各池挖掘窗均 ⊂ 该折训练窗; 选择打分(门槛/剪枝/AlphaScore)全部用该折 train 段的 y5 重算, N=20 (深圳嵌套同精神, 取代 v1 '约30')。",
+      "pools": {
+        "fold1": "data/pku_csmar/nested/fold1/factory/candidates.parquet",
+        "fold2": "data/pku_csmar/nested/fold2/factory/candidates.parquet",
+        "fold3": "data/pku_csmar/nested/fold3/factory/candidates.parquet",
+        "fold4": "data/pku_csmar/factory/candidates.parquet"
+      },
+      "alpha_score_formula": "深圳同式: 0.4*IC_sel*(sign一致否则0) + 0.3*excess_ann(y5, 年化x252/5) + 0.3*(1-TO) + 0.2*clip(ICIR,-3,3)/3; 门槛 |ic_mine|>=0.01 ∧ n_days_mine>=200 ∧ coverage_mine>=0.5; 族内 corr>0.90 剪枝(mine 段, 保 |IC| 先者)",
+      "recorded": "实现审校, 开跑前修正"
+    },
+    {
+      "id": "A3",
+      "field": "label.maturity_note",
+      "addition": "fold4(val 至 2023-08-07) 末5日的 y5 标签成熟需用至 2023-08-14 的 close — 属输入价格面板 (close 非封存件), 与深圳 y_ret_1d(dev_end 标签用 final_val 首日 close) 同性质的标签成熟跨界; final_val 标签行不读取, y5 标签文件行物理截断至 dev_end=2023-08-07。",
+      "recorded": "口径显式化"
+    }
+  ],
+  "restated_core": {
+    "universe": "全A 4650, tradable = feature_valid ∧ flag_limit_up==0 (v1 裁定A不变)",
+    "label": "y5 = close(t+5)/close(t)-1, 连续+每日十档, dev行物理截断, 不可观察 NaN 只掩码",
+    "outer_folds": [
+      {
+        "fold": 1,
+        "train_end": "2019-12-31",
+        "val": "2020-01-01..2020-12-31",
+        "train_d": 487,
+        "val_d": 243
+      },
+      {
+        "fold": 2,
+        "train_end": "2020-12-31",
+        "val": "2021-01-01..2021-12-31",
+        "train_d": 730,
+        "val_d": 243
+      },
+      {
+        "fold": 3,
+        "train_end": "2021-12-31",
+        "val": "2022-01-01..2022-12-30",
+        "train_d": 973,
+        "val_d": 242
+      },
+      {
+        "fold": 4,
+        "train_end": "2022-12-31",
+        "val": "2023-01-01..2023-08-07",
+        "train_d": 1215,
+        "val_d": 144
+      }
+    ],
+    "EMB": 5,
+    "models_matrix": "M01-M10 (ridge/lgbm/lgbmr/cat/catr) x (R,RA), 参数=pku_model_kernels 生产参数原样 (RIDGE_ALPHA=10, LGBM lr0.05/leaves63/400rounds, cat RMSE 400iters depth6, catr YetiRank, 确定性合同 tdet)",
+    "trial_budget": "10 配置 x 1 主参数 (<=20), 不调参, outer val 只评分一次 (预测与评分同一次写出)",
+    "selection_rule": "Score = MeanRankIC - 0.5*FoldStd - 0.02*MeanDailyTurnover - 0.5*max(0,-WorstFoldRankIC) (v1 冻结值不变)",
+    "output_root": "certalpha_runs/pku_ml/ (禁触 data/pku_csmar/ml/)",
+    "holdout": "2023-08-08..2024-12-31 不打开 (v1 裁定A不变)"
+  },
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

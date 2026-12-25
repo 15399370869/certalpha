@@ -1,0 +1,95 @@
+{
+  "schema": "execution-authorization-request-v1",
+  "status": "OUTER-EXECUTION-NOT-AUTHORIZED",
+  "principle": "五项独立授权互不推导 (任一获批不推导其余); fusion 侧 P9-12 需先提交边界说明获单独确认。全部字段授权前保持 PENDING — 本模板是待填请求表, 不是授权凭证。",
+  "requests": [
+    {
+      "id": "auth_real_oof_cost_apply",
+      "name": "真实 OOF 成本 apply (S5 候选包的目标授权)",
+      "status": "NOT-AUTHORIZED",
+      "required_fields": {
+        "protocol_hash": "PENDING",
+        "code_head": "PENDING",
+        "input_manifest": "PENDING",
+        "scenario_grid": "PENDING",
+        "capability": "PENDING",
+        "scope_token": "PENDING",
+        "single_run_ledger": "PENDING",
+        "command": "PENDING",
+        "stop_conditions": "PENDING",
+        "rollback": "PENDING"
+      },
+      "confirm_template": "我确认授权真实 OOF 成本 apply, 绑定 protocol_hash=<PENDING> / code_head=<PENDING> / input_manifest=<PENDING> / scenario_grid=<PENDING>, capability=<PENDING>, token=<PENDING>, 单次账本=<PENDING>, 命令=<PENDING>, 停止条件=<PENDING>, 回滚=<PENDING>。"
+    },
+    {
+      "id": "auth_g16_migration_apply",
+      "name": "G16 legacy migration apply",
+      "status": "NOT-AUTHORIZED",
+      "required_fields": {
+        "migration_approval_sha": "PENDING",
+        "candidate_sha": "PENDING",
+        "plan_sha": "PENDING",
+        "ledger_before_after": "PENDING",
+        "cas_old_value": "PENDING",
+        "fold1_diverged_unchanged": "PENDING"
+      },
+      "confirm_template": "我确认授权 G16 迁移 apply, 绑定 <全部 PENDING 字段回填后逐项重述>。"
+    },
+    {
+      "id": "auth_batch5",
+      "name": "第五批 (batch5)",
+      "status": "NOT-AUTHORIZED",
+      "required_fields": {
+        "protocol_hash": "PENDING",
+        "batch_inputs": "PENDING",
+        "cloud_tool_hash": "PENDING",
+        "budget": "PENDING",
+        "a8_4_to_5_rationale": "PENDING",
+        "independent_from_cost_apply": "PENDING"
+      },
+      "confirm_template": "我确认授权 batch5, 与真实成本 apply 相互独立, 绑定 <PENDING 回填>。"
+    },
+    {
+      "id": "auth_c5_cost_aware_reselect",
+      "name": "C5 成本感知重选模",
+      "status": "NOT-AUTHORIZED",
+      "required_fields": {
+        "post_cost_diagnostics": "PENDING",
+        "new_objective": "PENDING",
+        "parameters": "PENDING",
+        "inner_outer_design": "PENDING",
+        "anti_look_ahead": "PENDING"
+      },
+      "confirm_template": "我确认授权 C5 重选模 (成本后诊断为前提), 绑定 <PENDING 回填>。"
+    },
+    {
+      "id": "auth_holdout_final",
+      "name": "holdout / final 解封读取",
+      "status": "SEALED-NOT-AUTHORIZED",
+      "required_fields": {
+        "protocol_params_frozen": "PENDING",
+        "one_time_read_scope": "PENDING",
+        "access_audit": "PENDING",
+        "publication_rule": "PENDING"
+      },
+      "confirm_template": "我确认授权 holdout/final 一次性读取, 绑定 <PENDING 回填>。"
+    },
+    {
+      "id": "fusion_p9_12_boundary",
+      "name": "fusion 侧 P9-12 边界说明确认 (动 fusion 前必交)",
+      "status": "NOT-SUBMITTED",
+      "required_fields": {
+        "planned_actions": "PENDING",
+        "read_scope": "PENDING",
+        "write_scope": "PENDING",
+        "will_not_do": "PENDING",
+        "changes_protocol_hash": "PENDING",
+        "changes_g1_g19": "PENDING",
+        "changes_g16": "PENDING",
+        "rollback_method": "PENDING",
+        "request_confirmation": "PENDING"
+      }
+    }
+  ],
+  "non_claims": "全部字段 PENDING = 无任何授权存在; 五项授权与 P9-12 均未获批。"
+}

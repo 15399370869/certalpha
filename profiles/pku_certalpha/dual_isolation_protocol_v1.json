@@ -1,0 +1,120 @@
+{
+  "schema_version": "certalpha.dual-isolation-protocol/v1",
+  "protocol_id": "pku_csmar_dual_isolation",
+  "protocol_version": "1.1.0",
+  "status": "registered",
+  "claim_boundary": "本协议只定义训练、调参与稳健性评价的信息隔离；不能替代 Point-in-Time 数据正确性、折内预处理、负对照、多重检验或最终组合净收益证据。",
+  "stock_date_layer": {
+    "group_unit": "trading_date",
+    "all_securities_same_date_same_fold": true,
+    "label": {
+      "name": "next_5d_ret_rank",
+      "event_start": "t+1_open",
+      "event_end": "t+5_close",
+      "horizon_trading_days": 5
+    },
+    "primary": {
+      "method": "purged_walk_forward",
+      "n_outer_splits": 4,
+      "min_train_days": 252,
+      "purge_rule": "drop_any_train_event_overlapping_test_information_interval",
+      "embargo_trading_days": 5,
+      "expanding_train": true
+    },
+    "inner_selection": {
+      "method": "purged_kfold",
+      "n_splits": 5,
+      "embargo_trading_days": 5,
+      "nested_inside_outer_train_only": true,
+      "fit_preprocessing_inside_each_split": true,
+      "fit_feature_selection_inside_each_split": true,
+      "fit_hyperparameters_inside_each_split": true
+    },
+    "robustness": {
+      "method": "cpcv",
+      "n_time_groups": 8,
+      "n_test_groups": 2,
+      "expected_combinations": 28,
+      "expected_paths": 7,
+      "embargo_trading_days": 5,
+      "embargo_sensitivity_days": [5, 10, 20],
+      "role": "secondary_robustness_distribution_not_primary_forward_deployment_claim"
+    }
+  },
+  "candidate_factor_layer": {
+    "sample_unit": "candidate_id",
+    "time_key": "created_at",
+    "label_availability_key": "label_ready_at",
+    "feature_snapshot_key": "feature_snapshot_at",
+    "campaign_key": "campaign_id",
+    "group_keys": [
+      "similarity_cluster",
+      "parent_candidates"
+    ],
+    "validation_campaigns": 1,
+    "rules": [
+      "validation campaign must be chronologically later than training campaigns",
+      "a similarity or parent connected component may not cross train and validation",
+      "training labels must be available before validation campaign starts",
+      "feature snapshots must exist no later than candidate creation",
+      "censored and engineering-failure records are not economic negative labels",
+      "current campaign outer or holdout outcomes may train only the next model version"
+    ]
+  },
+  "sealed_holdout": {
+    "status": "sealed_unopened",
+    "one_shot": true,
+    "start": "2023-08-08",
+    "end": "2024-12-31",
+    "may_appear_in_development_splits": false,
+    "guard": "certalpha.holdout.ensure_seal",
+    "consumption_registry": "certalpha.holdout.register_holdout_consumption",
+    "required_frozen_bindings": [
+      "protocol_hash",
+      "code_hash",
+      "data_hash",
+      "universe_hash",
+      "candidate_shortlist_hash",
+      "cost_model_hash",
+      "portfolio_rule_hash"
+    ],
+    "feedback_to_search_or_model": false
+  },
+  "evidence_state_machine": {
+    "mechanism_ready_status": "MECHANISM_READY",
+    "model_incomplete_status": "MODEL_ISOLATION_NOT_VALIDATED",
+    "model_complete_status": "MODEL_ISOLATION_VALIDATED",
+    "mechanism_only_overall_status": "MECHANISM_ONLY",
+    "model_validated_overall_status": "MODEL_VALIDATED",
+    "active_evidence_requires_model_complete": true,
+    "required_model_execution_evidence": [
+      "candidate_factor_layer.status=built",
+      "fold_local_preprocessing_fit_manifests",
+      "inner_selection_results_bound_to_inner_split_ids",
+      "outer_predictions_bound_to_outer_split_ids",
+      "cpcv_predictions_bound_to_all_28_split_ids",
+      "cpcv_path_metrics_bound_to_all_7_path_ids",
+      "execution_code_data_protocol_hashes",
+      "zero_development_access_to_sealed_holdout"
+    ],
+    "allowed_mechanism_claim": "双层隔离机制、冻结切分清单和失败关闭守卫已经建立并通过构建测试。",
+    "forbidden_until_model_complete": [
+      "模型已经通过双层隔离验证",
+      "D2 已通过 Purged Walk-Forward",
+      "模型已通过 CPCV 稳健性检验",
+      "七条 CPCV 路径均稳定",
+      "sealed holdout 已证明模型有效",
+      "该结果可作为活动模型效果证据"
+    ]
+  },
+  "required_artifacts": [
+    "dual_isolation_manifest.json",
+    "split_manifest.json",
+    "candidate_isolation_manifest.json",
+    "evidence_status.json",
+    "preprocessing_fit_manifest.json",
+    "cpcv_path_metrics.parquet",
+    "leakage_audit.json",
+    "holdout_access_log.json"
+  ]
+}

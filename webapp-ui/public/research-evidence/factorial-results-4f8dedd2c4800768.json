@@ -1,0 +1,116 @@
+{
+  "protocol_sha256": "09f4cbb6e73590cc477339fb3a54a851d94af3c9dc2b81764e5c3aaea37bf974",
+  "attempts_sha256": "6b470e8ed43c9a75b40e1696f94e279ad07f54bc860a8851ad85b94a510b14ff",
+  "evaluations": {
+    "base": [
+      null,
+      {
+        "net_return": 0.16648406444184682,
+        "max_drawdown": -0.08331041425947505,
+        "commission": 0.01261182866331558,
+        "stamp_tax": 0.010275208429550535,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      null,
+      null
+    ],
+    "rag": [
+      {
+        "net_return": -0.07691057532462142,
+        "max_drawdown": -0.15563840808479568,
+        "commission": 0.02091403905613325,
+        "stamp_tax": 0.01718789136271576,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      {
+        "net_return": -0.07691057532462142,
+        "max_drawdown": -0.15563840808479568,
+        "commission": 0.02091403905613325,
+        "stamp_tax": 0.01718789136271576,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      null,
+      {
+        "net_return": -0.07691057532462142,
+        "max_drawdown": -0.15563840808479568,
+        "commission": 0.02091403905613325,
+        "stamp_tax": 0.01718789136271576,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      }
+    ],
+    "feedback": [
+      {
+        "net_return": 0.16648406444184682,
+        "max_drawdown": -0.08331041425947505,
+        "commission": 0.01261182866331558,
+        "stamp_tax": 0.010275208429550535,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      {
+        "net_return": -0.15619000642060688,
+        "max_drawdown": -0.24343916678587596,
+        "commission": 0.0242231086213036,
+        "stamp_tax": 0.019946966369834063,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      null,
+      null
+    ],
+    "both": [
+      {
+        "net_return": -0.07691057532462142,
+        "max_drawdown": -0.15563840808479568,
+        "commission": 0.02091403905613325,
+        "stamp_tax": 0.01718789136271576,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      {
+        "net_return": -0.059240965321890715,
+        "max_drawdown": -0.16715506252342494,
+        "commission": 0.021525176299813164,
+        "stamp_tax": 0.017713002046790823,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      {
+        "net_return": 0.13115129593678,
+        "max_drawdown": -0.0754638679148033,
+        "commission": 0.004803168532752815,
+        "stamp_tax": 0.0037547799310766335,
+        "days": 242,
+        "start": "2023-01-03",
+        "end": "2023-12-29"
+      },
+      null
+    ]
+  },
+  "means": {
+    "base": null,
+    "rag": null,
+    "feedback": null,
+    "both": null
+  },
+  "effects": null,
+  "final_holdout_used": false,
+  "actual_full": {
+    "base": 1,
+    "rag": 3,
+    "feedback": 2,
+    "both": 3
+  }
+}

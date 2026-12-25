@@ -1,0 +1,74 @@
+[
+  {
+    "id": "parent_0",
+    "name": "五日反转",
+    "expression": "rank(delay(close,5)/close)",
+    "metrics": {
+      "rankic": 0.03077,
+      "icir": 0.2265
+    },
+    "status": "rejected",
+    "start": "2019-01-09",
+    "end": "2021-12-24"
+  },
+  {
+    "id": "parent_1",
+    "name": "二十日反转",
+    "expression": "rank(delay(close,20)/close)",
+    "metrics": {
+      "rankic": 0.04291,
+      "icir": 0.2939
+    },
+    "status": "rejected",
+    "start": "2019-01-30",
+    "end": "2021-12-24"
+  },
+  {
+    "id": "parent_2",
+    "name": "五日动量",
+    "expression": "rank(close/delay(close,5))",
+    "metrics": {
+      "rankic": -0.03077,
+      "icir": -0.2265
+    },
+    "status": "rejected",
+    "start": "2019-01-09",
+    "end": "2021-12-24"
+  },
+  {
+    "id": "parent_3",
+    "name": "五日相对成交量",
+    "expression": "rank(volume/ts_mean(volume,5))",
+    "metrics": {
+      "rankic": -0.0112,
+      "icir": -0.1176
+    },
+    "status": "rejected",
+    "start": "2019-01-08",
+    "end": "2021-12-24"
+  },
+  {
+    "id": "parent_4",
+    "name": "二十日动量",
+    "expression": "rank(close/delay(close,20))",
+    "metrics": {
+      "rankic": -0.04291,
+      "icir": -0.2939
+    },
+    "status": "rejected",
+    "start": "2019-01-30",
+    "end": "2021-12-24"
+  },
+  {
+    "id": "parent_5",
+    "name": "二十日相对成交量",
+    "expression": "rank(volume/ts_mean(volume,20))",
+    "metrics": {
+      "rankic": -0.01695,
+      "icir": -0.1584
+    },
+    "status": "rejected",
+    "start": "2019-01-29",
+    "end": "2021-12-24"
+  }
+]

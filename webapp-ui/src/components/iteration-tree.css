@@ -1,0 +1,32 @@
+.iter-tree {
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-panel);
+  padding: 14px;
+  min-width: 0;
+  margin-block: 12px;
+  font-size: 14px;
+}
+.iter-tree .iter-heading,.iter-tree .iter-title {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px;
+}
+.iter-tree .iter-heading {justify-content:space-between}
+.iter-tree label {font-size:13px;cursor:pointer}
+.iter-tree p {font-size:13px;color:var(--color-muted);margin:6px 0 10px}
+.iter-tree ol {max-height:480px;overflow:auto;list-style:none;margin:0;padding:2px 4px 2px 1px}
+.iter-tree li {position:relative;padding:4px 0 4px 15px;border-left:1px solid var(--color-line)}
+.iter-tree li:before {content:"";position:absolute;left:-4px;top:23px;width:8px;height:8px;border-radius:50%;background:var(--color-muted)}
+.iter-tree li[data-linked=true] {border-color:var(--color-brand)}
+.iter-tree li[data-linked=true]:before {background:var(--color-brand)}
+.iter-tree li button {
+  display:grid;grid-template-columns:minmax(0,1fr);width:100%;text-align:left;gap:5px;
+  border-radius:8px;padding:10px 12px;border:1px solid var(--color-line);cursor:pointer;
+  color:var(--color-muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere;
+}
+.iter-tree li button:hover,.iter-tree li button[aria-current=step] {border-color:var(--color-brand)}
+.iter-tree li button[aria-current=step] {background:color-mix(in srgb,var(--color-brand) 7%,var(--color-bg))}
+.iter-tree .iter-title b {color:var(--color-ink);font-size:14px}
+.iter-tree .iter-title em {font-style:normal;color:var(--color-brand);font-weight:600}
+.iter-tree [data-tone=warn] .iter-title span {color:var(--color-warn)}
+.iter-tree [data-tone=good] .iter-title span {color:var(--color-ok)}
+.iter-tree code {white-space:pre-wrap;overflow-wrap:anywhere}

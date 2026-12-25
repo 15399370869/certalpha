@@ -1,0 +1,47 @@
+{
+ "date": "2026-10-16",
+ "protocol_sha256": "e22a0ecd983c62ff8024ada56348f235811f98e6702c61f9b951779a2ecb6476",
+ "protocol_md_sha256": "bcba37ac9283e1b7cd133e900a54f94437b81eddfda14635966c289be85006da",
+ "engine_sha256": "8e28a77ed24ed5a6c0fe0c6744b183af8f7c9ab42d131c304a1fce45e3e391c8",
+ "tests_sha256": "bc63ae21d4cf00ed3729f8431118791e27ea08d206c299bede5e53f6df070357",
+ "main_suite": {
+  "passed": 37,
+  "failed": 0,
+  "total": 37,
+  "status": "pass",
+  "log": "docs/evidence/factor_verdict_v1/test_factor_verdict_20261016.log"
+ },
+ "regression_neighbors": {
+  "tests/test_status_model.py": {
+   "passed": 7,
+   "failed": 0,
+   "exit": 0,
+   "mode": "pytest"
+  },
+  "tests/test_phase1_ledger_verdict.py": {
+   "passed": 9,
+   "failed": 0,
+   "exit": 0,
+   "mode": "pytest"
+  },
+  "tests/test_holdout.py": {
+   "passed": 29,
+   "failed": 0,
+   "exit": 0,
+   "mode": "python direct (脚本式, pytest收集会SystemExit)",
+   "note": "exit=3/INTERNALERROR 为其脚本式固有行为, 非本轮回归; python直跑汇总29/29"
+  }
+ },
+ "elapsed_s": 6.7,
+ "new_files_this_round": [
+  "certalpha/factor_verdict.py",
+  "tests/test_factor_verdict.py",
+  "docs/factor_verdict_v1.json",
+  "docs/factor_verdict_v1.json.sha256",
+  "docs/factor_verdict_v1.md",
+  "docs/factor_verdict_v1.md.sha256",
+  "docs/evidence/factor_verdict_v1/test_factor_verdict_20261016.log",
+  "docs/evidence/factor_verdict_v1/build_verification_20261016.json"
+ ],
+ "note": "本轮未改动任何已跟踪文件(仓库既有 M 状态为前序会话遗留, 与本轮无关)"
+}

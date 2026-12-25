@@ -1,0 +1,22 @@
+{
+  "schema": "certalpha.joinquant-cross-validation-export/v1",
+  "protocol_id": "joinquant_cross_validation_export_v1",
+  "purpose": "Export licensed JoinQuant point-in-time observations for validation only; values must never overwrite CSMAR research inputs.",
+  "price": {
+    "fq": null,
+    "frequency": "daily",
+    "fields": ["open", "high", "low", "close", "volume", "money", "paused"],
+    "skip_paused": false
+  },
+  "extras": ["is_st"],
+  "membership_apis": ["get_index_stocks", "get_industry_stocks"],
+  "fundamentals": {
+    "api": "get_fundamentals",
+    "required_date_parameter": "asof_date",
+    "fields": ["code", "market_cap", "pe_ratio", "pb_ratio", "total_operating_revenue", "net_profit", "total_assets", "total_liability"]
+  },
+  "listing_api": "get_all_securities",
+  "required_metadata": ["api_name", "parameters", "sdk_version", "exported_at_utc", "raw_file_sha256"],
+  "security": "Credentials come only from JQDATA_USER and JQDATA_PASSWORD and are never written to output.",
+  "claim_boundary": "A matching export can test current-value consistency and selected point-in-time semantics. It cannot prove historical vendor vintages unless the provider returns an archived-as-published version."
+}

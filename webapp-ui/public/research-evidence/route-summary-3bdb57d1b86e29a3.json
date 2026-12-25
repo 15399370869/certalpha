@@ -1,0 +1,93 @@
+{
+ "note": "等预算三路线对照: 同一数据/同一协议/同一闸门; 不开 holdout(不消耗封存)",
+ "budget_per_route": 30,
+ "llm_mode": "real_deepseek",
+ "profile": "legacy_reproduction(对照用, 不开严格约束/不开holdout)",
+ "generated_at": "2026-08-28 00:13:02",
+ "report_schema": "route_benchmark/v2",
+ "source": {
+  "file": "benchmark_details.json",
+  "sha256_after_lf_normalization": "661d4efc5af856f64e2bd0a862dbeca098feb097db79a7f06af15c31bd9eee3b"
+ },
+ "counting_rule": "通过率分母为全部尝试，含生成失败与重复。重复按同路线表达式文本去除首尾空白后计数，首次以后的出现均计重复，可与预筛及终态重叠。passed 仅为本开发协议的终态。",
+ "stats": {
+  "llm": {
+   "n_attempts": 30,
+   "n_candidates": 30,
+   "generation_failed": 0,
+   "evaluation_failed": 0,
+   "unique_expressions": 25,
+   "duplicate_attempts": 5,
+   "pre_screen_pass": 2,
+   "pre_screen_unique_expressions": 2,
+   "pre_screen_rate": 0.067,
+   "needs_revision": 2,
+   "rejected": 28,
+   "passed": 0,
+   "fullcheck_pass_or_revision": 2,
+   "survivors(passed)": 0,
+   "survivor_rate": 0.0,
+   "survivor_mean_ic": null,
+   "survivor_ic_list": []
+  },
+  "random_dsl": {
+   "n_attempts": 30,
+   "n_candidates": 30,
+   "generation_failed": 0,
+   "evaluation_failed": 0,
+   "unique_expressions": 20,
+   "duplicate_attempts": 10,
+   "pre_screen_pass": 0,
+   "pre_screen_unique_expressions": 0,
+   "pre_screen_rate": 0.0,
+   "needs_revision": 0,
+   "rejected": 30,
+   "passed": 0,
+   "fullcheck_pass_or_revision": 0,
+   "survivors(passed)": 0,
+   "survivor_rate": 0.0,
+   "survivor_mean_ic": null,
+   "survivor_ic_list": []
+  },
+  "template": {
+   "n_attempts": 30,
+   "n_candidates": 30,
+   "generation_failed": 0,
+   "evaluation_failed": 0,
+   "unique_expressions": 21,
+   "duplicate_attempts": 9,
+   "pre_screen_pass": 4,
+   "pre_screen_unique_expressions": 2,
+   "pre_screen_rate": 0.133,
+   "needs_revision": 4,
+   "rejected": 26,
+   "passed": 0,
+   "fullcheck_pass_or_revision": 4,
+   "survivors(passed)": 0,
+   "survivor_rate": 0.0,
+   "survivor_mean_ic": null,
+   "survivor_ic_list": []
+  }
+ },
+ "comparisons": [
+  {
+   "metric": "pre_screen_pass",
+   "left": "template",
+   "right": "llm",
+   "left_value": 4,
+   "right_value": 2,
+   "relation": "gt",
+   "delta": 2
+  },
+  {
+   "metric": "pre_screen_unique_expressions",
+   "left": "template",
+   "right": "llm",
+   "left_value": 2,
+   "right_value": 2,
+   "relation": "eq",
+   "delta": 0
+  }
+ ],
+ "conclusion": "本轮通过预筛的提案占全部尝试的比例为LLM 2/30、随机 DSL 0/30、规则模板 4/30。按通过预筛的提案数，规则模板比 LLM 多 2 条（4 对 2）。按通过预筛的不同表达式数，规则模板与 LLM 相同（各 2 个）。最终状态为 passed 的候选数分别为LLM 0、随机 DSL 0、规则模板 0。本轮仅作开发期描述，未开启最终封存测试，不能据此判断 LLM 提高了因子质量。"
+}

@@ -1,0 +1,45 @@
+{
+  "passed": false,
+  "mean_rankic": -0.03835,
+  "icir": -0.2619,
+  "coverage": 0.9957,
+  "daily_ic_series_mean": -0.03835,
+  "turnover": 0.6839,
+  "turnover_detail": {
+    "mean_daily_turnover": 0.6838709677419357,
+    "mean_turnover_days": 0.6913043478260871,
+    "median": 0.7000000000000001,
+    "p95": 0.8,
+    "n_valid_days": 93,
+    "n_zero_days": 1,
+    "n_rebalance_days": 92,
+    "first_day_excluded": 0
+  },
+  "cs_autocorr": -0.0187,
+  "monotonicity": -0.9,
+  "strict_monotonic": false,
+  "group_means": [
+    0.011518,
+    0.009273,
+    0.009148,
+    0.007732,
+    0.008561
+  ],
+  "top_bottom_spread": 0.002957,
+  "annual_turnover": 166.86,
+  "monthly_ic_pos_share": 0.0,
+  "n_months": 5,
+  "icir_valid": true,
+  "monotonicity_pvalue": 0.065,
+  "signal_halflife_days": null,
+  "autocorr_lags": {
+    "1": -0.0187,
+    "2": 0.0051,
+    "3": 0.0187,
+    "5": 0.0168,
+    "10": 0.0152
+  },
+  "failures": [
+    "ICIR=-0.262 < 0.3"
+  ]
+}

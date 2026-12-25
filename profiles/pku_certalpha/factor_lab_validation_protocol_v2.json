@@ -1,0 +1,167 @@
+{
+  "protocol": "pku_factor_lab_validation_v2",
+  "version": "2.0",
+  "status": "runnable",
+  "supersedes": "v1 only for the next campaign; v1 remains an immutable pilot record",
+  "rationale": "v1 is not evidence of optimizer effectiveness: its two negative controls exceeded the pre-registered <=6/120 threshold, and 120 trials across 20 arms do not give C (TPE-only) enough per-arm observations after its four uniform warm-up samples.",
+  "decision": {
+    "replication_design": "paired multi-seed repeated experiment",
+    "n_seeds": 16,
+    "seed_list": [
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116
+    ],
+    "why_16": "16 paired repetitions materially improve stability over the 12-seed minimum while avoiding the roughly 25% extra wall time of 20 seeds. No interim analysis, seed dropping, or post-hoc replacement is allowed."
+  },
+  "shared_controls": {
+    "strategies": [
+      "A_stratified_random",
+      "B_rule_grid",
+      "C_tpe_only",
+      "D_cts_tpe"
+    ],
+    "folds": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "trial_budget_per_strategy_fold_seed": 480,
+    "batching": "48 batches x 10 candidates",
+    "dsl": "inherit factor_lab_protocol_v1 fields/operators/windows/depth, but require associative-and-commutative canonicalization for Add and Mult before any candidate is admitted or budgeted",
+    "time_isolation": "mine=train first 60% with EMB=5 purge; select=train final 40%; outer=the frozen ML validation fold; holdout remains unopened",
+    "learning_signal": "Bandit and TPE may observe only mine_passed or mine_rejected after economic metrics are computed. Static, duplicate, certification and look-ahead rejects are ledgered but do not update the economic posterior.",
+    "frozen_guard": "model_freeze.json plus all four fold_selected.json must exist before run and have identical start/end SHA256 values; a missing file is fatal",
+    "candidate_identity": "canonical hash after associative/commutative flattening; duplicates are logged, do not consume a valid economic trial, and are reported separately",
+    "run_isolation": "each (strategy, fold, seed) owns a directory and an exclusive ledger lock; no concurrent writer may share a directory"
+  },
+  "strategy_definitions": {
+    "A_stratified_random": "per seed/fold, a shuffled arm order cycles evenly; parameters are uniform random; no feedback",
+    "B_rule_grid": "deterministic arm and parameter enumeration; no feedback",
+    "C_tpe_only": "uses exactly A's arm order for that seed/fold; each arm has about 24 attempts, of which at least 20 occur after the four-observation TPE warm-up",
+    "D_cts_tpe": "Contextual Thompson Sampling chooses arms and TPE chooses parameters; all posterior updates follow shared_controls.learning_signal"
+  },
+  "sample_accounting": {
+    "main_trials": "4 strategies x 4 folds x 16 seeds x 480 = 122880 generated attempts",
+    "negative_controls": "for every seed and fold1, run D under block-shuffled labels and block-shuffled volume/amount, each at 480 attempts",
+    "no_budget_substitution": "static/certification rejects are never silently removed. Report both generated attempts and economically evaluated unique candidates; the primary denominator is generated attempts."
+  },
+  "multiple_testing_and_snooping_control": {
+    "status": "registered",
+    "primary_budget_denominator": "all generated attempts, including syntax/static, duplicate, look-ahead, evaluation and economic failures",
+    "independent_hypothesis_unit": "first non-duplicate associative-and-commutative canonical expression within the frozen campaign",
+    "duplicate_rule": "duplicates consume generated-attempt budget and are reported, but are not counted as new independent hypotheses",
+    "missing_statistic_rule": "for campaign BH-FDR, a unique attempted hypothesis with missing or invalid p-value is assigned p=1; it may not disappear from the family",
+    "fdr": {
+      "method": "Benjamini-Hochberg",
+      "alpha": 0.05,
+      "family": "all unique hypotheses generated under the same frozen protocol, data, universe, date range and campaign"
+    },
+    "dsr": {
+      "required_input": "aligned per-candidate net daily strategy returns plus the complete unique-hypothesis count",
+      "minimum_cross_section": 5,
+      "pass_probability": 0.95,
+      "missing_input": "insufficient; ICIR distribution or survivor-only returns may not substitute for the real net-return Sharpe cross-section"
+    },
+    "pbo": {
+      "method": "CSCV",
+      "required_input": "common-date T x N net return matrix with N>=2",
+      "blocks": 16,
+      "missing_input": "insufficient, never not-applicable-by-convenience"
+    },
+    "reality_check": {
+      "method": "circular moving-block bootstrap Reality Check on the maximum studentized mean net return",
+      "bootstrap_draws": 2000,
+      "block_size_trading_days": 20,
+      "seed": 42,
+      "required_input": "the same aligned candidate net-return matrix used for PBO"
+    },
+    "similarity_clusters": "canonical expression after numeric-parameter normalization; report cluster sizes and member identities",
+    "family_reporting": "for every DSL family and search strategy report attempts, evaluated, failures, duplicates, successes and success rate over all attempts",
+    "selection_bias_readout": "report before-versus-after selection metric levels as descriptive selection bias; only outer/holdout can support OOS claims",
+    "holdout_one_shot": "winner, protocol, code, data, universe, cost and portfolio rules freeze before one authorized read; any later change requires a new protocol/run and the consumed interval cannot be relabelled fresh OOS",
+    "release_gate": "no effectiveness claim when the ledger does not reconcile to budget, scope fingerprints are incomplete, a required multiple-testing input is insufficient, or the holdout rule is violated"
+  },
+  "negative_control_gate": {
+    "label_shuffle": "20-trading-day blocks; per seed deterministic derived seed; mine_pass rate must satisfy BOTH conditions simultaneously: absolute <= 0.05 AND relative <= 0.50 x paired real-D mine-pass rate (equivalently <= min(0.05, 0.50 x paired real-D mine-pass rate))",
+    "input_shuffle": "volume and amount shuffled jointly in 20-trading-day blocks; threshold = the SAME both-conditions/min rule as label_shuffle (absolute AND relative must both hold)",
+    "campaign_gate": "all 32 negative-control runs must pass. Any failure invalidates the entire v2 campaign; no select, outer, portfolio, or final verdict may be generated."
+  },
+  "endpoints": {
+    "primary": [
+      "per-(seed,fold) select 晋级率 (select survival rate) 的配对 D-A 差 —— 用户 2026-10-10 裁定",
+      "per-(seed,fold) outer 平均 RankIC 与 ICIR 的配对 D-A 增量 —— 用户 2026-10-10 裁定"
+    ],
+    "secondary": [
+      "outer-qualified candidates / 480 (原 primary, 依用户裁定降为 secondary)",
+      "C-A paired delta_Y",
+      "D-C paired delta_Y",
+      "select survival rate",
+      "outer ensemble RankIC",
+      "outer ICIR",
+      "complexity",
+      "turnover",
+      "novelty",
+      "mine-to-select-to-outer decay"
+    ],
+    "statistical_plan": "paired hierarchical bootstrap: resample folds and seeds with replacement (10000 draws); report 95% CI, effect size, all 64 paired observations, and per-fold summaries. Outer daily RankIC comparisons use paired moving-block bootstrap, block=20 days, 5000 draws.",
+    "success_rule": "D-A primary CI lower bound > 0; at least 12 of 16 seed means are positive; no more than one fold has a negative aggregate delta; D must not worsen mean complexity by >0.5, turnover by >0.05, or novelty by >0.05. These are necessary, not sufficient, conditions."
+  },
+  "outer_and_holdout": {
+    "outer": "evaluated once after select, never supplied to agents or used to choose seeds, thresholds, DSL or posterior settings",
+    "holdout": "2023-08-08..2024-12-31 remains sealed. It may be opened only after a separate user authorization freezes one winning strategy and every v2 hyperparameter."
+  },
+  "release_gates": {
+    "required": [
+      "all negative controls pass",
+      "all ledger completeness checks pass",
+      "all frozen guards pass",
+      "no outer/holdout agent reads",
+      "all pre-registered seeds complete",
+      "paired analysis completes without exclusions",
+      "clean-checkout reproduction and source/protocol commit hashes are recorded"
+    ],
+    "prohibited_claim_before_gates": [
+      "AI searcher effective",
+      "TPE effective",
+      "Bandit effective",
+      "cost-adjusted trading improvement",
+      "independent alpha leg"
+    ]
+  },
+  "implementation_prerequisites": [
+    "Create a new v2 runner and output root; do not repoint the v1 runner or overwrite v1 artifacts.",
+    "Implement and property-test associative canonicalization before freezing the v2 source hash.",
+    "Make the orchestrator fail closed on every negative-control, audit, select, outer and statistics gate.",
+    "Record Git commit, clean-tree state, source hashes, dependency lock hash and input manifests in every v2 run."
+  ],
+  "three_layer_claim": {
+    "note": "用户 2026-10-10 裁定: 主张分三层, 必须同时成立才可写结论; 只有层 1 成立时结论须降级。",
+    "layer_1_search_efficiency": "D 的 mine / select 有效晋级数, 稳定高于 A。",
+    "layer_2_outer_quality": "D 选择出的因子在 outer 的 RankIC、稳定性、冗余度不劣于 A, 且 D−A 的配对置信区间支持正增量。",
+    "layer_3_anti_overfit": "标签置换、输入置换均不过闸; 搜索过程不读取 outer/holdout; 同构表达式不会重复计入预算。",
+    "degraded_claim_if_only_layer_1": "只能说『它更擅长通过当前 mine gate』, 不能称为提高因子挖掘精度。",
+    "permitted_claim_when_all_three_hold": "在预注册试验范围内, CTS+TPE 相比随机搜索呈现有效增量。"
+  },
+  "interpretation_boundary": "即使 D 优于 A, 也只能证明『在此 DSL、预算、市场样本与门槛下的搜索效率增量』, 不能直接推出未来实盘 alpha。(用户 2026-10-10 裁定)",
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}

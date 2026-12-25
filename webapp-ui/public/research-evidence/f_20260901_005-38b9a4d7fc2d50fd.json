@@ -1,0 +1,18 @@
+{
+  "run": "d3_agent_real",
+  "id": "f_20260901_005",
+  "hypothesis": "过去20日平均成交量相对过去5日平均成交量越高（即近期缩量）的股票，未来截面收益越高。",
+  "expression": "rank(ts_mean(volume, 20) / ts_mean(volume, 5))",
+  "state": "failed_prescreen",
+  "status": "rejected",
+  "rejection": {
+    "factor_id": "f_20260901_005",
+    "family": "volume",
+    "reason_code": "prescreen",
+    "detail": "|RankIC|=0.0094 < 0.01; ICIR=-0.070 < 0.05",
+    "ts": "2026-09-01 13:54:52"
+  },
+  "next_change": null,
+  "source": "live_results.jsonl + rejection_log.jsonl",
+  "live_sha256": "685e3f31a82eeaf4258943b8191688c3cc0aa15b039390d35fed2698369f0b61"
+}

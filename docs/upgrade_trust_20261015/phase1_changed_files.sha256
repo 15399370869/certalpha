@@ -1,0 +1,15 @@
+# 阶段1 改动快照 (2026-10-15)
+# HEAD = a9484250fd542bfa3c0bb3c8c53d6fa3e2e133b2
+
+31932da9f7de09579ebca364ebfe0b16fd39f30eb8b8dd555ea2406224bff09e  scripts/workspace_server.py  [M scripts/workspace_server.py]
+  bytes=161453
+7b91e8e57c2db5b1fdb5130312c447d95b650c31880c278f8a53b3cfa1f69d5a  certalpha/research_chat.py  [M certalpha/research_chat.py]
+  bytes=62346
+00a73ac1b28b732a074a96cf6857c25cb56bb5c22b92dfda732fd5c5ca3d643d  certalpha/status_model.py  [?? certalpha/status_model.py]
+  bytes=3737
+f92b73b3de25e85202191dd3a7382a6e656fcc0d242da39304848713be1f4562  certalpha/direction_check.py  [?? certalpha/direction_check.py]
+  bytes=7610
+bc6255248124f8bd9fa8a6a6a60c9620031839954884a3256c2c5e2a8cee9452  certalpha/seven_contract.py  [?? certalpha/seven_contract.py]
+  bytes=7794
+c363fdc9fd48f9eb70f2cc3ac7b83bd6393b97eacb5de945f81f3c6a5c95e434  certalpha/unified_precheck.py  [?? certalpha/unified_precheck.py]
+  bytes=7312

@@ -1,0 +1,12 @@
+::highlight(chat-note) { color: #3b82f6; text-decoration: underline; }
+.chat-note-index { margin-top: .5rem; font-size: .75rem; color: var(--color-muted); }
+.chat-note-index summary, .chat-note-popup button { cursor: pointer; }
+.chat-note-index button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b82f6; }
+.chat-note-popup { position: fixed; z-index: 100; width: min(360px, calc(100vw - 16px)); max-height: 46vh; overflow: auto; padding: .85rem; border: 1px solid var(--color-line); border-radius: .65rem; background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 25px #0003; font-size: .875rem; overflow-wrap: anywhere; }
+.chat-note-action { width: auto; padding: .35rem .7rem; }
+.chat-note-popup header { display: flex; justify-content: space-between; }
+.chat-note-popup blockquote { margin: .6rem 0; padding-left: .5rem; border-left: 2px solid #3b82f6; max-height: 5rem; overflow: auto; }
+.chat-note-popup textarea { display: block; width: 100%; min-height: 4rem; padding: .4rem; margin-bottom: .5rem; border: 1px solid var(--color-line); border-radius: .25rem; }
+.chat-note-popup button { color: #3b82f6; }
+.chat-note-popup button:disabled { opacity: .55; }
+.chat-note-popup p { white-space: pre-wrap; margin-top: .45rem; }

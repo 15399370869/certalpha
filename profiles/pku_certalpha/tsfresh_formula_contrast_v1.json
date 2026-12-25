@@ -1,0 +1,84 @@
+{
+  "schema": "certalpha.tsfresh-formula-contrast/v1",
+  "experiment_id": "tsfresh_restricted_formula_dsl_contrast_v1",
+  "status": "REGISTERED_BEFORE_EXECUTION",
+  "registered_at_utc": "2026-10-23T12:45:00Z",
+  "motivation": "Represent every extracted tsfresh column with a run-scoped opaque alias and test a restricted formula GA without widening the production OHLCVA DSL.",
+  "classification": "POST_ABC_EXPLORATORY",
+  "why_not_confirmatory": "The prior A/B/C pilot report was inspected before this experiment was designed.",
+  "parent_pilot": {
+    "config": "profiles/pku_certalpha/tsfresh_abcd_pilot_v3.json",
+    "report": "certalpha_runs/tsfresh_abcd_20261023/pilot_v3/report.json",
+    "report_sha256": "b1ff359e0b93cdf28d2c8a04964afa1237f884db3e8f2dddd0b71db4423932ef",
+    "expected_B_mean_outer_rankic": -0.015527835160074277
+  },
+  "data": {
+    "root": "data/pku_csmar_after_close_dev_v6",
+    "universe_source": "profiles/pku_certalpha/dl_pool_top200.json",
+    "universe_rule": "first 30 securities in frozen 2019 average-amount top-200 order; suffix-normalized only",
+    "security_count": 30,
+    "minimum_cross_section": 20,
+    "start": "2020-01-02",
+    "end": "2023-07-24",
+    "asof_stride_sessions": 20,
+    "window_sessions": 60,
+    "minimum_observations": 40,
+    "forward_return_horizon_sessions": 5,
+    "sealed_holdout_access_allowed": false
+  },
+  "split": {
+    "method": "four expanding walk-forward folds from five chronological as-of blocks",
+    "outer_fold_count": 4,
+    "purge_sessions": 5,
+    "selection_scope": "all relevance selection and formula GA fitness use training fold only"
+  },
+  "tsfresh": {
+    "version": "0.21.2",
+    "settings": "EfficientFCParameters",
+    "n_jobs": 8,
+    "expected_extracted_feature_count": 3885,
+    "fold_local_preprocessing": "train median imputation, nonzero-variance filter and train standardization",
+    "fold_local_leaf_selection": "top 250 absolute train-only Spearman relevance"
+  },
+  "dsl": {
+    "production_ohlcva_dsl_modified": false,
+    "registry_schema": "certalpha.tsfresh-feature-registry/v1",
+    "alias_prefix": "tf_",
+    "registry_coverage": "every extracted tsfresh column",
+    "operator_whitelist": ["rank", "abs", "neg", "add", "sub", "mul", "min2", "max2"],
+    "forbidden": ["unregistered identifiers", "attributes", "subscripts", "literals", "keywords", "arbitrary Python calls"],
+    "max_depth": 3,
+    "max_leaves": 4,
+    "identity_gate_feature_tolerance": 1e-12,
+    "identity_gate_prediction_tolerance": 1e-10
+  },
+  "arms": {
+    "T_DIRECT": "top-250 original tsfresh columns into Ridge",
+    "T_ALIAS_IDENTITY": "the same top-250 values reconstructed through identity aliases into the same Ridge",
+    "T_DSL_GA": "T_DIRECT plus at most 20 train-only restricted DSL formulas into the same Ridge"
+  },
+  "model": {
+    "type": "Ridge",
+    "alpha": 10.0,
+    "fit_intercept": true,
+    "same_for_all_arms": true
+  },
+  "ga": {
+    "population": 24,
+    "generations": 8,
+    "seeds": [101, 211, 307, 401],
+    "tournament": 4,
+    "max_selected_formulas": 20,
+    "leaf_universe": "fold-local T_DIRECT top-250 aliases",
+    "all_extracted_columns_addressable": true,
+    "failed_or_rejected_proposals_in_denominator": true
+  },
+  "primary_metric": "paired mean outer daily RankIC",
+  "decision_rules": {
+    "representation_equivalent": "max identity feature difference <= 1e-12 and max identity prediction difference <= 1e-10",
+    "restricted_formula_ga_helpful_in_this_exploration": "T_DSL_GA mean outer RankIC > T_DIRECT and T_DSL_GA worst-fold RankIC >= T_DIRECT worst-fold RankIC - 0.005 and positive-fold ratio is not lower"
+  },
+  "portfolio_claim_authorized": false,
+  "confirmatory_claim_authorized": false,
+  "claim_boundary": "This experiment tests engineering-safe representation and conditional development-fold increment only. It cannot establish full-universe superiority, independent validation, point-in-time completeness, net profitability or sealed-holdout success."
+}

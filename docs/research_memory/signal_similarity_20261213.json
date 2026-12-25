@@ -1,0 +1,1384 @@
+{
+  "version": "mining-similarity/v1",
+  "status": "computed",
+  "rows": {
+    "asymmetry(30)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.78228189,
+          "absolute": 0.78228189,
+          "overlap": 0.64861111,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "asymmetry(20)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_2601_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_2601_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.6328154,
+          "absolute": 0.6328154,
+          "overlap": 0.5125,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "asymmetry(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_2601_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.50593883,
+          "absolute": 0.50593883,
+          "overlap": 0.43333333,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "asymmetry(10)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_2601_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "asymmetry(20)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.83059037,
+        "absolute": 0.83059037,
+        "overlap": 0.68958333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "asymmetry(40)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.68902898,
+        "absolute": 0.68902898,
+        "overlap": 0.01180556,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.26996724,
+        "absolute": 0.27448529,
+        "overlap": 0.00138889,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "普通低波动(30)"
+      }
+    },
+    "asymmetry(40)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.7602746,
+          "absolute": 0.7602746,
+          "overlap": 0.61666667,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "asymmetry(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_2601_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.64220528,
+          "absolute": 0.64220528,
+          "overlap": 0.52013889,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "asymmetry(20)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_2601_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_2601_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.40614856,
+          "absolute": 0.40614856,
+          "overlap": 0.37430556,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "asymmetry(10)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_2601_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "asymmetry(60)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.83059037,
+        "absolute": 0.83059037,
+        "overlap": 0.68958333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "asymmetry(30)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.54838753,
+        "absolute": 0.54838753,
+        "overlap": 0.03055556,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.27909662,
+        "absolute": 0.28258122,
+        "overlap": 0.00208333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "普通低波动(40)"
+      }
+    },
+    "downside(30)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.94157938,
+          "absolute": 0.94157938,
+          "overlap": 0.87013889,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "downside(40)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_2601_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.90427027,
+          "absolute": 0.90427027,
+          "overlap": 0.81527778,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "downside(20)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_2601_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.89075248,
+          "absolute": 0.89075248,
+          "overlap": 0.81319444,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "downside(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_2601_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "downside(40)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.79099814,
+        "absolute": 0.79099814,
+        "overlap": 0.69861111,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "market_resid(40)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.30481191,
+        "absolute": 0.33209116,
+        "overlap": 0.00277778,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.86151249,
+        "absolute": 0.86151249,
+        "overlap": 0.7875,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "普通低波动(30)"
+      }
+    },
+    "highvol_reversal(15)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.89975404,
+          "absolute": 0.89975404,
+          "overlap": 0.77569444,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "highvol_reversal(20)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_4517_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.87016341,
+          "absolute": 0.87016341,
+          "overlap": 0.73333333,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "highvol_reversal(10)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_4517_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_4517_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.71164811,
+          "absolute": 0.71164811,
+          "overlap": 0.61319444,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "highvol_reversal(5)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_4517_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "highvol_reversal(20)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.47449321,
+        "absolute": 0.47449321,
+        "overlap": 0.14583333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "lowvol_reversal(20)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.50195596,
+        "absolute": 0.50195596,
+        "overlap": 0.39722222,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.83870825,
+        "absolute": 0.83870825,
+        "overlap": 0.82986111,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "反转(15) + 相对成交量(20) · 无交互"
+      }
+    },
+    "illiquid_lowvol(10)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.85673525,
+          "absolute": 0.85673525,
+          "overlap": 0.70833333,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "illiquid_lowvol(30)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_3909_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.80910998,
+          "absolute": 0.80910998,
+          "overlap": 0.65347222,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "illiquid_lowvol(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_3909_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.35243787,
+          "absolute": 0.35243787,
+          "overlap": 0.33541667,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 272,
+          "expression": "downside(10)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_2601_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_2601_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "illiquid_lowvol(30)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.89495921,
+        "absolute": 0.89495921,
+        "overlap": 0.75972222,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 272,
+        "expression": "illiquid_lowvol(20)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.03565802,
+        "absolute": 0.1140826,
+        "overlap": 0.08958333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 272,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.72472878,
+        "absolute": 0.72472878,
+        "overlap": 0.20555556,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 272,
+        "expression": "低波动(10) + 成交额(10) · 无交互"
+      }
+    },
+    "illiquid_lowvol(20)": {
+      "history": [
+        {
+          "flag": "same",
+          "rank_days": 237,
+          "mean": 0.9542595,
+          "absolute": 0.9542595,
+          "overlap": 0.85694444,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "illiquid_lowvol(30)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_3909_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.8963879,
+          "absolute": 0.8963879,
+          "overlap": 0.76388889,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "illiquid_lowvol(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_3909_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.38679811,
+          "absolute": 0.38679811,
+          "overlap": 0.41944444,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 272,
+          "expression": "downside(20)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_2601_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "illiquid_lowvol(30)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.92629783,
+        "absolute": 0.92629783,
+        "overlap": 0.80694444,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "illiquid_lowvol(40)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.01012682,
+        "absolute": 0.10734481,
+        "overlap": 0.08958333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.74733864,
+        "absolute": 0.74733864,
+        "overlap": 0.21597222,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 272,
+        "expression": "低波动(20) + 成交额(20) · 无交互"
+      }
+    },
+    "illiquid_lowvol(40)": {
+      "history": [
+        {
+          "flag": "same",
+          "rank_days": 237,
+          "mean": 0.97263976,
+          "absolute": 0.97263976,
+          "overlap": 0.89375,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "illiquid_lowvol(30)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_3909_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            }
+          ]
+        },
+        {
+          "flag": "same",
+          "rank_days": 237,
+          "mean": 0.97041991,
+          "absolute": 0.97041991,
+          "overlap": 0.89791667,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "illiquid_lowvol(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_3909_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.45250124,
+          "absolute": 0.45250124,
+          "overlap": 0.4375,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 269,
+          "expression": "specific(40)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_1731_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "illiquid_lowvol(60)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.92629783,
+        "absolute": 0.92629783,
+        "overlap": 0.80694444,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "illiquid_lowvol(20)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.0027539,
+        "absolute": 0.11622937,
+        "overlap": 0.09722222,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.77302626,
+        "absolute": 0.77302626,
+        "overlap": 0.23958333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "低波动(40) + 成交额(40) · 无交互"
+      }
+    },
+    "lowvol_reversal(10)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.81904919,
+          "absolute": 0.81904919,
+          "overlap": 0.74722222,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "lowvol_reversal(15)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_4517_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.72642488,
+          "absolute": 0.72642488,
+          "overlap": 0.67361111,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "lowvol_reversal(5)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_4517_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_4517_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.62068891,
+          "absolute": 0.62068891,
+          "overlap": 0.62361111,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "lowvol_reversal(3)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_4517_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "lowvol_reversal(15)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.73577161,
+        "absolute": 0.73577161,
+        "overlap": 0.66666667,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "lowvol_reversal(20)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.26694337,
+        "absolute": 0.26897429,
+        "overlap": 0.17916667,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.83302415,
+        "absolute": 0.83302415,
+        "overlap": 0.30208333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "反转(10) + 相对成交量(20) · 无交互"
+      }
+    },
+    "lowvol_reversal(20)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.86806363,
+          "absolute": 0.86806363,
+          "overlap": 0.75833333,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "lowvol_reversal(15)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_4517_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.58730758,
+          "absolute": 0.58730758,
+          "overlap": 0.58333333,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "lowvol_reversal(5)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "llm_4517_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模型提案"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_4517_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.53433734,
+          "absolute": 0.53433734,
+          "overlap": 0.15138889,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 271,
+          "expression": "highvol_reversal(20)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_4517_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "lowvol_reversal(15)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.73577161,
+        "absolute": 0.73577161,
+        "overlap": 0.66666667,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "lowvol_reversal(10)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.5039038,
+        "absolute": 0.5039038,
+        "overlap": 0.34930556,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.86124675,
+        "absolute": 0.86124675,
+        "overlap": 0.31736111,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 271,
+        "expression": "反转(20) + 相对成交量(20) · 无交互"
+      }
+    },
+    "market_resid(30)": {
+      "history": [
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.90981237,
+          "absolute": 0.90981237,
+          "overlap": 0.81319444,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "market_resid(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_1731_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_1731_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.89458769,
+          "absolute": 0.89458769,
+          "overlap": 0.74861111,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 269,
+          "expression": "specific(30)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_1731_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.87127097,
+          "absolute": 0.87127097,
+          "overlap": 0.77986111,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "market_resid(80)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_1731_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "market_resid(60)",
+      "peer": {
+        "flag": "same",
+        "rank_days": 237,
+        "mean": 0.96030886,
+        "absolute": 0.96030886,
+        "overlap": 0.88263889,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "market_resid(40)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.04052536,
+        "absolute": 0.14668909,
+        "overlap": 0.00833333,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.93375257,
+        "absolute": 0.93375257,
+        "overlap": 0.7875,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "普通低波动(30)"
+      }
+    },
+    "market_resid(40)": {
+      "history": [
+        {
+          "flag": "same",
+          "rank_days": 237,
+          "mean": 0.95206331,
+          "absolute": 0.95206331,
+          "overlap": 0.86805556,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "market_resid(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_1731_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            },
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_1731_2",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.91439568,
+          "absolute": 0.91439568,
+          "overlap": 0.82361111,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 270,
+          "expression": "market_resid(80)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_1731_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.89929153,
+          "absolute": 0.89929153,
+          "overlap": 0.77222222,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 269,
+          "expression": "specific(40)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_1731_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "market_resid(60)",
+      "peer": {
+        "flag": "same",
+        "rank_days": 237,
+        "mean": 0.96030886,
+        "absolute": 0.96030886,
+        "overlap": 0.88263889,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "market_resid(30)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.00442495,
+        "absolute": 0.15104697,
+        "overlap": 0.00416667,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.94352236,
+        "absolute": 0.94352236,
+        "overlap": 0.80347222,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 270,
+        "expression": "普通低波动(40)"
+      }
+    },
+    "specific(80)": {
+      "history": [
+        {
+          "flag": "same",
+          "rank_days": 237,
+          "mean": 0.96827564,
+          "absolute": 0.96827564,
+          "overlap": 0.925,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 269,
+          "expression": "specific(60)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_1731_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.91497351,
+          "absolute": 0.91497351,
+          "overlap": 0.86180556,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 269,
+          "expression": "specific(40)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "template_1731_3",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "模板对照"
+            }
+          ]
+        },
+        {
+          "flag": "ordinary",
+          "rank_days": 237,
+          "mean": 0.89973946,
+          "absolute": 0.89973946,
+          "overlap": 0.80416667,
+          "rebalance_days": 48,
+          "tied_days": 0,
+          "thin_days": 0,
+          "calendar_days": 48,
+          "min_common": 269,
+          "expression": "market_resid(80)",
+          "evidence": [
+            {
+              "study": "20261212T111132Z_644e9b26",
+              "ref": "random_dsl_1731_1",
+              "sha": "04b19ad0242e8837619274ca6054e69a9978ea30d9ec34ea29e66b9609da1e8e",
+              "role": "随机对照"
+            }
+          ]
+        }
+      ],
+      "tested": 26,
+      "comparable": 26,
+      "highest_overlap": "specific(60)",
+      "peer": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.82507009,
+        "absolute": 0.82507009,
+        "overlap": 0.75555556,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 269,
+        "expression": "market_resid(40)"
+      },
+      "pool": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": -0.090036,
+        "absolute": 0.21207794,
+        "overlap": 0.00486111,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 269,
+        "expression": "rank(-(close/delay(close,21)-1))"
+      },
+      "simple": {
+        "flag": "ordinary",
+        "rank_days": 237,
+        "mean": 0.89973946,
+        "absolute": 0.89973946,
+        "overlap": 0.80416667,
+        "rebalance_days": 48,
+        "tied_days": 0,
+        "thin_days": 0,
+        "calendar_days": 48,
+        "min_common": 269,
+        "expression": "market_resid(80)"
+      }
+    }
+  },
+  "start": "2022-01-04",
+  "end": "2022-12-23",
+  "days": 237,
+  "source": "a6847005fb6a491ede2bbd02c46d4b1a3e125d8c2ed33b835ca97f369b53e1ef",
+  "universe": "hs300",
+  "membership": "point_in_time",
+  "screen": "workspace_prescreen@3.0.0",
+  "data_sha256": "6fcf6b6b8e413d6f85e6c78857a0fdaccbd51da7f826a812e1ababddc6ce50e9",
+  "code_digest": "d67ba2078cefa139fc3a8734cf3cc1490a13a87b38b575c451b7f9045168167e",
+  "protocols": {
+    "screen": "690446b58f6e4e505fd0b8e5ffdcc407fbd05740ca1709e5fd7c621a24945632",
+    "costs": "76d508b7ca37dc88dc81f8bc91b32fb0caf08facde1a61e656cf8f3b536793f8"
+  },
+  "comparison": "pairwise_common_rank_and_target_overlap",
+  "uses_returns_labels": false,
+  "threshold": 0.95,
+  "step": 5,
+  "top": 30,
+  "min_days": 20,
+  "min_stocks": 30,
+  "min_overlap_days": 4,
+  "fingerprint": "34e380ee50ba1eb72ed56df7a0c654446793f3c64c2c911d866f97a8b07c91e9"
+}

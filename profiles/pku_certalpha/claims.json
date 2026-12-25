@@ -1,0 +1,30 @@
+{
+  "project_profile": "pku_certalpha",
+  "title": "北京大学复赛 · CertAlpha AI 量化工作台",
+  "positioning": "AI 提出可检验假设，程序负责数据契约、PIT 校验、统计门控、失败记录和证据冻结",
+  "claim_rules": {
+    "regression_evidence": "tests/run_all.py 正式全量回归 + tests/test_inventory.json 当次封存（文件数/用例数/哈希），历史读数不与当次混引",
+    "frontend_build": "webapp-ui `npm run build`（tsc -b && vite build）",
+    "export_status": "聚宽导出=示例代码，未经数值一致性认证（uncertified），不得表述为可信实盘实现",
+    "basic_factor_status": "基本面第一阶段=字段接入与能力合同层完成；TTM/修订事件流/分类 TTL/行业市值中性化完成前不得宣称研究级基本面链"
+  },
+  "forbidden_claims": [
+    "把深圳 旧赛题 fold_equal=0.36829 或 pooled=0.36692 作为本工作台效果",
+    "provisional 结果写成 certified",
+    "无成本结果写成扣费后结果",
+    "示例导出写成已验证生产实现",
+    "契约回归套件（run_contract_tests.sh）冒充正式全量回归冻结"
+  ],
+  "evidence_index": [
+    "tests/test_inventory.json",
+    "tests/test_count.json",
+    "README.md 诚实边界节",
+    "profiles/README.md"
+  ],
+  "data_isolation": {
+    "source_provider": "CSMAR",
+    "prepared_root": "data/pku_csmar",
+    "retired_inputs": [],
+    "enforcement": "fail-closed"
+  }
+}
