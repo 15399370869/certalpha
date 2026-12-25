@@ -3,7 +3,7 @@ import hashlib,html,json,re,zipfile,os
 from pathlib import Path
 import pandas as pd
 import numpy as np
-AUDIT=Path(r'C:\Users\17479\Documents\Codex\2026-10-15\http-127-0-0-1-8600-2\outputs\resset_missing_audit_20261026')
+AUDIT=Path(os.environ.get('CERTALPHA_RESSET_AUDIT_DIR','') or 'audit/resset_missing_audit_20261026')
 FIELDS={'L':'open','M':'high','N':'low','O':'close','R':'volume','S':'amount'}
 PAT={c:re.compile(rb'<c r="'+c.encode()+rb'\d+"[^>]*(?:/>|>(.*?)</c>)') for c in ['D','J',*FIELDS]}
 VAL=re.compile(rb'<(?:v|t)>(.*?)</(?:v|t)>')
