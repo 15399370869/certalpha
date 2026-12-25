@@ -4,6 +4,7 @@ Run with the isolated audit environment containing polars. No forward labels.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import polars as pl
@@ -13,7 +14,7 @@ DATA=ROOT/'data_csmar'
 OUT=ROOT/'certalpha_runs/data_acceptance_2015_20261103'
 START='2015-01-01'
 END='2026-10-26'  # do not consume the registered forward interval
-AUDIT=Path(r'C:\Users\17479\Documents\Codex\2026-10-09\d3-freeze\finance_source_audit')
+AUDIT=Path(os.environ.get('CERTALPHA_FINANCE_AUDIT_DIR','') or 'audit/finance_source_audit')
 bound={}
 
 
@@ -36,6 +37,8 @@ def write(name,value):
 
 
 def main():
+    if not AUDIT.is_dir():
+        raise SystemExit('audit env missing: set CERTALPHA_FINANCE_AUDIT_DIR to the isolated finance_source_audit directory')
     OUT.mkdir(parents=True,exist_ok=True)
     write('audit_contract.json',{'start':START,'requested_end':END,
         'market_types':[1,4,16,32,64],'time_scope':'2015 onward; forward interval excluded',
