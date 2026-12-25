@@ -1,0 +1,11 @@
+# 镜像只装代码；数据、前端产物与本地缓存通过挂载或复制进入容器。
+.git
+.venv
+**/__pycache__
+**/*.pyc
+data/
+data_csmar/
+certalpha_runs/
+webapp-ui/node_modules/
+webapp-ui/dist/
+*.log

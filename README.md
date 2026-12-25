@@ -27,7 +27,7 @@
 
 ## 研究工作台
 
-后端 `scripts/workspace_server.py`（单文件 HTTP 服务，约 108 条 `/api/workspace/*` 路由），前端 `webapp-ui/`（React + Vite + Tailwind）。导航分三组：**研究**（AI 对话、自主研究、多因子组合、RAG 文章库）、**运行**（回测进程、模拟交易）、**数据与证据**（行情工具、历史结果）。
+后端 `scripts/workspace_server.py`（单文件 HTTP 服务，按 `path == ...` 分支计 99 条 `/api/workspace/*` 路由，另有若干正则匹配的带 ID 路由），前端 `webapp-ui/`（React + Vite + Tailwind）。导航分三组：**研究**（AI 对话、自主研究、多因子组合、RAG 文章库）、**运行**（回测进程、模拟交易）、**数据与证据**（行情工具、历史结果）。
 
 ```cmd
 python -m venv .venv
@@ -79,7 +79,7 @@ cd webapp-ui && npm ci && npm run build && cd ..
 docker run -d --name certalpha-web -p 8600:8600 certalpha:latest
 ```
 
-镜像不含数据与 `dist/`；需要工作台页面和数据时，把构建好的 `webapp-ui/dist` 与本地数据目录挂载或复制进镜像。
+镜像不含数据与 `dist/`（`.dockerignore` 已排除 `data/`、`data_csmar/`、`certalpha_runs/`、`webapp-ui/dist`）；需要工作台页面和数据时，把构建好的 `webapp-ui/dist` 与本地数据目录挂载或复制进镜像。
 
 ## 验证
 
